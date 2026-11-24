@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatRupiah, formatTanggal } from '@/lib/format';
+import {
+  formatNilaiInputRupiah,
+  formatRupiah,
+  formatTanggal,
+  olahInputRupiah,
+} from '@/lib/format';
 
 describe('formatRupiah', () => {
   it('memformat string desimal bulat menjadi Rupiah Indonesia tanpa sen bawaan', () => {
@@ -60,5 +65,34 @@ describe('formatTanggal', () => {
     expect(formatTanggal('')).toBe('-');
     expect(formatTanggal('2026-02-31')).toBe('-');
     expect(formatTanggal('bukan-tanggal')).toBe('-');
+  });
+});
+
+describe('olahInputRupiah & formatNilaiInputRupiah', () => {
+  it('mengolah input pengguna menjadi tampilan ribuan dan string desimal API tanpa Number/parseFloat', () => {
+    expect(olahInputRupiah('')).toEqual({ tampilan: '', desimal: '' });
+    expect(olahInputRupiah('1500000')).toEqual({
+      tampilan: '1.500.000',
+      desimal: '1500000.00',
+    });
+    expect(olahInputRupiah('Rp 250.000,50')).toEqual({
+      tampilan: '250.000,50',
+      desimal: '250000.50',
+    });
+    expect(olahInputRupiah('70000,5')).toEqual({
+      tampilan: '70.000,5',
+      desimal: '70000.50',
+    });
+    expect(olahInputRupiah('9999999999999,99')).toEqual({
+      tampilan: '9.999.999.999.999,99',
+      desimal: '9999999999999.99',
+    });
+  });
+
+  it('memformat string desimal API kembali ke tampilan input Rupiah', () => {
+    expect(formatNilaiInputRupiah('')).toBe('');
+    expect(formatNilaiInputRupiah('350000.00')).toBe('350.000');
+    expect(formatNilaiInputRupiah('250000.50')).toBe('250.000,50');
+    expect(formatNilaiInputRupiah('-1000.00')).toBe('');
   });
 });
