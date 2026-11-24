@@ -28,6 +28,12 @@ export interface SimpananSayaListParams {
   page_size?: number;
 }
 
+export interface PembiayaanSimulasiParams {
+  jenis_akad_id: number | null;
+  harga_pokok: string;
+  tenor_bulan: number;
+}
+
 export const queryKeys = {
   auth: {
     all: ['auth'] as const,
@@ -59,5 +65,10 @@ export const queryKeys = {
     saldoAnggota: (anggotaId: number) => ['simpanan', 'anggota-saldo', anggotaId] as const,
     sayaRingkasan: () => ['simpanan', 'saya', 'ringkasan'] as const,
     sayaList: (params: SimpananSayaListParams) => ['simpanan', 'saya', 'list', params] as const,
+  },
+  pembiayaan: {
+    all: ['pembiayaan'] as const,
+    referensiPengajuan: () => ['pembiayaan', 'referensi-pengajuan'] as const,
+    simulasi: (params: PembiayaanSimulasiParams) => ['pembiayaan', 'simulasi', params] as const,
   },
 } as const;

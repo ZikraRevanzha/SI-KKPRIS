@@ -252,6 +252,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pembiayaan/agunan/{agunan_id}/berkas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unduh berkas dokumen agunan
+         * @description Bendahara dan Ketua dapat mengunduh seluruh berkas agunan; Anggota hanya dapat mengunduh berkas agunan milik pembiayaannya sendiri.
+         */
+        get: operations["pembiayaan_agunan_berkas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/ajukan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajukan pembiayaan syariah baru beserta agunan (jika > Rp70 juta)
+         * @description Hanya Anggota berstatus AKTIF pada tanggal 1 s.d. 20 setiap bulan (tanggal ditentukan server). Nominal pokok tepat Rp70.000.000 lolos tanpa agunan; di atas Rp70.000.000 wajib melampirkan jenis_agunan, no_registrasi, dan berkas_agunan (PDF/JPG/JPEG/PNG maks. 5 MB) melalui multipart/form-data. Mendukung idempotency_key (body atau header Idempotency-Key) untuk mencegah pengiriman ganda.
+         */
+        post: operations["pembiayaan_ajukan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/referensi-pengajuan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil data referensi pengajuan pembiayaan syariah
+         * @description Hanya Anggota. Mengembalikan daftar 3 skema akad syariah (Murabahah, Ijarah, Hawalah), status periode pengajuan tanggal 1–20, estimasi nomor antrean berikutnya, nilai margin sementara dari konfigurasi (PND-01), batas agunan Rp70.000.000, pilihan tenor (maks 72 bulan), dan daftar pilihan jenis agunan.
+         */
+        get: operations["pembiayaan_referensi_pengajuan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/simulasi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hitung simulasi angsuran pembiayaan syariah (margin flat)
+         * @description Hanya Anggota. Menghitung simulasi angsuran di server menggunakan Decimal(15,2) ROUND_HALF_UP (angsuran terakhir menyerap sisa pembulatan) dengan margin sementara dari konfigurasi (PND-01). Tenor maksimal 72 bulan. Menandakan wajib_agunan=true jika harga_pokok > Rp70.000.000.
+         */
+        post: operations["pembiayaan_simulasi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pengunduran-diri/": {
         parameters: {
             query?: never;
@@ -504,6 +584,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AgunanItem: {
+            readonly id: number;
+            readonly jenis_agunan: components["schemas"]["JenisAgunanEnum"];
+            readonly jenis_agunan_label: string;
+            readonly no_registrasi: string;
+            /** Format: decimal */
+            readonly nilai_taksiran: string;
+            readonly ada_berkas: boolean;
+            readonly berkas_endpoint: string | null;
+        };
+        AjukanPembiayaanInputRequest: {
+            jenis_akad_id: number;
+            harga_pokok: string;
+            tenor_bulan: number;
+            /** @default  */
+            tujuan_pembiayaan: string;
+            /** @default  */
+            jenis_agunan: string;
+            /** @default  */
+            no_registrasi: string;
+            /** @default  */
+            nilai_taksiran: string;
+            /** Format: binary */
+            berkas_agunan?: string | null;
+            /** @default  */
+            idempotency_key: string;
+        };
         AktivitasTerbaruItem: {
             readonly id: number;
             readonly aksi: string;
@@ -653,6 +760,32 @@ export interface components {
             password_baru: string;
             konfirmasi_password: string;
         };
+        /**
+         * @description * `BPKB_MOTOR` - BPKB Kendaraan Roda Dua (Motor)
+         *     * `BPKB_MOBIL` - BPKB Kendaraan Roda Empat (Mobil)
+         *     * `SERTIFIKAT_TANAH_RUMAH` - Sertifikat Tanah / Rumah (SHM/SHGB)
+         *     * `LAINNYA` - Agunan Lainnya
+         * @enum {string}
+         */
+        JenisAgunanEnum: "BPKB_MOTOR" | "BPKB_MOBIL" | "SERTIFIKAT_TANAH_RUMAH" | "LAINNYA";
+        JenisAgunanOpsi: {
+            readonly kode: components["schemas"]["JenisAgunanEnum"];
+            readonly label: string;
+        };
+        JenisAkadKartu: {
+            readonly id: number;
+            readonly kode: string;
+            readonly nama: components["schemas"]["NamaAkadEnum"];
+            readonly judul: string;
+            readonly tag: string;
+            readonly deskripsi: string;
+            readonly metode_margin: components["schemas"]["MetodeMarginEnum"];
+            readonly tenor_maks_bulan: number;
+            /** Format: decimal */
+            readonly plafon_tanpa_agunan: string;
+            readonly kode_pending: string | null;
+            readonly catatan_pending: string | null;
+        };
         JenisSimpananDetail: {
             readonly id: number;
             readonly kode: string;
@@ -711,12 +844,60 @@ export interface components {
          * @enum {string}
          */
         MetodeBayarEnum: "TUNAI" | "TRANSFER" | "POTONG_GAJI";
+        /**
+         * @description * `FLAT` - Margin Flat
+         * @enum {string}
+         */
+        MetodeMarginEnum: "FLAT";
+        /**
+         * @description * `MURABAHAH` - Murabahah (Jual Beli)
+         *     * `IJARAH` - Ijarah (Sewa Jasa)
+         *     * `HAWALAH` - Hawalah (Pengalihan Utang)
+         * @enum {string}
+         */
+        NamaAkadEnum: "MURABAHAH" | "IJARAH" | "HAWALAH";
+        /** @enum {unknown} */
+        NullEnum: null;
         PatchedAnggotaUpdateInputRequest: {
             nama?: string;
             nik?: string;
             status_kepegawaian?: components["schemas"]["StatusKepegawaianEnum"];
             masa_dinas_tahun?: number;
             no_hp?: string;
+        };
+        PengajuanPembiayaanOutput: {
+            readonly id: number;
+            readonly no_pembiayaan: string;
+            readonly no_antrean: number;
+            /** Format: date */
+            readonly tanggal_pengajuan: string;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_akad_id: number;
+            readonly jenis_akad_kode: string;
+            readonly jenis_akad_nama: components["schemas"]["NamaAkadEnum"];
+            readonly jenis_akad_label: string;
+            /** Format: decimal */
+            readonly harga_pokok: string;
+            /** Format: decimal */
+            readonly margin_persen: string;
+            readonly margin_bersifat_sementara: boolean;
+            readonly kode_pending_margin: string;
+            /** Format: decimal */
+            readonly total_margin: string;
+            /** Format: decimal */
+            readonly total_kewajiban: string;
+            readonly tenor_bulan: number;
+            /** Format: decimal */
+            readonly angsuran_bulanan: string;
+            /** Format: decimal */
+            readonly angsuran_terakhir: string;
+            readonly tujuan_pembiayaan: string;
+            readonly status: components["schemas"]["StatusPembiayaanEnum"];
+            readonly status_label: string;
+            readonly wajib_agunan: boolean;
+            readonly agunan: components["schemas"]["AgunanItem"][];
         };
         PenggunaMe: {
             readonly id: number;
@@ -842,6 +1023,32 @@ export interface components {
             readonly status: components["schemas"]["StatusAnggotaEnum"];
             readonly status_kepegawaian: components["schemas"]["StatusKepegawaianEnum"];
         };
+        ReferensiPengajuan: {
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly anggota_status: components["schemas"]["StatusAnggotaEnum"];
+            readonly anggota_status_label: string;
+            readonly dapat_mengajukan: boolean;
+            /** Format: date */
+            readonly tanggal_hari_ini: string;
+            readonly periode_buka: boolean;
+            readonly pesan_periode: string;
+            readonly no_antrean_berikutnya: number;
+            /** Format: decimal */
+            readonly margin_persen_sementara: string;
+            readonly margin_bersifat_sementara: boolean;
+            readonly kode_pending_margin: string;
+            readonly catatan_margin: string;
+            /** Format: decimal */
+            readonly batas_agunan: string;
+            readonly tenor_maks_bulan: number;
+            readonly pilihan_tenor: number[];
+            readonly ukuran_maks_berkas_bytes: number;
+            readonly format_berkas_diizinkan: string[];
+            readonly daftar_akad: components["schemas"]["JenisAkadKartu"][];
+            readonly daftar_jenis_agunan: components["schemas"]["JenisAgunanOpsi"][];
+        };
         RefreshOutput: {
             /** @description Access token JWT baru hasil penyegaran sesi. */
             access: string;
@@ -929,6 +1136,44 @@ export interface components {
             readonly total_keseluruhan: string;
             readonly daftar_jenis_simpanan: components["schemas"]["JenisSimpananDetail"][];
         };
+        SimulasiPembiayaanInputRequest: {
+            jenis_akad_id?: number | null;
+            harga_pokok: string;
+            tenor_bulan: number;
+        };
+        SimulasiPembiayaanOutput: {
+            readonly jenis_akad_id: number | null;
+            readonly kode_akad: string | null;
+            readonly nama_akad: (components["schemas"]["NamaAkadEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly nama_akad_label: string | null;
+            readonly metode_margin: components["schemas"]["MetodeMarginEnum"];
+            /** Format: decimal */
+            readonly harga_pokok: string;
+            /** Format: decimal */
+            readonly margin_persen: string;
+            readonly margin_bersifat_sementara: boolean;
+            readonly kode_pending_margin: string;
+            readonly catatan_margin: string;
+            readonly kode_pending_akad: string | null;
+            readonly catatan_akad: string | null;
+            readonly tenor_bulan: number;
+            /** Format: decimal */
+            readonly porsi_pokok: string;
+            /** Format: decimal */
+            readonly porsi_margin: string;
+            /** Format: decimal */
+            readonly total_margin: string;
+            /** Format: decimal */
+            readonly total_kewajiban: string;
+            /** Format: decimal */
+            readonly angsuran_bulanan: string;
+            /** Format: decimal */
+            readonly angsuran_terakhir: string;
+            readonly ada_selisih_pembulatan: boolean;
+            readonly wajib_agunan: boolean;
+            /** Format: decimal */
+            readonly batas_agunan: string;
+        };
         /**
          * @description * `LUNAS_AWAL` - LUNAS_AWAL
          *     * `CICIL_2X` - CICIL_2X
@@ -977,6 +1222,16 @@ export interface components {
             readonly total_tenor: number;
             readonly progress_persen: number;
         };
+        /**
+         * @description * `MENUNGGU_VERIFIKASI` - Menunggu Verifikasi Bendahara
+         *     * `MENUNGGU_PERSETUJUAN_KETUA` - Menunggu Persetujuan Ketua
+         *     * `DISETUJUI_KETUA` - Disetujui Ketua (Siap Cair)
+         *     * `DITOLAK` - Ditolak
+         *     * `AKTIF` - Aktif Berjalan
+         *     * `LUNAS` - Lunas
+         * @enum {string}
+         */
+        StatusPembiayaanEnum: "MENUNGGU_VERIFIKASI" | "MENUNGGU_PERSETUJUAN_KETUA" | "DISETUJUI_KETUA" | "DITOLAK" | "AKTIF" | "LUNAS";
         /**
          * @description * `MENUNGGU_VERIFIKASI` - Menunggu Verifikasi Bendahara
          *     * `DISETUJUI_KELUAR` - Disetujui Keluar
@@ -1633,6 +1888,212 @@ export interface operations {
                 };
             };
             /** @description Hanya Bendahara atau Ketua yang diizinkan. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_agunan_berkas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agunan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Bukan pemilik berkas agunan. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Berkas agunan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_ajukan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AjukanPembiayaanInputRequest"];
+                "application/json": components["schemas"]["AjukanPembiayaanInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengajuanPembiayaanOutput"];
+                };
+            };
+            /** @description Validasi gagal: di luar tanggal 1–20, tenor > 72, agunan wajib tidak lengkap, format/ukuran berkas ditolak, anggota non-aktif, atau pengiriman ganda. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_referensi_pengajuan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferensiPengajuan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_simulasi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulasiPembiayaanInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SimulasiPembiayaanInputRequest"];
+                "multipart/form-data": components["schemas"]["SimulasiPembiayaanInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulasiPembiayaanOutput"];
+                };
+            };
+            /** @description Validasi gagal (nominal <= 0, format bukan string, tenor > 72, atau akad tidak ditemukan). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
             403: {
                 headers: {
                     [name: string]: unknown;

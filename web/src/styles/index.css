@@ -368,3 +368,49 @@
     flex-shrink: 0;
   }
 }
+
+/* ============================================================================
+   Kartu Radio & Kontrol Form Selaras Merek
+   (modern-web-guidance: brand-consistent-forms & style-parent-with-has)
+   ============================================================================ */
+.kkpris-radio-input {
+  accent-color: var(--color-brand);
+}
+
+@supports not (accent-color: #14452f) {
+  .kkpris-radio-input {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 2px solid var(--color-border-input);
+    border-radius: 9999px;
+    background-color: var(--color-surface);
+  }
+
+  .kkpris-radio-input:checked {
+    border-color: var(--color-brand);
+    background-color: var(--color-brand);
+    box-shadow: inset 0 0 0 3px var(--color-surface);
+  }
+}
+
+.kkpris-radio-card {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.kkpris-radio-card:hover {
+  border-color: var(--color-border-strong);
+}
+
+.kkpris-radio-card:has(input[type="radio"]:checked),
+.kkpris-radio-card.kkpris-radio-card-selected {
+  border-color: var(--color-brand);
+  box-shadow: inset 0 0 0 1px var(--color-brand);
+  background-color: var(--color-brand-tint);
+}
+
+.kkpris-radio-card:has(input[type="radio"]:focus-visible) {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}

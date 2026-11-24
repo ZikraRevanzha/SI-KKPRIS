@@ -7,6 +7,7 @@ import { VerifikasiPengunduranDiriPage } from '@/features/anggota/pages/Verifika
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { BerandaAnggotaPage } from '@/features/dashboard/pages/BerandaAnggotaPage';
 import { DashboardPengurusPage } from '@/features/dashboard/pages/DashboardPengurusPage';
+import { AjukanPembiayaanPage } from '@/features/pembiayaan/pages/AjukanPembiayaanPage';
 import { KelolaSimpananPage } from '@/features/simpanan/pages/KelolaSimpananPage';
 import { SimpananSayaPage } from '@/features/simpanan/pages/SimpananSayaPage';
 import { ForbiddenPage } from '@/features/system/pages/ForbiddenPage';
@@ -122,16 +123,7 @@ export function AppRoutes() {
                 />
               }
             />
-            <Route
-              path="/pembiayaan/ajukan"
-              element={
-                <ModulTerjadwalPage
-                  judul="Ajukan Pembiayaan"
-                  tahap="Tahap 12A"
-                  deskripsi="Simulasi margin flat dan pengajuan pembiayaan syariah (tanggal 1–20)."
-                />
-              }
-            />
+            <Route path="/pembiayaan/ajukan" element={<AjukanPembiayaanPage />} />
             <Route path="/pengunduran-diri" element={<AjukanPengunduranDiriPage />} />
           </Route>
         </Route>
