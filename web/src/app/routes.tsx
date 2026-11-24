@@ -7,6 +7,8 @@ import { VerifikasiPengunduranDiriPage } from '@/features/anggota/pages/Verifika
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { BerandaAnggotaPage } from '@/features/dashboard/pages/BerandaAnggotaPage';
 import { DashboardPengurusPage } from '@/features/dashboard/pages/DashboardPengurusPage';
+import { KelolaSimpananPage } from '@/features/simpanan/pages/KelolaSimpananPage';
+import { SimpananSayaPage } from '@/features/simpanan/pages/SimpananSayaPage';
 import { ForbiddenPage } from '@/features/system/pages/ForbiddenPage';
 import { ModulTerjadwalPage } from '@/features/system/pages/ModulTerjadwalPage';
 import { NotFoundPage } from '@/features/system/pages/NotFoundPage';
@@ -35,16 +37,7 @@ export function AppRoutes() {
             <Route path="/dashboard" element={<DashboardPengurusPage />} />
             <Route path="/anggota" element={<DataAnggotaPage />} />
             <Route path="/anggota/verifikasi-resign" element={<VerifikasiPengunduranDiriPage />} />
-            <Route
-              path="/simpanan"
-              element={
-                <ModulTerjadwalPage
-                  judul="Simpanan"
-                  tahap="Tahap 11"
-                  deskripsi="Pencatatan setor dan tarik 5 skema simpanan anggota koperasi."
-                />
-              }
-            />
+            <Route path="/simpanan" element={<KelolaSimpananPage />} />
             <Route
               path="/pembiayaan"
               element={
@@ -118,16 +111,7 @@ export function AppRoutes() {
           {/* Area Khusus Anggota */}
           <Route element={<RoleRoute allowedRoles={['ANGGOTA']} />}>
             <Route path="/beranda" element={<BerandaAnggotaPage />} />
-            <Route
-              path="/simpanan-saya"
-              element={
-                <ModulTerjadwalPage
-                  judul="Simpanan Saya"
-                  tahap="Tahap 11"
-                  deskripsi="Rincian saldo dan riwayat 5 skema simpanan pribadi anggota."
-                />
-              }
-            />
+            <Route path="/simpanan-saya" element={<SimpananSayaPage />} />
             <Route
               path="/pembiayaan-saya"
               element={

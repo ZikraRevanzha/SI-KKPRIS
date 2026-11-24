@@ -12,6 +12,22 @@ export interface PengunduranDiriListParams {
   page_size?: number;
 }
 
+export interface SimpananListParams {
+  q?: string;
+  jenis_simpanan?: string;
+  jenis_transaksi?: string;
+  anggota_id?: number;
+  page?: number;
+  page_size?: number;
+}
+
+export interface SimpananSayaListParams {
+  jenis_simpanan?: string;
+  jenis_transaksi?: string;
+  page?: number;
+  page_size?: number;
+}
+
 export const queryKeys = {
   auth: {
     all: ['auth'] as const,
@@ -34,5 +50,14 @@ export const queryKeys = {
     saya: () => ['pengunduran-diri', 'saya'] as const,
     list: (params: PengunduranDiriListParams) => ['pengunduran-diri', 'list', params] as const,
     detail: (pengunduranId: number) => ['pengunduran-diri', 'detail', pengunduranId] as const,
+  },
+  simpanan: {
+    all: ['simpanan'] as const,
+    ringkasan: () => ['simpanan', 'ringkasan'] as const,
+    list: (params: SimpananListParams) => ['simpanan', 'list', params] as const,
+    detail: (transaksiId: number) => ['simpanan', 'detail', transaksiId] as const,
+    saldoAnggota: (anggotaId: number) => ['simpanan', 'anggota-saldo', anggotaId] as const,
+    sayaRingkasan: () => ['simpanan', 'saya', 'ringkasan'] as const,
+    sayaList: (params: SimpananSayaListParams) => ['simpanan', 'saya', 'list', params] as const,
   },
 } as const;

@@ -356,6 +356,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/simpanan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar riwayat mutasi simpanan (berpaginasi)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan daftar mutasi simpanan berpaginasi (20 per halaman) dengan filter pencarian, kode jenis simpanan, jenis transaksi, dan opsional anggota_id. Seluruh nominal dikirim sebagai string desimal.
+         */
+        get: operations["simpanan_list"];
+        put?: never;
+        /**
+         * Catat transaksi setor atau tarik simpanan
+         * @description Hanya Bendahara. Mencatat transaksi SETOR atau TARIK dengan proteksi BR-08 (Simpanan Pokok, Wajib, Khusus terkunci; penarikan sukarela tidak boleh melebihi saldo), kunci baris select_for_update, parser rupiah Decimal, dan dukungan idempotency_key (body atau header Idempotency-Key) untuk mencegah transaksi ganda.
+         */
+        post: operations["simpanan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simpanan/{transaksi_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil detail satu transaksi simpanan
+         * @description Bendahara dan Ketua dapat melihat seluruh transaksi simpanan; Anggota hanya dapat melihat transaksi miliknya sendiri.
+         */
+        get: operations["simpanan_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simpanan/anggota/{anggota_id}/saldo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil rincian saldo 5 simpanan anggota tertentu
+         * @description Hanya Bendahara atau Ketua. Digunakan untuk mengecek saldo tersedia sebelum pencatatan transaksi.
+         */
+        get: operations["simpanan_anggota_saldo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simpanan/ekspor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ekspor mutasi simpanan ke Excel (.xlsx)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan berkas .xlsx berpresisi Decimal sesuai filter pencarian, jenis simpanan, dan jenis transaksi.
+         */
+        get: operations["simpanan_ekspor_excel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simpanan/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan saldo simpanan koperasi dan opsi referensi
+         * @description Hanya Bendahara atau Ketua. Mengembalikan total simpanan, saldo per 5 skema (Pokok, Wajib, Khusus, Hari Raya, Berencana) sebagai string desimal, daftar 5 jenis simpanan, dan daftar anggota aktif.
+         */
+        get: operations["simpanan_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simpanan/saya/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar riwayat mutasi simpanan sendiri (berpaginasi)
+         * @description Hanya Anggota. Mengembalikan riwayat transaksi simpanan milik anggota yang login.
+         */
+        get: operations["simpanan_saya_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simpanan/saya/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan saldo 5 simpanan sendiri
+         * @description Hanya Anggota. Mengembalikan saldo 5 skema simpanan, total simpanan terkunci, total simpanan sukarela, total keseluruhan, dan opsi jenis simpanan.
+         */
+        get: operations["simpanan_saya_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -440,6 +584,13 @@ export interface components {
             /** @default  */
             alasan: string;
         };
+        AnggotaOpsiRingkas: {
+            readonly id: number;
+            readonly no_anggota: string;
+            readonly nama: string;
+            readonly status: components["schemas"]["StatusAnggotaEnum"];
+            readonly status_label: string;
+        };
         AnggotaPaginated: {
             readonly count: number;
             readonly next: string | null;
@@ -502,6 +653,17 @@ export interface components {
             password_baru: string;
             konfirmasi_password: string;
         };
+        JenisSimpananDetail: {
+            readonly id: number;
+            readonly kode: string;
+            readonly nama: string;
+            readonly nama_singkat: string;
+            /** Format: decimal */
+            readonly nominal_default: string;
+            readonly dapat_ditarik: boolean;
+            readonly is_wajib: boolean;
+            readonly is_periodik: boolean;
+        };
         JenisSimpananOpsi: {
             readonly id: number;
             readonly kode: string;
@@ -510,6 +672,12 @@ export interface components {
             readonly nominal_default: string;
             readonly dapat_ditarik: boolean;
         };
+        /**
+         * @description * `SETOR` - Setor Simpanan
+         *     * `TARIK` - Tarik Simpanan
+         * @enum {string}
+         */
+        JenisTransaksiSimpananEnum: "SETOR" | "TARIK";
         KartuSimpananAnggotaItem: {
             readonly kode: string;
             readonly nama: string;
@@ -536,6 +704,13 @@ export interface components {
             access: string;
             pengguna: components["schemas"]["PenggunaMe"];
         };
+        /**
+         * @description * `TUNAI` - Tunai
+         *     * `TRANSFER` - Transfer Bank
+         *     * `POTONG_GAJI` - Potong Gaji
+         * @enum {string}
+         */
+        MetodeBayarEnum: "TUNAI" | "TRANSFER" | "POTONG_GAJI";
         PatchedAnggotaUpdateInputRequest: {
             nama?: string;
             nik?: string;
@@ -679,6 +854,19 @@ export interface components {
             readonly dapat_ditarik: boolean;
             readonly tinggi_persen: number;
         };
+        RincianSaldoSimpanan: {
+            readonly id: number;
+            readonly kode: string;
+            readonly nama: string;
+            readonly nama_singkat: string;
+            /** Format: decimal */
+            readonly nominal_default: string;
+            readonly dapat_ditarik: boolean;
+            readonly is_wajib: boolean;
+            readonly is_periodik: boolean;
+            /** Format: decimal */
+            readonly saldo: string;
+        };
         RincianSimpananAnggotaItem: {
             readonly kode: string;
             readonly nama: string;
@@ -695,6 +883,51 @@ export interface components {
             readonly jumlah: string;
             readonly status: string;
             readonly tipe_badge: components["schemas"]["TipeBadgeEnum"];
+        };
+        SaldoAnggotaSimpanan: {
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly anggota_status: components["schemas"]["StatusAnggotaEnum"];
+            readonly anggota_status_label: string;
+            readonly rincian_saldo: components["schemas"]["RincianSaldoSimpanan"][];
+            /** Format: decimal */
+            readonly total_terkunci: string;
+            /** Format: decimal */
+            readonly total_sukarela: string;
+            /** Format: decimal */
+            readonly total_keseluruhan: string;
+        };
+        SimpananRingkasan: {
+            /** Format: decimal */
+            readonly total_simpanan: string;
+            /** Format: decimal */
+            readonly saldo_pokok: string;
+            /** Format: decimal */
+            readonly saldo_wajib: string;
+            /** Format: decimal */
+            readonly saldo_khusus: string;
+            /** Format: decimal */
+            readonly saldo_hari_raya: string;
+            /** Format: decimal */
+            readonly saldo_berencana: string;
+            readonly daftar_jenis_simpanan: components["schemas"]["JenisSimpananDetail"][];
+            readonly daftar_anggota_aktif: components["schemas"]["AnggotaOpsiRingkas"][];
+        };
+        SimpananSayaRingkasan: {
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly anggota_status: components["schemas"]["StatusAnggotaEnum"];
+            readonly anggota_status_label: string;
+            readonly rincian_saldo: components["schemas"]["RincianSaldoSimpanan"][];
+            /** Format: decimal */
+            readonly total_terkunci: string;
+            /** Format: decimal */
+            readonly total_sukarela: string;
+            /** Format: decimal */
+            readonly total_keseluruhan: string;
+            readonly daftar_jenis_simpanan: components["schemas"]["JenisSimpananDetail"][];
         };
         /**
          * @description * `LUNAS_AWAL` - LUNAS_AWAL
@@ -757,6 +990,50 @@ export interface components {
          * @enum {string}
          */
         TipeBadgeEnum: "success" | "warning";
+        TransaksiSimpananCreateInputRequest: {
+            anggota_id: number;
+            jenis_simpanan_id: number;
+            jenis_transaksi: components["schemas"]["JenisTransaksiSimpananEnum"];
+            /** @default TUNAI */
+            metode_bayar: components["schemas"]["MetodeBayarEnum"];
+            nominal: string;
+            /** @default  */
+            keterangan: string;
+            /** @default  */
+            idempotency_key: string;
+        };
+        TransaksiSimpananItem: {
+            readonly id: number;
+            readonly no_kuitansi: string;
+            /** Format: date-time */
+            readonly tanggal_transaksi: string;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_simpanan_id: number;
+            readonly jenis_simpanan_kode: string;
+            readonly jenis_simpanan_nama: string;
+            readonly jenis_simpanan_dapat_ditarik: boolean;
+            readonly jenis_transaksi: components["schemas"]["JenisTransaksiSimpananEnum"];
+            readonly jenis_transaksi_label: string;
+            readonly metode_bayar: components["schemas"]["MetodeBayarEnum"];
+            readonly metode_bayar_label: string;
+            /** Format: decimal */
+            readonly nominal: string;
+            /** Format: decimal */
+            readonly saldo_sebelum: string;
+            /** Format: decimal */
+            readonly saldo_sesudah: string;
+            readonly keterangan: string | null;
+            readonly bendahara_id: number;
+            readonly bendahara_nama: string;
+        };
+        TransaksiSimpananPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["TransaksiSimpananItem"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -1668,6 +1945,395 @@ export interface operations {
             };
             /** @description Hanya Anggota. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_list: {
+        parameters: {
+            query?: {
+                /** @description Filter opsional ID anggota tertentu. */
+                anggota_id?: number;
+                /** @description Kode jenis simpanan: SPK, SWJ, SKH, SHR, atau SBR. */
+                jenis_simpanan?: string;
+                /** @description Jenis transaksi: SETOR atau TARIK. */
+                jenis_transaksi?: string;
+                /** @description Nomor halaman (mulai dari 1). */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Cari nama anggota, no anggota, no kuitansi, atau keterangan. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransaksiSimpananPaginated"];
+                };
+            };
+            /** @description Parameter filter tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransaksiSimpananCreateInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TransaksiSimpananCreateInputRequest"];
+                "multipart/form-data": components["schemas"]["TransaksiSimpananCreateInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransaksiSimpananItem"];
+                };
+            };
+            /** @description Validasi gagal (simpanan terkunci, saldo tidak cukup, format nominal salah, atau pengiriman ganda). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaksi_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransaksiSimpananItem"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Bukan pemilik transaksi. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Transaksi tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_anggota_saldo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anggota_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaldoAnggotaSimpanan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_ekspor_excel: {
+        parameters: {
+            query?: {
+                /** @description Filter kode jenis simpanan. */
+                jenis_simpanan?: string;
+                /** @description Filter jenis transaksi (SETOR atau TARIK). */
+                jenis_transaksi?: string;
+                /** @description Filter pencarian opsional. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_ringkasan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpananRingkasan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_saya_list: {
+        parameters: {
+            query?: {
+                /** @description Filter kode jenis simpanan (SPK, SWJ, SKH, SHR, SBR). */
+                jenis_simpanan?: string;
+                /** @description Filter jenis transaksi (SETOR atau TARIK). */
+                jenis_transaksi?: string;
+                /** @description Nomor halaman (mulai dari 1). */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransaksiSimpananPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    simpanan_saya_ringkasan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpananSayaRingkasan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
