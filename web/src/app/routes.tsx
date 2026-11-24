@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { getHomePathByRole } from '@/components/layout/navigation';
+import { AjukanPengunduranDiriPage } from '@/features/anggota/pages/AjukanPengunduranDiriPage';
+import { DataAnggotaPage } from '@/features/anggota/pages/DataAnggotaPage';
+import { VerifikasiPengunduranDiriPage } from '@/features/anggota/pages/VerifikasiPengunduranDiriPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { BerandaAnggotaPage } from '@/features/dashboard/pages/BerandaAnggotaPage';
 import { DashboardPengurusPage } from '@/features/dashboard/pages/DashboardPengurusPage';
@@ -30,16 +33,8 @@ export function AppRoutes() {
           {/* Area Pengurus: Bendahara & Ketua */}
           <Route element={<RoleRoute allowedRoles={['BENDAHARA', 'KETUA']} />}>
             <Route path="/dashboard" element={<DashboardPengurusPage />} />
-            <Route
-              path="/anggota"
-              element={
-                <ModulTerjadwalPage
-                  judul="Data Anggota"
-                  tahap="Tahap 10"
-                  deskripsi="Manajemen keanggotaan guru & pegawai SMKN 1 Kota Solok serta kliring pengunduran diri."
-                />
-              }
-            />
+            <Route path="/anggota" element={<DataAnggotaPage />} />
+            <Route path="/anggota/verifikasi-resign" element={<VerifikasiPengunduranDiriPage />} />
             <Route
               path="/simpanan"
               element={
@@ -153,16 +148,7 @@ export function AppRoutes() {
                 />
               }
             />
-            <Route
-              path="/pengunduran-diri"
-              element={
-                <ModulTerjadwalPage
-                  judul="Ajukan Pengunduran Diri"
-                  tahap="Tahap 10"
-                  deskripsi="Permohonan pengunduran diri anggota dan estimasi kliring saldo."
-                />
-              }
-            />
+            <Route path="/pengunduran-diri" element={<AjukanPengunduranDiriPage />} />
           </Route>
         </Route>
       </Route>

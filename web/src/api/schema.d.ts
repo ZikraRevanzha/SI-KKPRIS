@@ -4,6 +4,114 @@
  */
 
 export interface paths {
+    "/api/v1/anggota/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar anggota koperasi (berpaginasi)
+         * @description Mengembalikan daftar anggota berpaginasi (20 per halaman) dengan filter pencarian (nama, nomor anggota, NIK, nomor HP), status keanggotaan, dan kode jenis simpanan. Nominal simpanan dan sisa pembiayaan dikirim sebagai string desimal.
+         */
+        get: operations["anggota_list"];
+        put?: never;
+        /**
+         * Daftarkan anggota koperasi baru
+         * @description Hanya Bendahara. Nomor anggota dibuat otomatis di server (format KKP-YYYY-NNN). Otomatis membuat akun login anggota dan mencatat setoran awal Simpanan Pokok / Khusus sesuai skema cicilan yang dipilih. Mendukung JSON maupun multipart/form-data untuk berkas KTP.
+         */
+        post: operations["anggota_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anggota/{anggota_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil detail profil anggota
+         * @description Mengembalikan profil lengkap anggota, total simpanan, rincian 5 skema simpanan, dan sisa kewajiban pembiayaan. Anggota tidak dapat mengakses endpoint ini.
+         */
+        get: operations["anggota_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Perbarui data profil anggota
+         * @description Hanya Bendahara. Memperbarui nama, NIK, status kepegawaian, masa dinas, atau nomor HP.
+         */
+        patch: operations["anggota_update"];
+        trace?: never;
+    };
+    "/api/v1/anggota/{anggota_id}/nonaktifkan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nonaktifkan keanggotaan anggota
+         * @description Hanya Bendahara. Mengubah status anggota menjadi NON_AKTIF_KELUAR, mencatat tanggal keluar, dan menonaktifkan akun login pengguna. Menolak penonaktifan ganda dengan 400.
+         */
+        post: operations["anggota_nonaktifkan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anggota/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan statistik master anggota
+         * @description Mengembalikan jumlah total anggota, anggota aktif, anggota nonaktif, jumlah pengajuan pengunduran diri menunggu verifikasi, pratinjau nomor anggota berikutnya, dan daftar jenis simpanan untuk filter.
+         */
+        get: operations["anggota_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anggota/saya/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil profil keanggotaan sendiri
+         * @description Hanya Anggota. Mengembalikan profil pribadi beserta rincian 5 simpanan dan sisa pembiayaan.
+         */
+        get: operations["anggota_saya_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/anggota/saya/ringkasan/": {
         parameters: {
             query?: never;
@@ -144,6 +252,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pengunduran-diri/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar pengajuan pengunduran diri (berpaginasi)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan daftar pengajuan pengunduran diri beserta jumlah antrean menunggu verifikasi (total_menunggu).
+         */
+        get: operations["pengunduran_diri_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengunduran-diri/{pengunduran_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil detail kliring pengunduran diri
+         * @description Hanya Bendahara atau Ketua. Menyelaraskan perhitungan kliring terkini bila status masih MENUNGGU_VERIFIKASI dan menyertakan rincian saldo 5 skema simpanan anggota.
+         */
+        get: operations["pengunduran_diri_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengunduran-diri/{pengunduran_id}/berkas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unduh berkas surat pengunduran diri atau berita acara
+         * @description Bendahara dan Ketua dapat mengunduh seluruh berkas pengunduran diri; Anggota hanya dapat mengunduh berkas milik pengajuannya sendiri.
+         */
+        get: operations["pengunduran_diri_berkas_unduh"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengunduran-diri/{pengunduran_id}/proses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proses verifikasi kliring pengunduran diri
+         * @description Hanya Bendahara. Menjalankan HITUNG_ULANG, TOLAK, atau VERIFIKASI di dalam kunci baris (select_for_update). Menolak aksi ganda bila status bukan MENUNGGU_VERIFIKASI.
+         */
+        post: operations["pengunduran_diri_proses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengunduran-diri/saya/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil estimasi kliring dan riwayat pengunduran diri sendiri
+         * @description Hanya Anggota. Mengembalikan estimasi total simpanan, sisa kewajiban pembiayaan, selisih bersih (string uang), pilihan alasan, pengajuan aktif, dan riwayat pengunduran diri.
+         */
+        get: operations["pengunduran_diri_saya_list"];
+        put?: never;
+        /**
+         * Ajukan permohonan pengunduran diri
+         * @description Hanya Anggota. Mengunci status anggota ke PROSES_RESIGN dan menghitung neraca kliring awal di server. Mendukung JSON maupun multipart/form-data untuk unggahan surat pengunduran diri.
+         */
+        post: operations["pengunduran_diri_saya_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -158,6 +370,89 @@ export interface components {
             readonly created_at: string;
             readonly pengguna_nama: string;
             readonly pengguna_peran: string;
+        };
+        AnggotaCreateInputRequest: {
+            nama: string;
+            nik: string;
+            /** @default PNS */
+            status_kepegawaian: components["schemas"]["StatusKepegawaianEnum"];
+            /** @default 0 */
+            masa_dinas_tahun: number;
+            no_hp: string;
+            /** Format: date */
+            tanggal_masuk?: string;
+            /** @default LUNAS_AWAL */
+            cicilan_simpanan_pokok: components["schemas"]["SkemaCicilanSimpananEnum"];
+            /** @default LUNAS_AWAL */
+            cicilan_simpanan_khusus: components["schemas"]["SkemaCicilanSimpananEnum"];
+            password?: string;
+            /** Format: binary */
+            berkas_ktp?: string | null;
+        };
+        AnggotaDetail: {
+            readonly id: number;
+            readonly pengguna_id: number;
+            readonly username: string;
+            readonly is_akun_aktif: boolean;
+            readonly no_anggota: string;
+            readonly nik: string;
+            readonly nama: string;
+            readonly status_kepegawaian: components["schemas"]["StatusKepegawaianEnum"];
+            readonly status_kepegawaian_label: string;
+            readonly masa_dinas_tahun: number;
+            readonly no_hp: string;
+            /** Format: date */
+            readonly tanggal_masuk: string;
+            /** Format: date */
+            readonly tanggal_keluar: string | null;
+            readonly status: components["schemas"]["StatusAnggotaEnum"];
+            readonly status_label: string;
+            /** Format: decimal */
+            readonly total_simpanan: string;
+            /** Format: decimal */
+            readonly sisa_pembiayaan: string;
+            readonly rincian_simpanan: components["schemas"]["RincianSimpananAnggotaItem"][];
+        };
+        AnggotaItem: {
+            readonly id: number;
+            readonly pengguna_id: number;
+            readonly username: string;
+            readonly is_akun_aktif: boolean;
+            readonly no_anggota: string;
+            readonly nik: string;
+            readonly nama: string;
+            readonly status_kepegawaian: components["schemas"]["StatusKepegawaianEnum"];
+            readonly status_kepegawaian_label: string;
+            readonly masa_dinas_tahun: number;
+            readonly no_hp: string;
+            /** Format: date */
+            readonly tanggal_masuk: string;
+            /** Format: date */
+            readonly tanggal_keluar: string | null;
+            readonly status: components["schemas"]["StatusAnggotaEnum"];
+            readonly status_label: string;
+            /** Format: decimal */
+            readonly total_simpanan: string;
+            /** Format: decimal */
+            readonly sisa_pembiayaan: string;
+        };
+        AnggotaNonaktifkanInputRequest: {
+            /** @default  */
+            alasan: string;
+        };
+        AnggotaPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["AnggotaItem"][];
+        };
+        AnggotaRingkasan: {
+            readonly total_anggota: number;
+            readonly anggota_aktif: number;
+            readonly anggota_nonaktif: number;
+            readonly resign_menunggu_count: number;
+            readonly no_anggota_berikutnya: string;
+            readonly daftar_jenis_simpanan: components["schemas"]["JenisSimpananOpsi"][];
         };
         BerandaAnggotaRingkasan: {
             readonly anggota: components["schemas"]["ProfilAnggotaRingkas"] | null;
@@ -207,6 +502,14 @@ export interface components {
             password_baru: string;
             konfirmasi_password: string;
         };
+        JenisSimpananOpsi: {
+            readonly id: number;
+            readonly kode: string;
+            readonly nama: string;
+            /** Format: decimal */
+            readonly nominal_default: string;
+            readonly dapat_ditarik: boolean;
+        };
         KartuSimpananAnggotaItem: {
             readonly kode: string;
             readonly nama: string;
@@ -215,6 +518,13 @@ export interface components {
             readonly saldo: string;
             readonly dapat_ditarik: boolean;
         };
+        /**
+         * @description * `VERIFIKASI` - VERIFIKASI
+         *     * `TOLAK` - TOLAK
+         *     * `HITUNG_ULANG` - HITUNG_ULANG
+         * @enum {string}
+         */
+        KeputusanEnum: "VERIFIKASI" | "TOLAK" | "HITUNG_ULANG";
         LoginInputRequest: {
             /** @description Username pengguna atau Nomor Anggota (contoh: bendahara01 atau KKP-2026-001). */
             username: string;
@@ -226,6 +536,13 @@ export interface components {
             access: string;
             pengguna: components["schemas"]["PenggunaMe"];
         };
+        PatchedAnggotaUpdateInputRequest: {
+            nama?: string;
+            nik?: string;
+            status_kepegawaian?: components["schemas"]["StatusKepegawaianEnum"];
+            masa_dinas_tahun?: number;
+            no_hp?: string;
+        };
         PenggunaMe: {
             readonly id: number;
             readonly username: string;
@@ -234,6 +551,104 @@ export interface components {
             readonly peran_label: string;
             readonly is_aktif: boolean;
             readonly anggota: components["schemas"]["ProfilAnggotaRingkas"] | null;
+        };
+        PengunduranDiriAjukanInputRequest: {
+            alasan: string;
+            /** @default  */
+            keterangan: string;
+            /** Format: binary */
+            surat_pengunduran_diri?: string | null;
+        };
+        PengunduranDiriDetail: {
+            readonly id: number;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly anggota_status_kepegawaian: string;
+            readonly anggota_status_kepegawaian_label: string;
+            readonly bendahara_id: number | null;
+            readonly bendahara_nama: string | null;
+            /** Format: date */
+            readonly tanggal_pengajuan: string;
+            readonly alasan_keluar: string;
+            readonly surat_permohonan_url: string;
+            readonly surat_tersedia: boolean;
+            /** Format: decimal */
+            readonly total_hak_simpanan: string;
+            /** Format: decimal */
+            readonly total_kewajiban_pembiayaan: string;
+            /** Format: decimal */
+            readonly selisih_akhir: string;
+            readonly status_kliring: components["schemas"]["StatusKliringResignEnum"];
+            readonly status_kliring_label: string;
+            readonly status_pengajuan: components["schemas"]["StatusPengajuanResignEnum"];
+            readonly status_pengajuan_label: string;
+            readonly berita_acara_url: string | null;
+            readonly berita_acara_tersedia: boolean;
+            /** Format: date */
+            readonly tanggal_keputusan: string | null;
+            readonly rincian_simpanan: components["schemas"]["RincianSimpananAnggotaItem"][];
+        };
+        PengunduranDiriItem: {
+            readonly id: number;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly anggota_status_kepegawaian: string;
+            readonly anggota_status_kepegawaian_label: string;
+            readonly bendahara_id: number | null;
+            readonly bendahara_nama: string | null;
+            /** Format: date */
+            readonly tanggal_pengajuan: string;
+            readonly alasan_keluar: string;
+            readonly surat_permohonan_url: string;
+            readonly surat_tersedia: boolean;
+            /** Format: decimal */
+            readonly total_hak_simpanan: string;
+            /** Format: decimal */
+            readonly total_kewajiban_pembiayaan: string;
+            /** Format: decimal */
+            readonly selisih_akhir: string;
+            readonly status_kliring: components["schemas"]["StatusKliringResignEnum"];
+            readonly status_kliring_label: string;
+            readonly status_pengajuan: components["schemas"]["StatusPengajuanResignEnum"];
+            readonly status_pengajuan_label: string;
+            readonly berita_acara_url: string | null;
+            readonly berita_acara_tersedia: boolean;
+            /** Format: date */
+            readonly tanggal_keputusan: string | null;
+        };
+        PengunduranDiriPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly total_menunggu: number;
+            readonly results: components["schemas"]["PengunduranDiriItem"][];
+        };
+        PengunduranDiriProsesInputRequest: {
+            keputusan: components["schemas"]["KeputusanEnum"];
+            /** @default  */
+            catatan: string;
+            /** Format: binary */
+            berita_acara?: string | null;
+        };
+        PengunduranDiriSayaStatus: {
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly anggota_status: components["schemas"]["StatusAnggotaEnum"];
+            readonly anggota_status_label: string;
+            readonly pilihan_alasan: string[];
+            /** Format: decimal */
+            readonly estimasi_simpanan: string;
+            /** Format: decimal */
+            readonly estimasi_kewajiban: string;
+            /** Format: decimal */
+            readonly estimasi_selisih: string;
+            readonly estimasi_status_kliring: components["schemas"]["StatusKliringResignEnum"];
+            readonly estimasi_status_kliring_label: string;
+            readonly pengajuan_aktif: components["schemas"]["PengunduranDiriItem"] | null;
+            readonly riwayat_resign: components["schemas"]["PengunduranDiriItem"][];
         };
         /**
          * @description * `ANGGOTA` - Anggota
@@ -249,7 +664,7 @@ export interface components {
             readonly id: number;
             readonly no_anggota: string;
             readonly nama: string;
-            readonly status: components["schemas"]["StatusEnum"];
+            readonly status: components["schemas"]["StatusAnggotaEnum"];
             readonly status_kepegawaian: components["schemas"]["StatusKepegawaianEnum"];
         };
         RefreshOutput: {
@@ -264,6 +679,13 @@ export interface components {
             readonly dapat_ditarik: boolean;
             readonly tinggi_persen: number;
         };
+        RincianSimpananAnggotaItem: {
+            readonly kode: string;
+            readonly nama: string;
+            /** Format: decimal */
+            readonly saldo: string;
+            readonly dapat_ditarik: boolean;
+        };
         RiwayatTerakhirAnggotaItem: {
             /** Format: date-time */
             readonly tanggal: string;
@@ -275,12 +697,20 @@ export interface components {
             readonly tipe_badge: components["schemas"]["TipeBadgeEnum"];
         };
         /**
+         * @description * `LUNAS_AWAL` - LUNAS_AWAL
+         *     * `CICIL_2X` - CICIL_2X
+         *     * `CICIL_5X` - CICIL_5X
+         *     * `BELUM_SETOR` - BELUM_SETOR
+         * @enum {string}
+         */
+        SkemaCicilanSimpananEnum: "LUNAS_AWAL" | "CICIL_2X" | "CICIL_5X" | "BELUM_SETOR";
+        /**
          * @description * `AKTIF` - Aktif
          *     * `PROSES_RESIGN` - Proses Resign
          *     * `NON_AKTIF_KELUAR` - Non-Aktif Keluar
          * @enum {string}
          */
-        StatusEnum: "AKTIF" | "PROSES_RESIGN" | "NON_AKTIF_KELUAR";
+        StatusAnggotaEnum: "AKTIF" | "PROSES_RESIGN" | "NON_AKTIF_KELUAR";
         /**
          * @description * `PNS` - PNS
          *     * `PPPK` - PPPK
@@ -290,6 +720,14 @@ export interface components {
          * @enum {string}
          */
         StatusKepegawaianEnum: "PNS" | "PPPK" | "HONORER" | "PENSIUNAN" | "PINDAH_TUGAS";
+        /**
+         * @description * `BELUM_DIHITUNG` - Belum Dihitung
+         *     * `HAK_PENGEMBALIAN` - Hak Pengembalian ke Anggota
+         *     * `WAJIB_SETOR_PELUNASAN` - Wajib Setor Pelunasan ke Koperasi
+         *     * `SELESAI_KLIRING` - Selesai Kliring
+         * @enum {string}
+         */
+        StatusKliringResignEnum: "BELUM_DIHITUNG" | "HAK_PENGEMBALIAN" | "WAJIB_SETOR_PELUNASAN" | "SELESAI_KLIRING";
         StatusPembiayaanAnggota: {
             readonly id: number;
             readonly no_pembiayaan: string;
@@ -307,6 +745,13 @@ export interface components {
             readonly progress_persen: number;
         };
         /**
+         * @description * `MENUNGGU_VERIFIKASI` - Menunggu Verifikasi Bendahara
+         *     * `DISETUJUI_KELUAR` - Disetujui Keluar
+         *     * `DITOLAK` - Ditolak
+         * @enum {string}
+         */
+        StatusPengajuanResignEnum: "MENUNGGU_VERIFIKASI" | "DISETUJUI_KELUAR" | "DITOLAK";
+        /**
          * @description * `success` - success
          *     * `warning` - warning
          * @enum {string}
@@ -321,6 +766,362 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    anggota_list: {
+        parameters: {
+            query?: {
+                /** @description Filter kode jenis simpanan (SPK, SWJ, SKH, SHR, SBR). */
+                jenis_simpanan?: string;
+                /** @description Nomor halaman (mulai dari 1). */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Cari nama, no anggota, NIK, atau no HP. */
+                q?: string;
+                /** @description Filter status anggota: AKTIF, PROSES_RESIGN, atau NON_AKTIF_KELUAR. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnggotaPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    anggota_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AnggotaCreateInputRequest"];
+                "application/json": components["schemas"]["AnggotaCreateInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnggotaDetail"];
+                };
+            };
+            /** @description Validasi gagal atau NIK duplikat. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    anggota_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anggota_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnggotaDetail"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    anggota_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anggota_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAnggotaUpdateInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAnggotaUpdateInputRequest"];
+                "multipart/form-data": components["schemas"]["PatchedAnggotaUpdateInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnggotaDetail"];
+                };
+            };
+            /** @description Validasi gagal atau NIK duplikat. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    anggota_nonaktifkan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anggota_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AnggotaNonaktifkanInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AnggotaNonaktifkanInputRequest"];
+                "multipart/form-data": components["schemas"]["AnggotaNonaktifkanInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnggotaDetail"];
+                };
+            };
+            /** @description Anggota sudah non-aktif. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    anggota_ringkasan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnggotaRingkasan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    anggota_saya_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnggotaDetail"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
     anggota_saya_ringkasan: {
         parameters: {
             query?: never;
@@ -555,6 +1356,317 @@ export interface operations {
                 };
             };
             /** @description Hanya Bendahara atau Ketua yang diizinkan. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pengunduran_diri_list: {
+        parameters: {
+            query?: {
+                /** @description Nomor halaman (mulai dari 1). */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Filter: MENUNGGU_VERIFIKASI, DISETUJUI_KELUAR, atau DITOLAK. */
+                status_pengajuan?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengunduranDiriPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pengunduran_diri_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pengunduran_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengunduranDiriDetail"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Pengajuan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pengunduran_diri_berkas_unduh: {
+        parameters: {
+            query?: {
+                /** @description Jenis berkas: "surat" (default) atau "berita_acara". */
+                jenis?: string;
+            };
+            header?: never;
+            path: {
+                pengunduran_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Parameter jenis tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Bukan pemilik berkas. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Berkas tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pengunduran_diri_proses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pengunduran_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PengunduranDiriProsesInputRequest"];
+                "application/json": components["schemas"]["PengunduranDiriProsesInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengunduranDiriDetail"];
+                };
+            };
+            /** @description Validasi gagal atau sudah diproses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Pengajuan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pengunduran_diri_saya_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengunduranDiriSayaStatus"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pengunduran_diri_saya_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PengunduranDiriAjukanInputRequest"];
+                "application/json": components["schemas"]["PengunduranDiriAjukanInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengunduranDiriItem"];
+                };
+            };
+            /** @description Validasi gagal atau sudah ada pengajuan aktif. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
             403: {
                 headers: {
                     [name: string]: unknown;

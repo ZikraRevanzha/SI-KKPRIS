@@ -49,6 +49,18 @@ export function formatRupiah(value: string, options?: FormatRupiahOptions): stri
   return `${tanda}Rp ${bulatTerformat}`;
 }
 
+/** Memeriksa apakah string desimal uang bernilai negatif tanpa konversi Number/parseFloat. */
+export function apakahNominalNegatif(value: string): boolean {
+  const bersih = value.trim();
+  return bersih.startsWith('-') && !/^-0+(?:\.0+)?$/.test(bersih);
+}
+
+/** Memeriksa apakah string desimal uang bernilai positif (> 0) tanpa konversi Number/parseFloat. */
+export function apakahNominalPositif(value: string): boolean {
+  const bersih = value.trim();
+  return !bersih.startsWith('-') && /[1-9]/.test(bersih);
+}
+
 export interface FormatTanggalOptions {
   /** Sertakan jam dan menit (WIB). Default: false. */
   denganWaktu?: boolean;

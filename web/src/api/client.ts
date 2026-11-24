@@ -117,6 +117,11 @@ export interface ApiClientBundle {
   refreshAccessToken: (options?: RefreshOptions) => Promise<string | null>;
   setSessionExpiredHandler: (handler: (() => void) | null) => void;
   downloadFile: (path: string, namaFile: string) => Promise<void>;
+  uploadFormData: <T>(
+    path: string,
+    formData: FormData,
+    onProgress?: (persen: number) => void,
+  ) => Promise<T>;
 }
 
 /**
@@ -325,6 +330,105 @@ export function createApiClientBundle(customFetch?: typeof fetch): ApiClientBund
     }
   }
 
+  async function kirimXhr<T>(
+    urlTujuan: string,
+    formData: FormData,
+    onProgress?: (persen: number) => void,
+  ): Promise<{ status: number; data: T | null; errorPayload: unknown }> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', urlTujuan, true);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('Accept', 'application/json');
+      if (accessToken) {
+        xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+      }
+      xhr.upload.onprogress = (event) => {
+        if (onProgress && event.lengthComputable && event.total > 0) {
+          const persen = Math.min(100, Math.round((event.loaded / event.total) * 100));
+          onProgress(persen);
+        }
+      };
+      xhr.onload = () => {
+        let parsed: unknown = null;
+        if (xhr.responseText) {
+          try {
+            parsed = JSON.parse(xhr.responseText);
+          } catch {
+            parsed = null;
+          }
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve({ status: xhr.status, data: parsed as T, errorPayload: null });
+        } else {
+          resolve({ status: xhr.status, data: null, errorPayload: parsed });
+        }
+      };
+      xhr.onerror = () => {
+        reject(new ApiError(normalizeApiError(null)));
+      };
+      xhr.send(formData);
+    });
+  }
+
+  async function uploadFormData<T>(
+    path: string,
+    formData: FormData,
+    onProgress?: (persen: number) => void,
+  ): Promise<T> {
+    const urlTujuan = gabungUrl(baseUrl, path);
+
+    // Gunakan fetch jika customFetch disuntikkan (pengujian) atau XHR tidak tersedia
+    if (customFetch || typeof XMLHttpRequest === 'undefined') {
+      const kirimFetch = async () => {
+        const headers = new Headers({ Accept: 'application/json' });
+        if (accessToken) {
+          headers.set('Authorization', `Bearer ${accessToken}`);
+        }
+        return jalankanFetch(urlTujuan, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers,
+          body: formData,
+        });
+      };
+
+      let response = await kirimFetch();
+      if (response.status === 401) {
+        const tokenBaru = await refreshAccessToken({ notifyOnFailure: true });
+        if (tokenBaru) {
+          response = await kirimFetch();
+        }
+      }
+
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        // Biarkan payload tetap null bila respons bukan JSON
+      }
+      if (!response.ok) {
+        throw new ApiError(normalizeApiError(payload, response.status));
+      }
+      onProgress?.(100);
+      return payload as T;
+    }
+
+    let hasil = await kirimXhr<T>(urlTujuan, formData, onProgress);
+    if (hasil.status === 401) {
+      const tokenBaru = await refreshAccessToken({ notifyOnFailure: true });
+      if (tokenBaru) {
+        hasil = await kirimXhr<T>(urlTujuan, formData, onProgress);
+      }
+    }
+
+    if (hasil.status < 200 || hasil.status >= 300 || hasil.data === null) {
+      throw new ApiError(normalizeApiError(hasil.errorPayload, hasil.status));
+    }
+    return hasil.data;
+  }
+
   return {
     client,
     getAccessToken,
@@ -333,6 +437,7 @@ export function createApiClientBundle(customFetch?: typeof fetch): ApiClientBund
     refreshAccessToken,
     setSessionExpiredHandler,
     downloadFile,
+    uploadFormData,
   };
 }
 
@@ -345,3 +450,4 @@ export const clearAccessToken = defaultBundle.clearAccessToken;
 export const refreshAccessToken = defaultBundle.refreshAccessToken;
 export const setSessionExpiredHandler = defaultBundle.setSessionExpiredHandler;
 export const downloadFile = defaultBundle.downloadFile;
+export const uploadFormData = defaultBundle.uploadFormData;
