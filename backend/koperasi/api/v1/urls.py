@@ -26,6 +26,12 @@ from koperasi.api.v1.views.dashboard_views import (
     BerandaAnggotaRingkasanAPIView,
     DashboardRingkasanAPIView,
 )
+from koperasi.api.v1.views.pembiayaan_views import (
+    PembiayaanAgunanBerkasAPIView,
+    PembiayaanAjukanAPIView,
+    PembiayaanReferensiPengajuanAPIView,
+    PembiayaanSimulasiAPIView,
+)
 from koperasi.api.v1.views.simpanan_views import (
     SimpananAnggotaSaldoAPIView,
     SimpananDetailAPIView,
@@ -88,4 +94,26 @@ urlpatterns = [
     ),
     path('simpanan/', SimpananListCreateAPIView.as_view(), name='api_simpanan_list_create'),
     path('simpanan/<int:transaksi_id>/', SimpananDetailAPIView.as_view(), name='api_simpanan_detail'),
+
+    # Modul Pembiayaan — Pengajuan, Simulasi & Agunan (Tahap 12A)
+    path(
+        'pembiayaan/referensi-pengajuan/',
+        PembiayaanReferensiPengajuanAPIView.as_view(),
+        name='api_pembiayaan_referensi_pengajuan',
+    ),
+    path(
+        'pembiayaan/simulasi/',
+        PembiayaanSimulasiAPIView.as_view(),
+        name='api_pembiayaan_simulasi',
+    ),
+    path(
+        'pembiayaan/ajukan/',
+        PembiayaanAjukanAPIView.as_view(),
+        name='api_pembiayaan_ajukan',
+    ),
+    path(
+        'pembiayaan/agunan/<int:agunan_id>/berkas/',
+        PembiayaanAgunanBerkasAPIView.as_view(),
+        name='api_pembiayaan_agunan_berkas',
+    ),
 ]

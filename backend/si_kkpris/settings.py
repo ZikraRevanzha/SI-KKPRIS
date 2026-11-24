@@ -256,6 +256,10 @@ SPECTACULAR_SETTINGS = {
         'StatusPengajuanResignEnum': 'koperasi.models.StatusPengajuanResignChoices',
         'JenisTransaksiSimpananEnum': 'koperasi.models.JenisTransaksiSimpananChoices',
         'MetodeBayarEnum': 'koperasi.models.MetodeBayarChoices',
+        'NamaAkadEnum': 'koperasi.models.NamaAkadChoices',
+        'MetodeMarginEnum': 'koperasi.models.MetodeMarginChoices',
+        'JenisAgunanEnum': 'koperasi.models.JenisAgunanChoices',
+        'StatusPembiayaanEnum': 'koperasi.models.StatusPembiayaanChoices',
         'SkemaCicilanSimpananEnum': [
             ('LUNAS_AWAL', 'LUNAS_AWAL'),
             ('CICIL_2X', 'CICIL_2X'),
