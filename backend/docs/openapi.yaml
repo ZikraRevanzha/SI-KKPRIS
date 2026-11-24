@@ -816,6 +816,384 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Anggota.
+  /api/v1/simpanan/:
+    get:
+      operationId: simpanan_list
+      description: Hanya Bendahara atau Ketua. Mengembalikan daftar mutasi simpanan
+        berpaginasi (20 per halaman) dengan filter pencarian, kode jenis simpanan,
+        jenis transaksi, dan opsional anggota_id. Seluruh nominal dikirim sebagai
+        string desimal.
+      summary: Daftar riwayat mutasi simpanan (berpaginasi)
+      parameters:
+      - in: query
+        name: anggota_id
+        schema:
+          type: integer
+        description: Filter opsional ID anggota tertentu.
+      - in: query
+        name: jenis_simpanan
+        schema:
+          type: string
+        description: 'Kode jenis simpanan: SPK, SWJ, SKH, SHR, atau SBR.'
+      - in: query
+        name: jenis_transaksi
+        schema:
+          type: string
+        description: 'Jenis transaksi: SETOR atau TARIK.'
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman (mulai dari 1).
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Cari nama anggota, no anggota, no kuitansi, atau keterangan.
+      tags:
+      - Simpanan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransaksiSimpananPaginated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Parameter filter tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+    post:
+      operationId: simpanan_create
+      description: Hanya Bendahara. Mencatat transaksi SETOR atau TARIK dengan proteksi
+        BR-08 (Simpanan Pokok, Wajib, Khusus terkunci; penarikan sukarela tidak boleh
+        melebihi saldo), kunci baris select_for_update, parser rupiah Decimal, dan
+        dukungan idempotency_key (body atau header Idempotency-Key) untuk mencegah
+        transaksi ganda.
+      summary: Catat transaksi setor atau tarik simpanan
+      tags:
+      - Simpanan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransaksiSimpananCreateInputRequest'
+            examples:
+              SetorSimpananHariRaya:
+                value:
+                  anggota_id: 1
+                  jenis_simpanan_id: 4
+                  jenis_transaksi: SETOR
+                  metode_bayar: TUNAI
+                  nominal: '250000.00'
+                  keterangan: Setoran Simpanan Hari Raya bulan berjalan
+                  idempotency_key: trx-20261124-0001
+                summary: Setor Simpanan Hari Raya
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransaksiSimpananCreateInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransaksiSimpananCreateInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransaksiSimpananItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Validasi gagal (simpanan terkunci, saldo tidak cukup, format
+            nominal salah, atau pengiriman ganda).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+  /api/v1/simpanan/{transaksi_id}/:
+    get:
+      operationId: simpanan_detail
+      description: Bendahara dan Ketua dapat melihat seluruh transaksi simpanan; Anggota
+        hanya dapat melihat transaksi miliknya sendiri.
+      summary: Ambil detail satu transaksi simpanan
+      parameters:
+      - in: path
+        name: transaksi_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Simpanan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransaksiSimpananItem'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Bukan pemilik transaksi.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Transaksi tidak ditemukan.
+  /api/v1/simpanan/anggota/{anggota_id}/saldo/:
+    get:
+      operationId: simpanan_anggota_saldo
+      description: Hanya Bendahara atau Ketua. Digunakan untuk mengecek saldo tersedia
+        sebelum pencatatan transaksi.
+      summary: Ambil rincian saldo 5 simpanan anggota tertentu
+      parameters:
+      - in: path
+        name: anggota_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Simpanan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaldoAnggotaSimpanan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Anggota tidak ditemukan.
+  /api/v1/simpanan/ekspor/:
+    get:
+      operationId: simpanan_ekspor_excel
+      description: Hanya Bendahara atau Ketua. Mengembalikan berkas .xlsx berpresisi
+        Decimal sesuai filter pencarian, jenis simpanan, dan jenis transaksi.
+      summary: Ekspor mutasi simpanan ke Excel (.xlsx)
+      parameters:
+      - in: query
+        name: jenis_simpanan
+        schema:
+          type: string
+        description: Filter kode jenis simpanan.
+      - in: query
+        name: jenis_transaksi
+        schema:
+          type: string
+        description: Filter jenis transaksi (SETOR atau TARIK).
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Filter pencarian opsional.
+      tags:
+      - Simpanan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/simpanan/ringkasan/:
+    get:
+      operationId: simpanan_ringkasan
+      description: Hanya Bendahara atau Ketua. Mengembalikan total simpanan, saldo
+        per 5 skema (Pokok, Wajib, Khusus, Hari Raya, Berencana) sebagai string desimal,
+        daftar 5 jenis simpanan, dan daftar anggota aktif.
+      summary: Ambil ringkasan saldo simpanan koperasi dan opsi referensi
+      tags:
+      - Simpanan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpananRingkasan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/simpanan/saya/:
+    get:
+      operationId: simpanan_saya_list
+      description: Hanya Anggota. Mengembalikan riwayat transaksi simpanan milik anggota
+        yang login.
+      summary: Daftar riwayat mutasi simpanan sendiri (berpaginasi)
+      parameters:
+      - in: query
+        name: jenis_simpanan
+        schema:
+          type: string
+        description: Filter kode jenis simpanan (SPK, SWJ, SKH, SHR, SBR).
+      - in: query
+        name: jenis_transaksi
+        schema:
+          type: string
+        description: Filter jenis transaksi (SETOR atau TARIK).
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman (mulai dari 1).
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      tags:
+      - Simpanan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransaksiSimpananPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Anggota.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Profil anggota tidak ditemukan.
+  /api/v1/simpanan/saya/ringkasan/:
+    get:
+      operationId: simpanan_saya_ringkasan
+      description: Hanya Anggota. Mengembalikan saldo 5 skema simpanan, total simpanan
+        terkunci, total simpanan sukarela, total keseluruhan, dan opsi jenis simpanan.
+      summary: Ambil ringkasan saldo 5 simpanan sendiri
+      tags:
+      - Simpanan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpananSayaRingkasan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Anggota.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Profil anggota tidak ditemukan.
 components:
   schemas:
     AktivitasTerbaruItem:
@@ -1077,6 +1455,31 @@ components:
           type: string
           default: ''
           maxLength: 255
+    AnggotaOpsiRingkas:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_anggota:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusAnggotaEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - nama
+      - no_anggota
+      - status
+      - status_label
     AnggotaPaginated:
       type: object
       properties:
@@ -1292,6 +1695,44 @@ components:
       - konfirmasi_password
       - password_baru
       - password_lama
+    JenisSimpananDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kode:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+        nama_singkat:
+          type: string
+          readOnly: true
+        nominal_default:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        dapat_ditarik:
+          type: boolean
+          readOnly: true
+        is_wajib:
+          type: boolean
+          readOnly: true
+        is_periodik:
+          type: boolean
+          readOnly: true
+      required:
+      - dapat_ditarik
+      - id
+      - is_periodik
+      - is_wajib
+      - kode
+      - nama
+      - nama_singkat
+      - nominal_default
     JenisSimpananOpsi:
       type: object
       properties:
@@ -1318,6 +1759,14 @@ components:
       - kode
       - nama
       - nominal_default
+    JenisTransaksiSimpananEnum:
+      enum:
+      - SETOR
+      - TARIK
+      type: string
+      description: |-
+        * `SETOR` - Setor Simpanan
+        * `TARIK` - Tarik Simpanan
     KartuSimpananAnggotaItem:
       type: object
       properties:
@@ -1382,6 +1831,16 @@ components:
       required:
       - access
       - pengguna
+    MetodeBayarEnum:
+      enum:
+      - TUNAI
+      - TRANSFER
+      - POTONG_GAJI
+      type: string
+      description: |-
+        * `TUNAI` - Tunai
+        * `TRANSFER` - Transfer Bank
+        * `POTONG_GAJI` - Potong Gaji
     PatchedAnggotaUpdateInputRequest:
       type: object
       properties:
@@ -1863,6 +2322,50 @@ components:
       - nama
       - saldo
       - tinggi_persen
+    RincianSaldoSimpanan:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kode:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+        nama_singkat:
+          type: string
+          readOnly: true
+        nominal_default:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        dapat_ditarik:
+          type: boolean
+          readOnly: true
+        is_wajib:
+          type: boolean
+          readOnly: true
+        is_periodik:
+          type: boolean
+          readOnly: true
+        saldo:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - dapat_ditarik
+      - id
+      - is_periodik
+      - is_wajib
+      - kode
+      - nama
+      - nama_singkat
+      - nominal_default
+      - saldo
     RincianSimpananAnggotaItem:
       type: object
       properties:
@@ -1917,6 +2420,162 @@ components:
       - status
       - tanggal
       - tipe_badge
+    SaldoAnggotaSimpanan:
+      type: object
+      properties:
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        anggota_status:
+          allOf:
+          - $ref: '#/components/schemas/StatusAnggotaEnum'
+          readOnly: true
+        anggota_status_label:
+          type: string
+          readOnly: true
+        rincian_saldo:
+          type: array
+          items:
+            $ref: '#/components/schemas/RincianSaldoSimpanan'
+          readOnly: true
+        total_terkunci:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_sukarela:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_keseluruhan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - anggota_status
+      - anggota_status_label
+      - rincian_saldo
+      - total_keseluruhan
+      - total_sukarela
+      - total_terkunci
+    SimpananRingkasan:
+      type: object
+      properties:
+        total_simpanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_wajib:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_khusus:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_hari_raya:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_berencana:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        daftar_jenis_simpanan:
+          type: array
+          items:
+            $ref: '#/components/schemas/JenisSimpananDetail'
+          readOnly: true
+        daftar_anggota_aktif:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnggotaOpsiRingkas'
+          readOnly: true
+      required:
+      - daftar_anggota_aktif
+      - daftar_jenis_simpanan
+      - saldo_berencana
+      - saldo_hari_raya
+      - saldo_khusus
+      - saldo_pokok
+      - saldo_wajib
+      - total_simpanan
+    SimpananSayaRingkasan:
+      type: object
+      properties:
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        anggota_status:
+          allOf:
+          - $ref: '#/components/schemas/StatusAnggotaEnum'
+          readOnly: true
+        anggota_status_label:
+          type: string
+          readOnly: true
+        rincian_saldo:
+          type: array
+          items:
+            $ref: '#/components/schemas/RincianSaldoSimpanan'
+          readOnly: true
+        total_terkunci:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_sukarela:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_keseluruhan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        daftar_jenis_simpanan:
+          type: array
+          items:
+            $ref: '#/components/schemas/JenisSimpananDetail'
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - anggota_status
+      - anggota_status_label
+      - daftar_jenis_simpanan
+      - rincian_saldo
+      - total_keseluruhan
+      - total_sukarela
+      - total_terkunci
     SkemaCicilanSimpananEnum:
       enum:
       - LUNAS_AWAL
@@ -2039,6 +2698,156 @@ components:
       description: |-
         * `success` - success
         * `warning` - warning
+    TransaksiSimpananCreateInputRequest:
+      type: object
+      properties:
+        anggota_id:
+          type: integer
+          minimum: 1
+        jenis_simpanan_id:
+          type: integer
+          minimum: 1
+        jenis_transaksi:
+          $ref: '#/components/schemas/JenisTransaksiSimpananEnum'
+        metode_bayar:
+          allOf:
+          - $ref: '#/components/schemas/MetodeBayarEnum'
+          default: TUNAI
+        nominal:
+          type: string
+          minLength: 1
+          maxLength: 40
+        keterangan:
+          type: string
+          default: ''
+          maxLength: 255
+        idempotency_key:
+          type: string
+          default: ''
+          maxLength: 64
+      required:
+      - anggota_id
+      - jenis_simpanan_id
+      - jenis_transaksi
+      - nominal
+    TransaksiSimpananItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_kuitansi:
+          type: string
+          readOnly: true
+        tanggal_transaksi:
+          type: string
+          format: date-time
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jenis_simpanan_id:
+          type: integer
+          readOnly: true
+        jenis_simpanan_kode:
+          type: string
+          readOnly: true
+        jenis_simpanan_nama:
+          type: string
+          readOnly: true
+        jenis_simpanan_dapat_ditarik:
+          type: boolean
+          readOnly: true
+        jenis_transaksi:
+          allOf:
+          - $ref: '#/components/schemas/JenisTransaksiSimpananEnum'
+          readOnly: true
+        jenis_transaksi_label:
+          type: string
+          readOnly: true
+        metode_bayar:
+          allOf:
+          - $ref: '#/components/schemas/MetodeBayarEnum'
+          readOnly: true
+        metode_bayar_label:
+          type: string
+          readOnly: true
+        nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_sebelum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_sesudah:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        keterangan:
+          type: string
+          readOnly: true
+          nullable: true
+        bendahara_id:
+          type: integer
+          readOnly: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - bendahara_id
+      - bendahara_nama
+      - id
+      - jenis_simpanan_dapat_ditarik
+      - jenis_simpanan_id
+      - jenis_simpanan_kode
+      - jenis_simpanan_nama
+      - jenis_transaksi
+      - jenis_transaksi_label
+      - keterangan
+      - metode_bayar
+      - metode_bayar_label
+      - no_kuitansi
+      - nominal
+      - saldo_sebelum
+      - saldo_sesudah
+      - tanggal_transaksi
+    TransaksiSimpananPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransaksiSimpananItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
   securitySchemes:
     jwtAuth:
       type: http

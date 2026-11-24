@@ -26,6 +26,15 @@ from koperasi.api.v1.views.dashboard_views import (
     BerandaAnggotaRingkasanAPIView,
     DashboardRingkasanAPIView,
 )
+from koperasi.api.v1.views.simpanan_views import (
+    SimpananAnggotaSaldoAPIView,
+    SimpananDetailAPIView,
+    SimpananEksporExcelAPIView,
+    SimpananListCreateAPIView,
+    SimpananRingkasanAPIView,
+    SimpananSayaListAPIView,
+    SimpananSayaRingkasanAPIView,
+)
 
 urlpatterns = [
     # Modul Autentikasi JWT (Tahap 9A)
@@ -66,4 +75,17 @@ urlpatterns = [
         PengunduranDiriBerkasAPIView.as_view(),
         name='api_pengunduran_diri_berkas',
     ),
+
+    # Modul Simpanan (Tahap 11)
+    path('simpanan/ringkasan/', SimpananRingkasanAPIView.as_view(), name='api_simpanan_ringkasan'),
+    path('simpanan/ekspor/', SimpananEksporExcelAPIView.as_view(), name='api_simpanan_ekspor'),
+    path('simpanan/saya/ringkasan/', SimpananSayaRingkasanAPIView.as_view(), name='api_simpanan_saya_ringkasan'),
+    path('simpanan/saya/', SimpananSayaListAPIView.as_view(), name='api_simpanan_saya_list'),
+    path(
+        'simpanan/anggota/<int:anggota_id>/saldo/',
+        SimpananAnggotaSaldoAPIView.as_view(),
+        name='api_simpanan_anggota_saldo',
+    ),
+    path('simpanan/', SimpananListCreateAPIView.as_view(), name='api_simpanan_list_create'),
+    path('simpanan/<int:transaksi_id>/', SimpananDetailAPIView.as_view(), name='api_simpanan_detail'),
 ]
