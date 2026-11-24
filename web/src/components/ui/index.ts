@@ -10,6 +10,7 @@ export {
   type CardHeaderProps,
 } from './Card';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export { CurrencyInput, type CurrencyInputProps } from './CurrencyInput';
 export { Dialog, type DialogProps } from './Dialog';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';

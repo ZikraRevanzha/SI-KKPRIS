@@ -61,6 +61,71 @@ export function apakahNominalPositif(value: string): boolean {
   return !bersih.startsWith('-') && /[1-9]/.test(bersih);
 }
 
+/**
+ * Mengubah input teks Rupiah (mis. "1.500.000", "250000,50", "Rp 70.000") menjadi:
+ * - tampilan: string terformat dengan pemisah ribuan titik untuk input (mis. "1.500.000" atau "250.000,50")
+ * - desimal: string desimal standar API 2 angka di belakang koma (mis. "1500000.00" atau "250000.50"), atau "" bila kosong.
+ *
+ * Bekerja 100% lewat manipulasi string murni (tanpa parseFloat/Number).
+ */
+export function olahInputRupiah(raw: string): { tampilan: string; desimal: string } {
+  const hanyaValid = raw.replace(/[^0-9,]/g, '');
+  if (!hanyaValid) {
+    return { tampilan: '', desimal: '' };
+  }
+
+  const indeksKoma = hanyaValid.indexOf(',');
+  const adaKoma = indeksKoma !== -1;
+  const bulatMentah = adaKoma ? hanyaValid.slice(0, indeksKoma) : hanyaValid;
+  const desimalMentah = adaKoma
+    ? hanyaValid.slice(indeksKoma + 1).replace(/,/g, '').slice(0, 2)
+    : '';
+
+  // DECIMAL(15,2) mendukung maksimal 13 digit bagian bulat
+  const bulatDipotong = bulatMentah.slice(0, 13);
+  const bulatNormal = bulatDipotong
+    ? bulatDipotong.replace(/^0+(?=\d)/, '')
+    : adaKoma
+      ? '0'
+      : '';
+
+  if (!bulatNormal && !adaKoma) {
+    return { tampilan: '', desimal: '' };
+  }
+
+  const bulatTerformat = bulatNormal.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const tampilan = adaKoma ? `${bulatTerformat},${desimalMentah}` : bulatTerformat;
+  const senNormal = desimalMentah.padEnd(2, '0');
+  const desimal = `${bulatNormal || '0'}.${senNormal}`;
+
+  return { tampilan, desimal };
+}
+
+/**
+ * Mengubah string desimal API (mis. "1500000.00" atau "250000.50") menjadi teks tampilan
+ * input Rupiah tanpa prefiks "Rp" (mis. "1.500.000" atau "250.000,50").
+ */
+export function formatNilaiInputRupiah(decimalValue: string): string {
+  const bersih = decimalValue.trim();
+  if (!bersih) {
+    return '';
+  }
+  const cocok = POLA_DESIMAL.exec(bersih);
+  if (!cocok || cocok[1]) {
+    return '';
+  }
+
+  const bulat = cocok[2].replace(/^0+(?=\d)/, '');
+  const bulatTerformat = bulat.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const desimalMentah = cocok[3];
+
+  if (!desimalMentah || /^0+$/.test(desimalMentah)) {
+    return bulatTerformat;
+  }
+  const sen = desimalMentah.length === 1 ? `${desimalMentah}0` : desimalMentah.slice(0, 2);
+  return `${bulatTerformat},${sen}`;
+}
+
 export interface FormatTanggalOptions {
   /** Sertakan jam dan menit (WIB). Default: false. */
   denganWaktu?: boolean;
