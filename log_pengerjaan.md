@@ -471,3 +471,48 @@ docs(web): perbarui log pengerjaan tahap 9c
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Tahap 9C selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (lulus), `test koperasi` (40 test lulus di MySQL). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (7 file, 29 test lulus), `build` (`✓ built`).
 * **Rencana Berikutnya:** Evaluasi **Gerbang 1** sesuai `ROADMAP_PENGERJAAN.md`, lalu lanjut **Tahap 10** (Modul Anggota & Kliring Resign — backend dulu, kemudian frontend) di sesi baru.
+
+---
+
+## 📅 24 November 2026 — Tahap 10
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Tahap 10 (Backend & Frontend):** Modul **Manajemen Anggota & Kliring Pengunduran Diri** (`UC-02` s.d. `UC-04` / `FR-MBR-01` s.d. `FR-MBR-04`) mencakup inventaris `docs/api-anggota.md`, ekstraksi sumber tunggal `koperasi/services/anggota_service.py`, 10 rute REST API v1 (`/api/v1/anggota/*` dan `/api/v1/pengunduran-diri/*`) beserta unduhan berkas `FileResponse`, regenerasi `backend/docs/openapi.yaml` & `web/src/api/schema.d.ts`, serta implementasi 4 halaman wireframe React (**Data Anggota**, **Form Anggota Baru**, **Ajukan Pengunduran Diri**, **Verifikasi Pengunduran Diri**) lengkap dengan pengujian backend (MySQL) & frontend (Vitest).
+
+### 🛠️ Rincian Perubahan
+1. **Inventaris & Service Tunggal (`docs/api-anggota.md`, `backend/koperasi/services/anggota_service.py`, `backend/koperasi/controllers/anggota_controller.py`):**
+   * Menulis pemetaan lengkap fungsi lama → service → endpoint pada `docs/api-anggota.md`.
+   * Mengekstrak seluruh logika bisnis ke `anggota_service.py` (auto-generate nomor anggota di server, setoran awal Simpanan Pokok & Khusus, edit profil, `nonaktifkan_anggota`, pengajuan resign, sinkronisasi & verifikasi kliring resign `HITUNG_ULANG`/`TOLAK`/`VERIFIKASI`, validasi berkas 5 MB PDF/JPG/PNG, dan akses berkas terotorisasi).
+   * Membungkus operasi tulis dalam `transaction.atomic()` + `select_for_update()` serta mengecek status di dalam kunci untuk menolak aksi ganda (penonaktifan ganda, pengajuan resign ganda, dan verifikasi/penolakan resign ulang).
+   * Merefaktor `AnggotaController` dan seluruh `*_view` MVT lama agar mendelegasikan ke `anggota_service` tanpa menyalin logika; seluruh test MVT lama tetap lulus.
+2. **REST API v1, Exception Handler, OpenAPI & Pengujian Backend (`anggota_serializers.py`, `anggota_views.py`, `api/v1/urls.py`, `api/v1/exceptions.py`, `settings.py`, `backend/docs/openapi.yaml`, `test_api_anggota.py`):**
+   * Membuat serializer input/output terpisah dengan seluruh field uang sebagai `DecimalField(max_digits=15, decimal_places=2, coerce_to_string=True)` (nol `float()`).
+   * Menambahkan 10 rute REST API v1 (`GET /anggota/ringkasan/`, `GET/POST /anggota/`, `GET/PATCH /anggota/{id}/`, `POST /anggota/{id}/nonaktifkan/`, `GET /anggota/saya/`, `GET/POST /pengunduran-diri/saya/`, `GET /pengunduran-diri/`, `GET /pengunduran-diri/{id}/`, `POST /pengunduran-diri/{id}/proses/`, `GET /pengunduran-diri/{id}/berkas/` `FileResponse` dengan `Content-Disposition`).
+   * Menambahkan penanganan `django.core.exceptions.PermissionDenied` pada `handler_galat_seragam` agar menghasilkan kode `AKSES_DITOLAK` yang konsisten, serta `ENUM_NAME_OVERRIDES` pada `SPECTACULAR_SETTINGS` sehingga `spectacular --validate --fail-on-warn` bersih 0 peringatan.
+   * Menambahkan 6 skenario test API menyeluruh di `backend/koperasi/test_api_anggota.py` (401, 403 RBAC ketiga peran, 400 validasi/duplikat/aksi ganda, 404, 5 skenario uji Tahap 10 termasuk kliring selisih positif & negatif, `FileResponse`, dan `AuditTrailLog`). Total test backend: 46 test lulus di MySQL 8.4.
+3. **Frontend React Modul Anggota (`web/src/api/*`, `web/src/lib/format.ts`, `web/src/features/anggota/*`, `web/src/app/routes.tsx`, `web/src/test/anggota.test.tsx`):**
+   * Menjalankan `npm run gen:api` untuk menyinkronkan `web/src/api/schema.d.ts`, menambahkan helper `uploadFormData` berbasis XHR (`ProgressBar` + retry 401 single-flight) di `client.ts`, query keys terpusat `anggota` & `pengunduranDiri` di `queryKeys.ts`, serta helper string murni `apakahNominalNegatif`/`apakahNominalPositif` di `format.ts` (tanpa `parseFloat`/`Number()`).
+   * Membangun `DataAnggotaPage` (+ `AnggotaStatsSection`, `AnggotaFilterBar` dengan `<search>`, `AnggotaTableCard`, `FormAnggotaBaruDialog`, `DetailAnggotaDialog`, `EditAnggotaDialog`, `ConfirmDialog` penonaktifan), `AjukanPengunduranDiriPage` (+ `RiwayatResignCard`), dan `VerifikasiPengunduranDiriPage` (+ `PanelPerhitunganResign`, `KliringRingkasanBox`, `FileDropzone` aksesibel `.sr-only`) dengan 4 keadaan (memuat, kosong, galat, berhasil).
+   * Mengaktifkan rute `/anggota`, `/anggota/verifikasi-resign`, dan `/pengunduran-diri` di `routes.tsx` sesuai guard peran.
+   * Menambahkan 5 unit test baru di `web/src/test/anggota.test.tsx` (total 8 file / 34 test lulus).
+
+### 💬 Pesan Commit Terkait
+```text
+docs(api): tambah inventaris API modul anggota
+refactor(service): ekstrak service anggota dan kliring resign
+feat(api): tambah endpoint modul anggota dan pengunduran diri
+test(api): tambah tes API anggota dan kliring resign
+feat(web): tambah halaman anggota dan pengunduran diri
+test(web): tambah tes modul anggota dan guard peran
+docs(web): perbarui log pengerjaan tahap 10
+```
+
+### 🔎 Temuan & PENDING Baru
+* **Password awal anggota baru (`anggota_service.py`):** Perilaku default `'Kkpris2026!'` bila input `password` tidak disertakan dipertahankan sesuai perilaku `AnggotaController` lama agar kompatibel dengan `test_06` (sudah tercatat sejak Tahap 8A/8B; belum ada kebijakan baru dari mitra).
+* **Ukuran chunk produksi `web/`:** `vite build` menghasilkan `index-*.js` sebesar `580,81 kB` (gzip `172,47 kB`); tetap dicatat sebagai kandidat *code-splitting* rute pada tahap berikutnya.
+* **Verifikasi visual browser 375/768/1280 px & keyboard:** Verifikasi E2E HTTP penuh terhadap proxy Vite → Django MySQL nyata untuk ketiga peran (`bendahara01`, `ketua01`, `anggota01`) lulus, namun verifikasi visual interaktif di browser Chrome pada lebar 375/768/1280 px belum dapat dijalankan langsung dari sesi ini (disarankan dicek langsung oleh pengguna).
+* Tidak ada `PND-xx` baru; aturan bisnis tidak diubah.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Tahap 10 selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (46 test lulus di MySQL 8.4). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (8 file, 34 test lulus), `build` (`✓ built`), serta verifikasi E2E proxy live Vite → Django lulus.
+* **Rencana Berikutnya:** Lanjut **Tahap 11** (Modul Simpanan — 5 skema simpanan, setor/tarik, proteksi simpanan terkunci) di sesi baru.
