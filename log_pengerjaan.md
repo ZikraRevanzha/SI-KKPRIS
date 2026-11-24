@@ -516,3 +516,47 @@ docs(web): perbarui log pengerjaan tahap 10
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Tahap 10 selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (46 test lulus di MySQL 8.4). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (8 file, 34 test lulus), `build` (`✓ built`), serta verifikasi E2E proxy live Vite → Django lulus.
 * **Rencana Berikutnya:** Lanjut **Tahap 11** (Modul Simpanan — 5 skema simpanan, setor/tarik, proteksi simpanan terkunci) di sesi baru.
+
+
+---
+
+## 📅 25 November 2026 — Tahap 11
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Tahap 11 (Backend & Frontend):** Modul **Simpanan** (`UC-05`, `UC-06` / `FR-SMP-01`, `FR-SMP-02`, `BR-08`) mencakup inventaris `docs/api-simpanan.md`, ekstraksi sumber tunggal `koperasi/services/simpanan_service.py`, 7 rute REST API v1 (`/api/v1/simpanan/*`, termasuk ekspor Excel `FileResponse`), regenerasi `backend/docs/openapi.yaml` & `web/src/api/schema.d.ts`, komponen baru `CurrencyInput` (string desimal murni), serta implementasi halaman React **Kelola Simpanan**, modal **Transaksi Baru**, dan portal mandiri **Simpanan Saya** lengkap dengan pengujian backend (MySQL 8.4) & frontend (Vitest). Cetak kuitansi PDF tetap dijadwalkan pada Tahap 14A sesuai parameter Tahap 11.
+
+### 🛠️ Rincian Perubahan
+1. **Inventaris & Service Tunggal (`docs/api-simpanan.md`, `backend/koperasi/services/simpanan_service.py`, `backend/koperasi/controllers/simpanan_controller.py`):**
+   * Menulis pemetaan lengkap fungsi lama → service → endpoint pada `docs/api-simpanan.md`.
+   * Mengekstrak seluruh logika bisnis simpanan ke `simpanan_service.py`: perhitungan `saldo_sebelum` berpresisi `Decimal(0.01)` `ROUND_HALF_UP`, penomoran kuitansi unik `KUI-{KODE}-YYYYMMDD-NNN`, ringkasan saldo 5 skema (`SPK`, `SWJ`, `SKH`, `SHR`, `SBR`), query mutasi berfilter, pencatatan setor/tarik memakai `bersihkan_rupiah()` (Tahap 8B) dengan proteksi `BR-08` (`SPK`/`SWJ`/`SKH` terkunci `dapat_ditarik=0`, penarikan sukarela tidak boleh melebihi saldo), kunci baris `transaction.atomic()` + `Anggota.objects.select_for_update()`, dukungan `idempotency_key` (body/header `Idempotency-Key`) di dalam kunci baris untuk menolak pengiriman ganda, serta generator Excel `.xlsx` `Decimal` (tanpa `float()`).
+   * Merefaktor `SimpananController` dan seluruh `*_view` MVT lama agar mendelegasikan ke `simpanan_service` tanpa menyalin logika; seluruh test MVT lama tetap lulus.
+2. **REST API v1, OpenAPI & Pengujian Backend (`simpanan_serializers.py`, `simpanan_views.py`, `api/v1/urls.py`, `settings.py`, `backend/docs/openapi.yaml`, `test_api_simpanan.py`):**
+   * Membuat serializer input/output terpisah dengan seluruh field nominal memakai `DecimalField(max_digits=15, decimal_places=2, coerce_to_string=True)` dan menolak tipe `float`/`bool` pada input nominal.
+   * Menambahkan 7 rute REST API v1 (`GET /simpanan/ringkasan/`, `GET/POST /simpanan/`, `GET /simpanan/{transaksi_id}/`, `GET /simpanan/anggota/{anggota_id}/saldo/`, `GET /simpanan/saya/ringkasan/`, `GET /simpanan/saya/`, dan `GET /simpanan/ekspor/` `FileResponse` `.xlsx`), serta menambahkan `JenisTransaksiSimpananEnum` & `MetodeBayarEnum` pada `SPECTACULAR_SETTINGS['ENUM_NAME_OVERRIDES']`.
+   * Menambahkan 6 suite test API di `backend/koperasi/test_api_simpanan.py` mencakup 401, 403 RBAC ketiga peran, 400 (validasi, tarik simpanan terkunci, tarik melebihi saldo, float, anggota non-aktif, pengiriman ganda `idempotency_key` body & header), 404, ekspor Excel `Decimal`, `AuditTrailLog`, dan seluruh 5 Skenario Uji Tahap 11. Total test backend: 52 test lulus di MySQL 8.4.3.
+3. **Frontend React Modul Simpanan (`web/src/components/ui/CurrencyInput.tsx`, `web/src/lib/format.ts`, `web/src/api/*`, `web/src/features/simpanan/*`, `web/src/app/routes.tsx`, `web/src/test/*`):**
+   * Menjalankan `npm run gen:api` untuk menyinkronkan `web/src/api/schema.d.ts` dan menambahkan query keys terpusat `simpanan` di `queryKeys.ts`.
+   * Menambahkan utilitas string murni `olahInputRupiah` & `formatNilaiInputRupiah` di `format.ts` serta komponen `CurrencyInput` (`type="text"`, `inputMode="decimal"`, `aria-invalid` eksplisit, mengirim string desimal `"1500000.00"` tanpa `parseFloat`/`Number()`).
+   * Membangun `KelolaSimpananPage` (+ `SimpananStatsSection`, `SimpananFilterBar` dalam `<search>`, `SimpananTableCard`, `FormTransaksiSimpananDialog` + `SaldoAnggotaPreviewBox` + `ConfirmDialog` penarikan + proteksi klik ganda `idempotency_key`, `DetailTransaksiDialog`, `SimpananBadges`) dan `SimpananSayaPage` (5 kartu skema + ringkasan terkunci vs sukarela + riwayat mutasi pribadi), lalu mengaktifkan rute `/simpanan` dan `/simpanan-saya` di `routes.tsx`.
+   * Menambahkan 7 unit test baru (`format.test.ts` + `simpanan.test.tsx`) sehingga total menjadi 9 file / 41 test lulus.
+
+### 💬 Pesan Commit Terkait
+```text
+docs(api): tambah inventaris API modul simpanan
+refactor(service): ekstrak service simpanan
+feat(api): tambah endpoint modul simpanan
+test(api): tambah tes API modul simpanan
+feat(ui): tambah komponen CurrencyInput
+feat(web): tambah halaman simpanan dan simpanan saya
+test(web): tambah tes modul simpanan dan format
+docs(web): perbarui log pengerjaan tahap 11
+```
+
+### 🔎 Temuan & PENDING Baru
+* **Ukuran chunk produksi `web/`:** `vite build` menghasilkan `index-*.js` sebesar `618,54 kB` (gzip `181,19 kB`); tetap dicatat sebagai kandidat *code-splitting* rute pada tahap berikutnya.
+* **Verifikasi visual browser 375/768/1280 px & keyboard:** Proxy live Vite → Django (`/simpanan`, `/api/docs/`, `/api/schema/?format=json`, dan 401 `/api/v1/simpanan/ringkasan/`) lulus diverifikasi, namun verifikasi visual interaktif di browser Chrome pada lebar 375/768/1280 px dan navigasi keyboard belum dijalankan langsung dari sesi ini (disarankan dicek langsung oleh pengguna).
+* Tidak ada `PND-xx` baru; aturan bisnis tidak diubah.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Tahap 11 selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (52 test lulus di MySQL 8.4.3). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (9 file, 41 test lulus), `build` (`✓ built`).
+* **Rencana Berikutnya:** Lanjut **Tahap 12A** (Modul Pembiayaan: simulasi, pengajuan tanggal 1–20, agunan > Rp70 juta) di sesi baru.
