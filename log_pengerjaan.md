@@ -560,3 +560,49 @@ docs(web): perbarui log pengerjaan tahap 11
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Tahap 11 selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (52 test lulus di MySQL 8.4.3). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (9 file, 41 test lulus), `build` (`✓ built`).
 * **Rencana Berikutnya:** Lanjut **Tahap 12A** (Modul Pembiayaan: simulasi, pengajuan tanggal 1–20, agunan > Rp70 juta) di sesi baru.
+
+
+---
+
+## 📅 25 November 2026 — Tahap 12A
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Tahap 12A (Backend & Frontend):** Modul **Pembiayaan Syariah — Simulasi, Pengajuan & Agunan** (`UC-07` / `FR-FIN-01` s.d. `FR-FIN-04`, `BR-01` s.d. `BR-03`) mencakup inventaris `docs/api-pembiayaan.md`, ekstraksi sumber tunggal `koperasi/services/pembiayaan_service.py`, 4 rute REST API v1 (`/api/v1/pembiayaan/referensi-pengajuan/`, `/simulasi/`, `/ajukan/`, dan `/agunan/{agunan_id}/berkas/`), regenerasi `backend/docs/openapi.yaml` & `web/src/api/schema.d.ts`, serta implementasi halaman React Wizard 3 Langkah **Ajukan Pembiayaan** (`Pilih Akad`, `Nominal & Tenor` dengan pratinjau simulasi server + penanda `PND-01`/`PND-02`, dan `Agunan` dengan unggah multipart + `ProgressBar` XHR) lengkap dengan pengujian backend (MySQL 8.4.3) & frontend (Vitest).
+
+### 🛠️ Rincian Perubahan
+1. **Inventaris & Service Tunggal (`docs/api-pembiayaan.md`, `backend/koperasi/services/pembiayaan_service.py`, `backend/koperasi/controllers/pembiayaan_controller.py`):**
+   * Menulis pemetaan lengkap fungsi lama → service → endpoint Tahap 12A (beserta daftar bagian Tahap 12B/13) pada `docs/api-pembiayaan.md`.
+   * Mengekstrak logika simulasi margin flat, penomoran pembiayaan & antrean, referensi pengajuan, validasi berkas agunan (PDF/JPG/JPEG/PNG, tidak kosong, maks. 5 MB), pencatatan agunan, pengajuan pembiayaan tanggal 1–20, dan otorisasi akses berkas agunan ke `pembiayaan_service.py`.
+   * Membungkus `ajukan_pembiayaan()` dalam `transaction.atomic()` + `Anggota.objects.select_for_update()` untuk mengecek status `AKTIF` di dalam kunci, membangkitkan nomor pembiayaan & antrean secara aman, serta menolak pengiriman ganda via `idempotency_key` (body atau header `Idempotency-Key`).
+   * Mengekspos nilai margin sementara dari `settings.MARGIN_PERSEN_SEMENTARA` dengan penanda `PND-01` dan perlakuan Hawalah sementara dengan penanda `PND-02`, tanpa mengubah rumus maupun aturan bisnis.
+   * Merefaktor `PembiayaanController` (simulasi, pengajuan, agunan) dan `ajukan_pembiayaan_view` MVT lama agar mendelegasikan ke `pembiayaan_service`; seluruh test MVT lama (`test_08`, `test_11`, dsb.) tetap lulus.
+2. **REST API v1, OpenAPI & Pengujian Backend (`pembiayaan_serializers.py`, `pembiayaan_views.py`, `api/v1/urls.py`, `settings.py`, `backend/docs/openapi.yaml`, `test_api_pembiayaan_pengajuan.py`):**
+   * Membuat serializer input/output terpisah dengan seluruh field uang memakai `DecimalField(max_digits=15, decimal_places=2, coerce_to_string=True)` dan menolak tipe `float`/`bool` pada nominal dan nilai taksiran.
+   * Menambahkan 4 endpoint REST API v1: `GET /api/v1/pembiayaan/referensi-pengajuan/` (`IsAnggota`), `POST /api/v1/pembiayaan/simulasi/` (`IsAnggota`), `POST /api/v1/pembiayaan/ajukan/` (`IsAnggota`, multipart/JSON dengan tanggal pengajuan dikontrol server), dan `GET /api/v1/pembiayaan/agunan/{agunan_id}/berkas/` (`FileResponse` + `Content-Disposition`, `IsBendaharaAtauKetua` atau Anggota pemilik).
+   * Menambahkan `NamaAkadEnum`, `MetodeMarginEnum`, `JenisAgunanEnum`, dan `StatusPembiayaanEnum` ke `SPECTACULAR_SETTINGS['ENUM_NAME_OVERRIDES']` dan meregenerasi `backend/docs/openapi.yaml` (`--validate --fail-on-warn` lulus 0 warning).
+   * Menambahkan 6 suite test API di `backend/koperasi/test_api_pembiayaan_pengajuan.py` mencakup 401, 403 RBAC ketiga peran, 404, seluruh 5 Skenario Uji Tahap 12A (simulasi 3 akad + pembulatan, tepat Rp70 jt vs Rp70.000.001, tanggal 21 ditolak, tenor 73 ditolak, unggah agunan format/ukuran/kosong ditolak), `idempotency_key`, `FileResponse`, dan `AuditTrailLog`. Total test backend: 58 test lulus di MySQL 8.4.3.
+3. **Frontend React Wizard 3 Langkah Ajukan Pembiayaan (`web/src/api/*`, `web/src/styles/index.css`, `web/src/features/pembiayaan/*`, `web/src/app/routes.tsx`, `web/src/test/pembiayaanPengajuan.test.tsx`):**
+   * Menjalankan `npm run gen:api` untuk menyinkronkan `web/src/api/schema.d.ts` dan menambahkan query keys terpusat `pembiayaan` di `queryKeys.ts`.
+   * Menambahkan gaya kartu radio aksesibel (`accent-color` + fallback `@supports not` dan `:has(input:checked)` + fallback kelas terpilih) pada `web/src/styles/index.css`.
+   * Membangun `AjukanPembiayaanPage` beserta komponen modular `PeriodePengajuanBanner`, `WizardStepper`, `StepPilihAkad` (3 kartu akad + penanda `PND-02` Hawalah), `StepNominalTenor` (`CurrencyInput`, tenor maks. 72 bln, pratinjau simulasi 100% dari server + banner `PND-01` *"Margin sementara (belum dikonfirmasi koperasi)"*, nol aritmetika uang di browser), `StepAgunan` (wajib agunan berdasarkan `simulasi.wajib_agunan` server, unggah multipart via `uploadFormData` XHR + `ProgressBar`, validasi tipe/ukuran berkas), dan `PengajuanBerhasilCard` (dengan unduh berkas agunan via `downloadFile`), serta `ConfirmDialog` sebelum kirim final dan pemetaan galat validasi server per field & langkah.
+   * Mengaktifkan rute `/pembiayaan/ajukan` (terproteksi `RoleRoute` khusus `ANGGOTA`) di `routes.tsx` dan menambahkan 4 unit test baru di `web/src/test/pembiayaanPengajuan.test.tsx` (total 10 file / 45 test lulus).
+
+### 💬 Pesan Commit Terkait
+```text
+docs(api): tambah inventaris API pengajuan pembiayaan
+refactor(service): ekstrak service pengajuan pembiayaan
+feat(api): tambah endpoint simulasi pengajuan dan agunan
+test(api): tambah tes API pengajuan pembiayaan 12a
+feat(web): tambah wizard ajukan pembiayaan 3 langkah
+test(web): tambah tes wizard ajukan pembiayaan
+docs(web): perbarui log pengerjaan tahap 12a
+```
+
+### 🔎 Temuan & PENDING Baru
+* **Ukuran chunk produksi `web/`:** `vite build` menghasilkan `index-*.js` sebesar `659,14 kB` (gzip `190,15 kB`); tetap dicatat sebagai kandidat *code-splitting* rute pada tahap berikutnya.
+* **Verifikasi visual browser 375/768/1280 px & keyboard:** Verifikasi unit/integrasi Vitest (45 test) dan seluruh 5 Skenario Uji backend MySQL 8.4.3 (58 test) lulus penuh; verifikasi visual interaktif di browser Chrome pada lebar 375/768/1280 px dan navigasi keyboard langsung tetap disarankan dicek oleh pengguna (dan karena tanggal lokal 25 November 2026 berada di luar rentang tanggal 1–20, pengujian submit live pada tanggal 25 akan menampilkan penolakan periode tanggal 1–20 dari server sesuai aturan `BR-01`).
+* Tidak ada `PND-xx` baru; seluruh perilaku `PND-01`, `PND-02`, `PND-04`, `PND-05`, dan `PND-06` tetap dipertahankan apa adanya dan ditandai eksplisit.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Tahap 12A selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (58 test lulus di MySQL 8.4.3). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (10 file, 45 test lulus), `build` (`✓ built`).
+* **Rencana Berikutnya:** Lanjut **Tahap 12B** (Pembiayaan: Daftar Pembiayaan, Detail Pembiayaan, Persetujuan Kas Ketua *Two-Man Rule*, dan Realisasi Pencairan Bendahara) di sesi baru.
