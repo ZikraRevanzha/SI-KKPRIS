@@ -65,20 +65,15 @@ from koperasi.models import (
     StatusPembiayaanChoices,
     TransaksiSimpanan,
 )
+from koperasi.services import pembiayaan_service
 from koperasi.utils import bersihkan_persen, bersihkan_rupiah
 
 
 def _simpan_berkas_pembiayaan(berkas, subfolder: str, prefix: str) -> str:
     """Menyimpan berkas unggahan (Agunan / Bukti Transfer Pencairan) ke dalam MEDIA_ROOT."""
-    if not berkas:
-        return ''
-    nama_aman = get_valid_filename(berkas.name)
-    timestamp = timezone.now().strftime('%Y%m%d%H%M%S')
-    rel_path = os.path.join(subfolder, f"{prefix}_{timestamp}_{nama_aman}").replace('\\', '/')
-    full_path = os.path.join(settings.MEDIA_ROOT, rel_path)
-    os.makedirs(os.path.dirname(full_path), exist_ok=True)
-    saved_path = default_storage.save(rel_path, berkas)
-    return f"media/{saved_path}".replace('\\', '/')
+    return pembiayaan_service.simpan_berkas_pembiayaan(
+        berkas, subfolder, prefix, validasi=False
+    )
 
 
 # ============================================================================
@@ -89,17 +84,11 @@ class PembiayaanController:
     """
     Controller Pengelolaan Pembiayaan Syariah, Agunan, Otorisasi Pengeluaran Kas (Two-Man Rule),
     dan Pencatatan Realisasi Pencairan SI-KKPRIS.
-    Mencakup:
-    - FR-FIN-01 & BR-01: Pengajuan Pembiayaan Syariah (Murabahah, Ijarah, Hawalah) tanggal 1-20
-    - FR-FIN-02 & BR-02: Simulasi & Kalkulasi Margin Flat dengan Tenor maks. 72 bulan
-    - FR-FIN-03 & BR-03: Validasi wajib unggah Agunan jika plafon > Rp 70.000.000
-    - FR-FIN-04: Penomoran antrean pengajuan otomatis
-    - FR-FIN-05 & BR-04: Otorisasi Pengeluaran Kas berjenjang (Two-Man Rule oleh Ketua)
-    - FR-FIN-06 & BR-05: Pencatatan Realisasi Pencairan off-system & auto-generate Jadwal Angsuran
+    Bagian simulasi, pengajuan, dan agunan didelegasikan ke koperasi.services.pembiayaan_service.
     """
 
     # PENDING PND-05: batas wajib agunan > Rp70 juta terkonfirmasi; syarat agunan lain belum.
-    BATAS_AGUNAN_DEFAULT = Decimal('70000000.00')
+    BATAS_AGUNAN_DEFAULT = pembiayaan_service.BATAS_AGUNAN_DEFAULT
 
     @staticmethod
     def ambilMarginSementara() -> Decimal:
@@ -107,7 +96,7 @@ class PembiayaanController:
         Margin sementara dari settings.MARGIN_PERSEN_SEMENTARA (env).
         PENDING PND-01: nilai contoh, BUKAN ketetapan koperasi.
         """
-        return settings.MARGIN_PERSEN_SEMENTARA
+        return pembiayaan_service.ambil_margin_sementara()
 
     @staticmethod
     def generateNoPembiayaan(tahun: int = None) -> str:
@@ -115,38 +104,14 @@ class PembiayaanController:
         Membangkitkan Nomor Pembiayaan unik dengan format PMB-YYYY-NNN
         (contoh: PMB-2026-001, PMB-2026-002).
         """
-        thn = tahun or date.today().year
-        prefix = f"PMB-{thn}-"
-        terakhir = (
-            Pembiayaan.objects.filter(no_pembiayaan__startswith=prefix)
-            .order_by('-no_pembiayaan')
-            .first()
-        )
-        urutan = 1
-        if terakhir:
-            akhiran = terakhir.no_pembiayaan.replace(prefix, '').strip()
-            if akhiran.isdigit():
-                urutan = int(akhiran) + 1
-        else:
-            urutan = Pembiayaan.objects.count() + 1
-
-        kandidat = f"{prefix}{urutan:03d}"
-        while Pembiayaan.objects.filter(no_pembiayaan=kandidat).exists():
-            urutan += 1
-            kandidat = f"{prefix}{urutan:03d}"
-        return kandidat
+        return pembiayaan_service.generate_no_pembiayaan(tahun=tahun)
 
     @staticmethod
     def hitungNoAntrean(tanggal_pengajuan: date = None) -> int:
         """
         Menghitung nomor antrean pengajuan pembiayaan pada periode bulan berjalan (FR-FIN-04).
         """
-        tgl = tanggal_pengajuan or date.today()
-        jumlah_bulan_ini = Pembiayaan.objects.filter(
-            tanggal_pengajuan__year=tgl.year,
-            tanggal_pengajuan__month=tgl.month,
-        ).count()
-        return jumlah_bulan_ini + 1
+        return pembiayaan_service.hitung_no_antrean(tanggal_pengajuan=tanggal_pengajuan)
 
     @classmethod
     def simulasiPembiayaan(
@@ -159,21 +124,12 @@ class PembiayaanController:
         """
         Menghitung simulasi pembiayaan syariah metode margin flat berpresisi Decimal(15,2).
         """
-        # PENDING PND-02: Hawalah dihitung dengan rumus margin flat yang sama dengan
-        # Murabahah/Ijarah (tidak ada cabang khusus). Perlakuan Hawalah belum dikonfirmasi; JANGAN diubah.
-        pokok = bersihkan_rupiah(harga_pokok, default='0.00')
-        persen = bersihkan_persen(
-            cls.ambilMarginSementara() if margin_persen in (None, '') else margin_persen
+        return pembiayaan_service.simulasi_pembiayaan(
+            harga_pokok=harga_pokok,
+            tenor_bulan=tenor_bulan,
+            margin_persen=margin_persen,
+            batas_agunan=batas_agunan or cls.BATAS_AGUNAN_DEFAULT,
         )
-        batas = batas_agunan or cls.BATAS_AGUNAN_DEFAULT
-        hasil = Pembiayaan.hitungSimulasiMarginFlat(
-            harga_pokok=pokok,
-            margin_persen=persen,
-            tenor_bulan=int(tenor_bulan),
-        )
-        hasil['wajib_agunan'] = pokok > batas
-        hasil['batas_agunan'] = batas
-        return hasil
 
     @classmethod
     def inputAgunan(
@@ -187,54 +143,14 @@ class PembiayaanController:
         """
         Menyimpan data dan berkas dokumen agunan (BPKB / Sertifikat) untuk pembiayaan (SQ-03 — UC-04).
         """
-        pembiayaan = get_object_or_404(Pembiayaan.objects.select_related('anggota'), pk=pembiayaan_id)
-        jenis_agunan = (data_agunan.get('jenis_agunan') or JenisAgunanChoices.BPKB_MOTOR).strip()
-        if jenis_agunan not in JenisAgunanChoices.values:
-            jenis_agunan = JenisAgunanChoices.BPKB_MOTOR
-
-        no_registrasi = (data_agunan.get('no_registrasi') or '').strip()
-        if not no_registrasi:
-            no_registrasi = f"REG-AGN-{pembiayaan.no_pembiayaan}"
-
-        raw_taksiran = data_agunan.get('nilai_taksiran')
-        nilai_taksiran = (
-            bersihkan_rupiah(raw_taksiran)
-            if raw_taksiran
-            else pembiayaan.harga_pokok
-        )
-        if nilai_taksiran <= Decimal('0.00'):
-            nilai_taksiran = pembiayaan.harga_pokok
-
-        if berkas_agunan:
-            berkas_url = _simpan_berkas_pembiayaan(berkas_agunan, 'agunan', pembiayaan.no_pembiayaan)
-        elif data_agunan.get('berkas_url'):
-            berkas_url = str(data_agunan['berkas_url']).strip()
-        else:
-            berkas_url = f"media/agunan/agunan_{pembiayaan.no_pembiayaan.lower()}.pdf"
-
-        agunan = Agunan.simpanDataAgunan(
-            pembiayaan_id=pembiayaan.id,
-            data_agunan={
-                'jenis_agunan': jenis_agunan,
-                'no_registrasi': no_registrasi,
-                'nilai_taksiran': nilai_taksiran,
-                'berkas_url': berkas_url,
-            },
-        )
-
-        actor_id = pengguna_id or pembiayaan.anggota.pengguna_id
-        AuditTrailLog.catatLogAudit(
-            pengguna_id=actor_id,
-            aksi='INPUT_AGUNAN',
-            nama_tabel='agunan',
-            record_id=agunan.id,
-            detail=(
-                f"Lampiran agunan {agunan.get_jenis_agunan_display()} ({agunan.no_registrasi}) "
-                f"taksiran Rp{agunan.nilai_taksiran:,.2f} untuk pembiayaan {pembiayaan.no_pembiayaan}."
-            ),
+        return pembiayaan_service.input_agunan(
+            pembiayaan_id=pembiayaan_id,
+            data_agunan=data_agunan,
+            berkas_agunan=berkas_agunan,
+            pengguna_id=pengguna_id,
             ip_address=ip_address,
+            validasi_ketat=False,
         )
-        return agunan
 
     @classmethod
     def ajukanPembiayaan(
@@ -248,121 +164,14 @@ class PembiayaanController:
         Memvalidasi dan menyimpan pengajuan pembiayaan syariah baru oleh Anggota
         (SQ-03 — UC-03 & UC-04, FR-FIN-01 s.d. FR-FIN-04, BR-01 s.d. BR-03).
         """
-        if anggota.status != StatusAnggotaChoices.AKTIF:
-            raise ValidationError(
-                'Pengajuan pembiayaan hanya dapat dilakukan oleh anggota yang berstatus Aktif.'
-            )
-
-        # PENDING PND-04: limit pembiayaan per anggota dan batas jumlah pembiayaan aktif
-        # per anggota BELUM divalidasi (rumus/tabel limit belum dikonfirmasi mitra).
-        # 1. Validasi Jenis Akad Syariah (Murabahah / Ijarah / Hawalah)
-        jenis_akad_id = data_pengajuan.get('jenis_akad_id')
-        kode_akad = (data_pengajuan.get('kode_akad') or '').strip()
-        nama_akad = (data_pengajuan.get('nama_akad') or '').strip().upper()
-
-        akad = None
-        if jenis_akad_id and str(jenis_akad_id).isdigit():
-            akad = JenisAkad.objects.filter(pk=int(jenis_akad_id)).first()
-        if not akad and kode_akad:
-            akad = JenisAkad.objects.filter(kode__iexact=kode_akad).first()
-        if not akad and nama_akad:
-            akad = JenisAkad.objects.filter(nama=nama_akad).first()
-
-        if not akad:
-            raise ValidationError('Skema Akad Syariah (Murabahah / Ijarah / Hawalah) wajib dipilih.')
-
-        # 2. Validasi Nominal Pokok & Tenor (Maks. 72 Bulan)
-        harga_pokok = bersihkan_rupiah(
-            data_pengajuan.get('harga_pokok') or data_pengajuan.get('nominal'),
-            default='0.00',
+        return pembiayaan_service.ajukan_pembiayaan(
+            anggota=anggota,
+            data_pengajuan=data_pengajuan,
+            berkas_agunan=berkas_agunan,
+            ip_address=ip_address,
+            wajib_berkas_fisik=False,
+            validasi_ketat_agunan=False,
         )
-        if harga_pokok <= Decimal('0.00'):
-            raise ValidationError('Nominal pembiayaan harus lebih besar dari Rp 0.')
-
-        try:
-            tenor_bulan = int(data_pengajuan.get('tenor_bulan') or data_pengajuan.get('tenor') or 0)
-        except (TypeError, ValueError):
-            raise ValidationError('Tenor pembiayaan tidak valid.')
-
-        if not JenisAkad.validasiSkemaAkad(akad.id, tenor_bulan):
-            raise ValidationError(
-                f'Tenor pembiayaan untuk akad {akad.get_nama_display()} wajib berada pada rentang 1 s.d. {akad.tenor_maks_bulan} bulan.'
-            )
-
-        raw_margin = data_pengajuan.get('margin_persen')
-        margin_persen = bersihkan_persen(
-            cls.ambilMarginSementara() if raw_margin in (None, '') else raw_margin
-        )
-        tujuan_pembiayaan = (data_pengajuan.get('tujuan_pembiayaan') or '').strip()
-        if not tujuan_pembiayaan:
-            tujuan_pembiayaan = f"Pembiayaan {akad.get_nama_display()} Anggota {anggota.no_anggota}"
-
-        # 3. Validasi Tanggal Pengajuan (Hanya dibuka tanggal 1 s.d. 20 setiap bulan — BR-01)
-        tgl_pengajuan = data_pengajuan.get('tanggal_pengajuan') or date.today()
-        if isinstance(tgl_pengajuan, str):
-            tgl_pengajuan = date.fromisoformat(tgl_pengajuan)
-
-        # 4. Validasi Wajib Agunan jika Nominal > Rp 70.000.000 (BR-03)
-        batas_agunan = JenisAkad.ambilBatasPlafonAgunan(akad.id)
-        wajib_agunan = harga_pokok > batas_agunan
-
-        jenis_agunan = (data_pengajuan.get('jenis_agunan') or '').strip()
-        no_registrasi_agunan = (data_pengajuan.get('no_registrasi') or '').strip()
-        berkas_url_manual = (data_pengajuan.get('berkas_url') or '').strip()
-        ada_input_agunan = bool(berkas_agunan or no_registrasi_agunan or berkas_url_manual or jenis_agunan)
-
-        if wajib_agunan and not (berkas_agunan or no_registrasi_agunan or berkas_url_manual):
-            raise ValidationError(
-                f'Pembiayaan dengan nominal di atas Rp {batas_agunan:,.0f} wajib melampirkan dokumen agunan (BPKB / Sertifikat).'
-            )
-
-        no_pembiayaan = (
-            (data_pengajuan.get('no_pembiayaan') or '').strip()
-            or cls.generateNoPembiayaan(tgl_pengajuan.year)
-        )
-        no_antrean = int(data_pengajuan.get('no_antrean') or cls.hitungNoAntrean(tgl_pengajuan))
-
-        with transaction.atomic():
-            pembiayaan = Pembiayaan.simpanPengajuanBaru({
-                'no_pembiayaan': no_pembiayaan,
-                'anggota_id': anggota.id,
-                'jenis_akad_id': akad.id,
-                'tanggal_pengajuan': tgl_pengajuan,
-                'harga_pokok': harga_pokok,
-                'margin_persen': margin_persen,
-                'tenor_bulan': tenor_bulan,
-                'no_antrean': no_antrean,
-                'tujuan_pembiayaan': tujuan_pembiayaan[:255],
-            })
-
-            if wajib_agunan or ada_input_agunan:
-                cls.inputAgunan(
-                    pembiayaan_id=pembiayaan.id,
-                    data_agunan={
-                        'jenis_agunan': jenis_agunan or JenisAgunanChoices.BPKB_MOTOR,
-                        'no_registrasi': no_registrasi_agunan or f"BPKB-{pembiayaan.no_pembiayaan}",
-                        'nilai_taksiran': data_pengajuan.get('nilai_taksiran') or harga_pokok,
-                        'berkas_url': berkas_url_manual,
-                    },
-                    berkas_agunan=berkas_agunan,
-                    pengguna_id=anggota.pengguna_id,
-                    ip_address=ip_address,
-                )
-
-            AuditTrailLog.catatLogAudit(
-                pengguna_id=anggota.pengguna_id,
-                aksi='AJUKAN_PEMBIAYAAN',
-                nama_tabel='pembiayaan',
-                record_id=pembiayaan.id,
-                detail=(
-                    f"Pengajuan pembiayaan {pembiayaan.no_pembiayaan} (Antrean #{pembiayaan.no_antrean}) "
-                    f"oleh {anggota.no_anggota} ({anggota.nama}) — Akad: {akad.nama}, "
-                    f"Pokok: Rp{pembiayaan.harga_pokok:,.2f}, Tenor: {pembiayaan.tenor_bulan} bln, "
-                    f"Angsuran: Rp{pembiayaan.angsuran_bulanan:,.2f}/bln."
-                ),
-                ip_address=ip_address,
-            )
-            return pembiayaan
 
     @classmethod
     def verifikasiBendahara(
@@ -928,56 +737,7 @@ def ajukan_pembiayaan_view(request):
         messages.error(request, 'Profil keanggotaan tidak ditemukan pada akun ini.')
         return redirect('beranda_anggota')
 
-    daftar_akad_db = list(JenisAkad.objects.all().order_by('id'))
-    peta_deskripsi_akad = {
-        NamaAkadChoices.MURABAHAH: {
-            'judul': 'Murabahah',
-            'ikon': '🛍',
-            'tag': 'Jual Beli Barang (Margin Flat)',
-            'deskripsi': (
-                'Akad jual beli barang (kendaraan, elektronik, renovasi rumah, atau kebutuhan kerja) '
-                'dengan harga pokok ditambah margin keuntungan tetap (flat) yang disepakati di awal.'
-            ),
-        },
-        NamaAkadChoices.IJARAH: {
-            'judul': 'Ijarah',
-            'ikon': '🎓',
-            'tag': 'Sewa Jasa / Manfaat (Ujrah Flat)',
-            'deskripsi': (
-                'Akad pembiayaan manfaat jasa (biaya pendidikan anak, kesehatan, pernikahan, atau sewa) '
-                'dengan imbalan ujrah tetap per bulan hingga masa tenor berakhir.'
-            ),
-        },
-        NamaAkadChoices.HAWALAH: {
-            'judul': 'Hawalah',
-            'ikon': '🔄',
-            'tag': 'Pengalihan Utang / Take Over',
-            'deskripsi': (
-                'Akad pengalihan kewajiban atau pelunasan utang anggota dari pihak ketiga ke Koperasi '
-                'Syariah KKPRIS dengan skema cicilan ujrah administrasi yang ringan dan transparan.'
-            ),
-        },
-    }
-
-    kartu_akad_list = []
-    for ak in daftar_akad_db:
-        meta = peta_deskripsi_akad.get(ak.nama, {
-            'judul': ak.get_nama_display(),
-            'ikon': '▤',
-            'tag': 'Akad Syariah',
-            'deskripsi': 'Skema pembiayaan syariah sesuai ketentuan Koperasi KKPRIS.',
-        })
-        kartu_akad_list.append({
-            'id': ak.id,
-            'kode': ak.kode,
-            'nama': ak.nama,
-            'judul': meta['judul'],
-            'ikon': meta['ikon'],
-            'tag': meta['tag'],
-            'deskripsi': meta['deskripsi'],
-            'tenor_maks': ak.tenor_maks_bulan,
-            'plafon_tanpa_agunan': ak.plafon_tanpa_agunan,
-        })
+    kartu_akad_list = pembiayaan_service.ambil_daftar_kartu_akad()
 
     step_aktif = request.GET.get('step', '1').strip()
     if step_aktif not in ('1', '2', '3'):
@@ -1007,9 +767,9 @@ def ajukan_pembiayaan_view(request):
         except Exception as exc:
             messages.error(request, f"Terjadi kesalahan saat menyimpan pengajuan: {exc}")
 
-    hari_ini = date.today()
+    hari_ini = pembiayaan_service.ambil_tanggal_hari_ini()
     periode_buka = 1 <= hari_ini.day <= 20
-    pilihan_tenor = [6, 10, 12, 18, 24, 36, 48, 60, 72]
+    pilihan_tenor = list(pembiayaan_service.PILIHAN_TENOR_DEFAULT)
 
     context = {
         'active_menu': 'ajukan_pembiayaan',
