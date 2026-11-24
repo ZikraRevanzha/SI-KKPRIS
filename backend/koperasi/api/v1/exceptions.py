@@ -4,7 +4,10 @@ Format respons galat wajib mengikuti AGENTS.md Bagian 4.C.3:
 { "kode": "...", "pesan": "...", "detail": { "field": ["..."] } }
 """
 
-from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import (
+    PermissionDenied as DjangoPermissionDenied,
+    ValidationError as DjangoValidationError,
+)
 from django.http import Http404
 from rest_framework import status
 from rest_framework.exceptions import (
@@ -96,8 +99,12 @@ def handler_galat_seragam(exc, context):
         }
         return response
 
-    if isinstance(exc, PermissionDenied):
-        pesan_asli = str(exc.detail) if getattr(exc, 'detail', None) else ''
+    if isinstance(exc, (PermissionDenied, DjangoPermissionDenied)):
+        pesan_asli = (
+            str(exc.detail)
+            if isinstance(exc, PermissionDenied) and getattr(exc, 'detail', None)
+            else str(exc)
+        )
         if not pesan_asli or pesan_asli == 'You do not have permission to perform this action.':
             pesan = 'Akses ditolak: Anda tidak memiliki izin untuk mengakses sumber daya ini.'
         else:

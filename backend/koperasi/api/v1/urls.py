@@ -3,6 +3,18 @@ URL routing REST API v1 (/api/v1/) SI-KKPRIS.
 """
 
 from django.urls import path
+from koperasi.api.v1.views.anggota_views import (
+    AnggotaDetailUpdateAPIView,
+    AnggotaListCreateAPIView,
+    AnggotaNonaktifkanAPIView,
+    AnggotaRingkasanAPIView,
+    AnggotaSayaDetailAPIView,
+    PengunduranDiriBerkasAPIView,
+    PengunduranDiriDetailAPIView,
+    PengunduranDiriListAPIView,
+    PengunduranDiriProsesAPIView,
+    PengunduranDiriSayaAPIView,
+)
 from koperasi.api.v1.views.auth_views import (
     GantiPasswordAPIView,
     LoginAPIView,
@@ -26,4 +38,32 @@ urlpatterns = [
     # Modul Dashboard & Beranda Anggota (Tahap 9C)
     path('dashboard/ringkasan/', DashboardRingkasanAPIView.as_view(), name='api_dashboard_ringkasan'),
     path('anggota/saya/ringkasan/', BerandaAnggotaRingkasanAPIView.as_view(), name='api_anggota_saya_ringkasan'),
+
+    # Modul Anggota & Kliring Pengunduran Diri (Tahap 10)
+    path('anggota/ringkasan/', AnggotaRingkasanAPIView.as_view(), name='api_anggota_ringkasan'),
+    path('anggota/saya/', AnggotaSayaDetailAPIView.as_view(), name='api_anggota_saya_detail'),
+    path('anggota/', AnggotaListCreateAPIView.as_view(), name='api_anggota_list_create'),
+    path('anggota/<int:anggota_id>/', AnggotaDetailUpdateAPIView.as_view(), name='api_anggota_detail_update'),
+    path(
+        'anggota/<int:anggota_id>/nonaktifkan/',
+        AnggotaNonaktifkanAPIView.as_view(),
+        name='api_anggota_nonaktifkan',
+    ),
+    path('pengunduran-diri/saya/', PengunduranDiriSayaAPIView.as_view(), name='api_pengunduran_diri_saya'),
+    path('pengunduran-diri/', PengunduranDiriListAPIView.as_view(), name='api_pengunduran_diri_list'),
+    path(
+        'pengunduran-diri/<int:pengunduran_id>/',
+        PengunduranDiriDetailAPIView.as_view(),
+        name='api_pengunduran_diri_detail',
+    ),
+    path(
+        'pengunduran-diri/<int:pengunduran_id>/proses/',
+        PengunduranDiriProsesAPIView.as_view(),
+        name='api_pengunduran_diri_proses',
+    ),
+    path(
+        'pengunduran-diri/<int:pengunduran_id>/berkas/',
+        PengunduranDiriBerkasAPIView.as_view(),
+        name='api_pengunduran_diri_berkas',
+    ),
 ]

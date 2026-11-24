@@ -249,6 +249,18 @@ SPECTACULAR_SETTINGS = {
     'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
     'SERVE_AUTHENTICATION': [],
     'COMPONENT_SPLIT_REQUEST': True,
+    'ENUM_NAME_OVERRIDES': {
+        'StatusAnggotaEnum': 'koperasi.models.StatusAnggotaChoices',
+        'StatusKepegawaianEnum': 'koperasi.models.StatusKepegawaianChoices',
+        'StatusKliringResignEnum': 'koperasi.models.StatusKliringResignChoices',
+        'StatusPengajuanResignEnum': 'koperasi.models.StatusPengajuanResignChoices',
+        'SkemaCicilanSimpananEnum': [
+            ('LUNAS_AWAL', 'LUNAS_AWAL'),
+            ('CICIL_2X', 'CICIL_2X'),
+            ('CICIL_5X', 'CICIL_5X'),
+            ('BELUM_SETOR', 'BELUM_SETOR'),
+        ],
+    },
     'TAGS': [
         {'name': 'Autentikasi', 'description': 'Login JWT, refresh cookie, logout, profil aktif, dan ganti password.'},
         {'name': 'Dashboard', 'description': 'Ringkasan dashboard pengurus dan beranda anggota.'},

@@ -5,6 +5,331 @@ info:
   description: REST API Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS)
     — Koperasi KKPRIS SMK Negeri 1 Kota Solok.
 paths:
+  /api/v1/anggota/:
+    get:
+      operationId: anggota_list
+      description: Mengembalikan daftar anggota berpaginasi (20 per halaman) dengan
+        filter pencarian (nama, nomor anggota, NIK, nomor HP), status keanggotaan,
+        dan kode jenis simpanan. Nominal simpanan dan sisa pembiayaan dikirim sebagai
+        string desimal.
+      summary: Daftar anggota koperasi (berpaginasi)
+      parameters:
+      - in: query
+        name: jenis_simpanan
+        schema:
+          type: string
+        description: Filter kode jenis simpanan (SPK, SWJ, SKH, SHR, SBR).
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman (mulai dari 1).
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Cari nama, no anggota, NIK, atau no HP.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: 'Filter status anggota: AKTIF, PROSES_RESIGN, atau NON_AKTIF_KELUAR.'
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnggotaPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+    post:
+      operationId: anggota_create
+      description: Hanya Bendahara. Nomor anggota dibuat otomatis di server (format
+        KKP-YYYY-NNN). Otomatis membuat akun login anggota dan mencatat setoran awal
+        Simpanan Pokok / Khusus sesuai skema cicilan yang dipilih. Mendukung JSON
+        maupun multipart/form-data untuk berkas KTP.
+      summary: Daftarkan anggota koperasi baru
+      tags:
+      - Anggota
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnggotaCreateInputRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnggotaCreateInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnggotaDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Validasi gagal atau NIK duplikat.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+  /api/v1/anggota/{anggota_id}/:
+    get:
+      operationId: anggota_detail
+      description: Mengembalikan profil lengkap anggota, total simpanan, rincian 5
+        skema simpanan, dan sisa kewajiban pembiayaan. Anggota tidak dapat mengakses
+        endpoint ini.
+      summary: Ambil detail profil anggota
+      parameters:
+      - in: path
+        name: anggota_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnggotaDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Anggota tidak ditemukan.
+    patch:
+      operationId: anggota_update
+      description: Hanya Bendahara. Memperbarui nama, NIK, status kepegawaian, masa
+        dinas, atau nomor HP.
+      summary: Perbarui data profil anggota
+      parameters:
+      - in: path
+        name: anggota_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Anggota
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAnggotaUpdateInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAnggotaUpdateInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAnggotaUpdateInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnggotaDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Validasi gagal atau NIK duplikat.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Anggota tidak ditemukan.
+  /api/v1/anggota/{anggota_id}/nonaktifkan/:
+    post:
+      operationId: anggota_nonaktifkan
+      description: Hanya Bendahara. Mengubah status anggota menjadi NON_AKTIF_KELUAR,
+        mencatat tanggal keluar, dan menonaktifkan akun login pengguna. Menolak penonaktifan
+        ganda dengan 400.
+      summary: Nonaktifkan keanggotaan anggota
+      parameters:
+      - in: path
+        name: anggota_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Anggota
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnggotaNonaktifkanInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnggotaNonaktifkanInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnggotaNonaktifkanInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnggotaDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Anggota sudah non-aktif.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Anggota tidak ditemukan.
+  /api/v1/anggota/ringkasan/:
+    get:
+      operationId: anggota_ringkasan
+      description: Mengembalikan jumlah total anggota, anggota aktif, anggota nonaktif,
+        jumlah pengajuan pengunduran diri menunggu verifikasi, pratinjau nomor anggota
+        berikutnya, dan daftar jenis simpanan untuk filter.
+      summary: Ambil ringkasan statistik master anggota
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnggotaRingkasan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/anggota/saya/:
+    get:
+      operationId: anggota_saya_detail
+      description: Hanya Anggota. Mengembalikan profil pribadi beserta rincian 5 simpanan
+        dan sisa pembiayaan.
+      summary: Ambil profil keanggotaan sendiri
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnggotaDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Anggota.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Profil anggota tidak ditemukan.
   /api/v1/anggota/saya/ringkasan/:
     get:
       operationId: anggota_saya_ringkasan
@@ -214,6 +539,283 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Bendahara atau Ketua yang diizinkan.
+  /api/v1/pengunduran-diri/:
+    get:
+      operationId: pengunduran_diri_list
+      description: Hanya Bendahara atau Ketua. Mengembalikan daftar pengajuan pengunduran
+        diri beserta jumlah antrean menunggu verifikasi (total_menunggu).
+      summary: Daftar pengajuan pengunduran diri (berpaginasi)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman (mulai dari 1).
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: status_pengajuan
+        schema:
+          type: string
+        description: 'Filter: MENUNGGU_VERIFIKASI, DISETUJUI_KELUAR, atau DITOLAK.'
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PengunduranDiriPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/pengunduran-diri/{pengunduran_id}/:
+    get:
+      operationId: pengunduran_diri_detail
+      description: Hanya Bendahara atau Ketua. Menyelaraskan perhitungan kliring terkini
+        bila status masih MENUNGGU_VERIFIKASI dan menyertakan rincian saldo 5 skema
+        simpanan anggota.
+      summary: Ambil detail kliring pengunduran diri
+      parameters:
+      - in: path
+        name: pengunduran_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PengunduranDiriDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Pengajuan tidak ditemukan.
+  /api/v1/pengunduran-diri/{pengunduran_id}/berkas/:
+    get:
+      operationId: pengunduran_diri_berkas_unduh
+      description: Bendahara dan Ketua dapat mengunduh seluruh berkas pengunduran
+        diri; Anggota hanya dapat mengunduh berkas milik pengajuannya sendiri.
+      summary: Unduh berkas surat pengunduran diri atau berita acara
+      parameters:
+      - in: query
+        name: jenis
+        schema:
+          type: string
+        description: 'Jenis berkas: "surat" (default) atau "berita_acara".'
+      - in: path
+        name: pengunduran_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Parameter jenis tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Bukan pemilik berkas.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Berkas tidak ditemukan.
+  /api/v1/pengunduran-diri/{pengunduran_id}/proses/:
+    post:
+      operationId: pengunduran_diri_proses
+      description: Hanya Bendahara. Menjalankan HITUNG_ULANG, TOLAK, atau VERIFIKASI
+        di dalam kunci baris (select_for_update). Menolak aksi ganda bila status bukan
+        MENUNGGU_VERIFIKASI.
+      summary: Proses verifikasi kliring pengunduran diri
+      parameters:
+      - in: path
+        name: pengunduran_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Anggota
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PengunduranDiriProsesInputRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PengunduranDiriProsesInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PengunduranDiriDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Validasi gagal atau sudah diproses.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Pengajuan tidak ditemukan.
+  /api/v1/pengunduran-diri/saya/:
+    get:
+      operationId: pengunduran_diri_saya_list
+      description: Hanya Anggota. Mengembalikan estimasi total simpanan, sisa kewajiban
+        pembiayaan, selisih bersih (string uang), pilihan alasan, pengajuan aktif,
+        dan riwayat pengunduran diri.
+      summary: Ambil estimasi kliring dan riwayat pengunduran diri sendiri
+      tags:
+      - Anggota
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PengunduranDiriSayaStatus'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Anggota.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Profil anggota tidak ditemukan.
+    post:
+      operationId: pengunduran_diri_saya_create
+      description: Hanya Anggota. Mengunci status anggota ke PROSES_RESIGN dan menghitung
+        neraca kliring awal di server. Mendukung JSON maupun multipart/form-data untuk
+        unggahan surat pengunduran diri.
+      summary: Ajukan permohonan pengunduran diri
+      tags:
+      - Anggota
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PengunduranDiriAjukanInputRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PengunduranDiriAjukanInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PengunduranDiriItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Validasi gagal atau sudah ada pengajuan aktif.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Anggota.
 components:
   schemas:
     AktivitasTerbaruItem:
@@ -253,6 +855,282 @@ components:
       - nama_tabel
       - pengguna_nama
       - pengguna_peran
+    AnggotaCreateInputRequest:
+      type: object
+      properties:
+        nama:
+          type: string
+          minLength: 1
+          maxLength: 150
+        nik:
+          type: string
+          minLength: 1
+          maxLength: 20
+        status_kepegawaian:
+          allOf:
+          - $ref: '#/components/schemas/StatusKepegawaianEnum'
+          default: PNS
+        masa_dinas_tahun:
+          type: integer
+          maximum: 60
+          minimum: 0
+          default: 0
+        no_hp:
+          type: string
+          minLength: 1
+          maxLength: 20
+        tanggal_masuk:
+          type: string
+          format: date
+        cicilan_simpanan_pokok:
+          allOf:
+          - $ref: '#/components/schemas/SkemaCicilanSimpananEnum'
+          default: LUNAS_AWAL
+        cicilan_simpanan_khusus:
+          allOf:
+          - $ref: '#/components/schemas/SkemaCicilanSimpananEnum'
+          default: LUNAS_AWAL
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+        berkas_ktp:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - nama
+      - nik
+      - no_hp
+    AnggotaDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        pengguna_id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        is_akun_aktif:
+          type: boolean
+          readOnly: true
+        no_anggota:
+          type: string
+          readOnly: true
+        nik:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+        status_kepegawaian:
+          allOf:
+          - $ref: '#/components/schemas/StatusKepegawaianEnum'
+          readOnly: true
+        status_kepegawaian_label:
+          type: string
+          readOnly: true
+        masa_dinas_tahun:
+          type: integer
+          readOnly: true
+        no_hp:
+          type: string
+          readOnly: true
+        tanggal_masuk:
+          type: string
+          format: date
+          readOnly: true
+        tanggal_keluar:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusAnggotaEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        total_simpanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        sisa_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        rincian_simpanan:
+          type: array
+          items:
+            $ref: '#/components/schemas/RincianSimpananAnggotaItem'
+          readOnly: true
+      required:
+      - id
+      - is_akun_aktif
+      - masa_dinas_tahun
+      - nama
+      - nik
+      - no_anggota
+      - no_hp
+      - pengguna_id
+      - rincian_simpanan
+      - sisa_pembiayaan
+      - status
+      - status_kepegawaian
+      - status_kepegawaian_label
+      - status_label
+      - tanggal_keluar
+      - tanggal_masuk
+      - total_simpanan
+      - username
+    AnggotaItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        pengguna_id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        is_akun_aktif:
+          type: boolean
+          readOnly: true
+        no_anggota:
+          type: string
+          readOnly: true
+        nik:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+        status_kepegawaian:
+          allOf:
+          - $ref: '#/components/schemas/StatusKepegawaianEnum'
+          readOnly: true
+        status_kepegawaian_label:
+          type: string
+          readOnly: true
+        masa_dinas_tahun:
+          type: integer
+          readOnly: true
+        no_hp:
+          type: string
+          readOnly: true
+        tanggal_masuk:
+          type: string
+          format: date
+          readOnly: true
+        tanggal_keluar:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusAnggotaEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        total_simpanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        sisa_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - id
+      - is_akun_aktif
+      - masa_dinas_tahun
+      - nama
+      - nik
+      - no_anggota
+      - no_hp
+      - pengguna_id
+      - sisa_pembiayaan
+      - status
+      - status_kepegawaian
+      - status_kepegawaian_label
+      - status_label
+      - tanggal_keluar
+      - tanggal_masuk
+      - total_simpanan
+      - username
+    AnggotaNonaktifkanInputRequest:
+      type: object
+      properties:
+        alasan:
+          type: string
+          default: ''
+          maxLength: 255
+    AnggotaPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnggotaItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
+    AnggotaRingkasan:
+      type: object
+      properties:
+        total_anggota:
+          type: integer
+          readOnly: true
+        anggota_aktif:
+          type: integer
+          readOnly: true
+        anggota_nonaktif:
+          type: integer
+          readOnly: true
+        resign_menunggu_count:
+          type: integer
+          readOnly: true
+        no_anggota_berikutnya:
+          type: string
+          readOnly: true
+        daftar_jenis_simpanan:
+          type: array
+          items:
+            $ref: '#/components/schemas/JenisSimpananOpsi'
+          readOnly: true
+      required:
+      - anggota_aktif
+      - anggota_nonaktif
+      - daftar_jenis_simpanan
+      - no_anggota_berikutnya
+      - resign_menunggu_count
+      - total_anggota
     BerandaAnggotaRingkasan:
       type: object
       properties:
@@ -414,6 +1292,32 @@ components:
       - konfirmasi_password
       - password_baru
       - password_lama
+    JenisSimpananOpsi:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kode:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+        nominal_default:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        dapat_ditarik:
+          type: boolean
+          readOnly: true
+      required:
+      - dapat_ditarik
+      - id
+      - kode
+      - nama
+      - nominal_default
     KartuSimpananAnggotaItem:
       type: object
       properties:
@@ -440,6 +1344,16 @@ components:
       - nama
       - nama_lengkap
       - saldo
+    KeputusanEnum:
+      enum:
+      - VERIFIKASI
+      - TOLAK
+      - HITUNG_ULANG
+      type: string
+      description: |-
+        * `VERIFIKASI` - VERIFIKASI
+        * `TOLAK` - TOLAK
+        * `HITUNG_ULANG` - HITUNG_ULANG
     LoginInputRequest:
       type: object
       properties:
@@ -468,6 +1382,27 @@ components:
       required:
       - access
       - pengguna
+    PatchedAnggotaUpdateInputRequest:
+      type: object
+      properties:
+        nama:
+          type: string
+          minLength: 1
+          maxLength: 150
+        nik:
+          type: string
+          minLength: 1
+          maxLength: 20
+        status_kepegawaian:
+          $ref: '#/components/schemas/StatusKepegawaianEnum'
+        masa_dinas_tahun:
+          type: integer
+          maximum: 60
+          minimum: 0
+        no_hp:
+          type: string
+          minLength: 1
+          maxLength: 20
     PenggunaMe:
       type: object
       properties:
@@ -503,6 +1438,354 @@ components:
       - peran
       - peran_label
       - username
+    PengunduranDiriAjukanInputRequest:
+      type: object
+      properties:
+        alasan:
+          type: string
+          minLength: 1
+          maxLength: 120
+        keterangan:
+          type: string
+          default: ''
+          maxLength: 200
+        surat_pengunduran_diri:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - alasan
+    PengunduranDiriDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        anggota_status_kepegawaian:
+          type: string
+          readOnly: true
+        anggota_status_kepegawaian_label:
+          type: string
+          readOnly: true
+        bendahara_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+          nullable: true
+        tanggal_pengajuan:
+          type: string
+          format: date
+          readOnly: true
+        alasan_keluar:
+          type: string
+          readOnly: true
+        surat_permohonan_url:
+          type: string
+          readOnly: true
+        surat_tersedia:
+          type: boolean
+          readOnly: true
+        total_hak_simpanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_kewajiban_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        selisih_akhir:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        status_kliring:
+          allOf:
+          - $ref: '#/components/schemas/StatusKliringResignEnum'
+          readOnly: true
+        status_kliring_label:
+          type: string
+          readOnly: true
+        status_pengajuan:
+          allOf:
+          - $ref: '#/components/schemas/StatusPengajuanResignEnum'
+          readOnly: true
+        status_pengajuan_label:
+          type: string
+          readOnly: true
+        berita_acara_url:
+          type: string
+          readOnly: true
+          nullable: true
+        berita_acara_tersedia:
+          type: boolean
+          readOnly: true
+        tanggal_keputusan:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        rincian_simpanan:
+          type: array
+          items:
+            $ref: '#/components/schemas/RincianSimpananAnggotaItem'
+          readOnly: true
+      required:
+      - alasan_keluar
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - anggota_status_kepegawaian
+      - anggota_status_kepegawaian_label
+      - bendahara_id
+      - bendahara_nama
+      - berita_acara_tersedia
+      - berita_acara_url
+      - id
+      - rincian_simpanan
+      - selisih_akhir
+      - status_kliring
+      - status_kliring_label
+      - status_pengajuan
+      - status_pengajuan_label
+      - surat_permohonan_url
+      - surat_tersedia
+      - tanggal_keputusan
+      - tanggal_pengajuan
+      - total_hak_simpanan
+      - total_kewajiban_pembiayaan
+    PengunduranDiriItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        anggota_status_kepegawaian:
+          type: string
+          readOnly: true
+        anggota_status_kepegawaian_label:
+          type: string
+          readOnly: true
+        bendahara_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+          nullable: true
+        tanggal_pengajuan:
+          type: string
+          format: date
+          readOnly: true
+        alasan_keluar:
+          type: string
+          readOnly: true
+        surat_permohonan_url:
+          type: string
+          readOnly: true
+        surat_tersedia:
+          type: boolean
+          readOnly: true
+        total_hak_simpanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_kewajiban_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        selisih_akhir:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        status_kliring:
+          allOf:
+          - $ref: '#/components/schemas/StatusKliringResignEnum'
+          readOnly: true
+        status_kliring_label:
+          type: string
+          readOnly: true
+        status_pengajuan:
+          allOf:
+          - $ref: '#/components/schemas/StatusPengajuanResignEnum'
+          readOnly: true
+        status_pengajuan_label:
+          type: string
+          readOnly: true
+        berita_acara_url:
+          type: string
+          readOnly: true
+          nullable: true
+        berita_acara_tersedia:
+          type: boolean
+          readOnly: true
+        tanggal_keputusan:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+      required:
+      - alasan_keluar
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - anggota_status_kepegawaian
+      - anggota_status_kepegawaian_label
+      - bendahara_id
+      - bendahara_nama
+      - berita_acara_tersedia
+      - berita_acara_url
+      - id
+      - selisih_akhir
+      - status_kliring
+      - status_kliring_label
+      - status_pengajuan
+      - status_pengajuan_label
+      - surat_permohonan_url
+      - surat_tersedia
+      - tanggal_keputusan
+      - tanggal_pengajuan
+      - total_hak_simpanan
+      - total_kewajiban_pembiayaan
+    PengunduranDiriPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        total_menunggu:
+          type: integer
+          readOnly: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PengunduranDiriItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
+      - total_menunggu
+    PengunduranDiriProsesInputRequest:
+      type: object
+      properties:
+        keputusan:
+          $ref: '#/components/schemas/KeputusanEnum'
+        catatan:
+          type: string
+          default: ''
+          maxLength: 255
+        berita_acara:
+          type: string
+          format: binary
+          nullable: true
+      required:
+      - keputusan
+    PengunduranDiriSayaStatus:
+      type: object
+      properties:
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        anggota_status:
+          allOf:
+          - $ref: '#/components/schemas/StatusAnggotaEnum'
+          readOnly: true
+        anggota_status_label:
+          type: string
+          readOnly: true
+        pilihan_alasan:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        estimasi_simpanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        estimasi_kewajiban:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        estimasi_selisih:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        estimasi_status_kliring:
+          allOf:
+          - $ref: '#/components/schemas/StatusKliringResignEnum'
+          readOnly: true
+        estimasi_status_kliring_label:
+          type: string
+          readOnly: true
+        pengajuan_aktif:
+          allOf:
+          - $ref: '#/components/schemas/PengunduranDiriItem'
+          readOnly: true
+          nullable: true
+        riwayat_resign:
+          type: array
+          items:
+            $ref: '#/components/schemas/PengunduranDiriItem'
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - anggota_status
+      - anggota_status_label
+      - estimasi_kewajiban
+      - estimasi_selisih
+      - estimasi_simpanan
+      - estimasi_status_kliring
+      - estimasi_status_kliring_label
+      - pengajuan_aktif
+      - pilihan_alasan
+      - riwayat_resign
     PeranEnum:
       enum:
       - ANGGOTA
@@ -534,7 +1817,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/StatusAnggotaEnum'
           readOnly: true
         status_kepegawaian:
           allOf:
@@ -580,6 +1863,28 @@ components:
       - nama
       - saldo
       - tinggi_persen
+    RincianSimpananAnggotaItem:
+      type: object
+      properties:
+        kode:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+        saldo:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        dapat_ditarik:
+          type: boolean
+          readOnly: true
+      required:
+      - dapat_ditarik
+      - kode
+      - nama
+      - saldo
     RiwayatTerakhirAnggotaItem:
       type: object
       properties:
@@ -612,7 +1917,19 @@ components:
       - status
       - tanggal
       - tipe_badge
-    StatusEnum:
+    SkemaCicilanSimpananEnum:
+      enum:
+      - LUNAS_AWAL
+      - CICIL_2X
+      - CICIL_5X
+      - BELUM_SETOR
+      type: string
+      description: |-
+        * `LUNAS_AWAL` - LUNAS_AWAL
+        * `CICIL_2X` - CICIL_2X
+        * `CICIL_5X` - CICIL_5X
+        * `BELUM_SETOR` - BELUM_SETOR
+    StatusAnggotaEnum:
       enum:
       - AKTIF
       - PROSES_RESIGN
@@ -636,6 +1953,18 @@ components:
         * `HONORER` - Honorer
         * `PENSIUNAN` - Pensiunan
         * `PINDAH_TUGAS` - Pindah Tugas
+    StatusKliringResignEnum:
+      enum:
+      - BELUM_DIHITUNG
+      - HAK_PENGEMBALIAN
+      - WAJIB_SETOR_PELUNASAN
+      - SELESAI_KLIRING
+      type: string
+      description: |-
+        * `BELUM_DIHITUNG` - Belum Dihitung
+        * `HAK_PENGEMBALIAN` - Hak Pengembalian ke Anggota
+        * `WAJIB_SETOR_PELUNASAN` - Wajib Setor Pelunasan ke Koperasi
+        * `SELESAI_KLIRING` - Selesai Kliring
     StatusPembiayaanAnggota:
       type: object
       properties:
@@ -692,6 +2021,16 @@ components:
       - status
       - status_label
       - total_tenor
+    StatusPengajuanResignEnum:
+      enum:
+      - MENUNGGU_VERIFIKASI
+      - DISETUJUI_KELUAR
+      - DITOLAK
+      type: string
+      description: |-
+        * `MENUNGGU_VERIFIKASI` - Menunggu Verifikasi Bendahara
+        * `DISETUJUI_KELUAR` - Disetujui Keluar
+        * `DITOLAK` - Ditolak
     TipeBadgeEnum:
       enum:
       - success
