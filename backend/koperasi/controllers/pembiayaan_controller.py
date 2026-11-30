@@ -65,7 +65,7 @@ from koperasi.models import (
     StatusPembiayaanChoices,
     TransaksiSimpanan,
 )
-from koperasi.services import pembiayaan_service
+from koperasi.services import pembiayaan_service, rekap_notifikasi_service
 from koperasi.utils import bersihkan_persen, bersihkan_rupiah
 
 
@@ -251,64 +251,12 @@ class PembiayaanController:
         otomatis melunasi kontrak pembiayaan apabila seluruh jadwal angsuran telah LUNAS.
         (Disiapkan sesuai Class Diagram untuk integrasi penuh Tahap 5 & Tahap 6).
         """
-        potongan_margin = bersihkan_rupiah(
-            data_bayar.get('potongan_margin'), default='0.00'
-        )  # PENDING PND-08
-        metode_bayar = (data_bayar.get('metode_bayar') or MetodeBayarChoices.TUNAI).strip().upper()
-
-        with transaction.atomic():
-            jadwal = get_object_or_404(
-                JadwalAngsuran.objects.select_for_update(),
-                pk=jadwal_id,
-            )
-            if jadwal.status_bayar == StatusBayarAngsuranChoices.LUNAS:
-                raise ValidationError(
-                    f'Angsuran ke-{jadwal.angsuran_ke} sudah berstatus LUNAS dan tidak dapat dibayar ulang.'
-                )
-
-            no_kuitansi = (data_bayar.get('no_kuitansi') or '').strip()
-            if not no_kuitansi:
-                no_kuitansi = f"KUI-ANG-{jadwal.pembiayaan.id}-{jadwal.angsuran_ke:02d}-{timezone.now():%H%M%S}"
-
-            nominal_bayar = bersihkan_rupiah(
-                data_bayar.get('nominal_bayar') or jadwal.jumlah_angsuran
-            )
-
-            pembayaran = PembayaranAngsuran.simpanPembayaranAngsuran(
-                jadwal_id=jadwal.id,
-                data_bayar={
-                    'bendahara_id': bendahara.id,
-                    'rekap_potong_gaji_id': data_bayar.get('rekap_potong_gaji_id'),
-                    'no_kuitansi': no_kuitansi,
-                    'nominal_bayar': nominal_bayar,
-                    'potongan_margin': potongan_margin,
-                    'metode_bayar': metode_bayar,
-                    'nomor_referensi': data_bayar.get('nomor_referensi'),
-                    'bukti_bayar_url': data_bayar.get('bukti_bayar_url'),
-                },
-            )
-            masih_belum_lunas = JadwalAngsuran.objects.filter(
-                pembiayaan=jadwal.pembiayaan,
-                status_bayar=StatusBayarAngsuranChoices.BELUM_LUNAS,
-            ).exists()
-            if not masih_belum_lunas:
-                Pembiayaan.perbaruiStatusPembiayaan(
-                    jadwal.pembiayaan_id,
-                    StatusPembiayaanChoices.LUNAS,
-                )
-
-            AuditTrailLog.catatLogAudit(
-                pengguna_id=bendahara.id,
-                aksi='BAYAR_ANGSURAN',
-                nama_tabel='pembayaran_angsuran',
-                record_id=pembayaran.id,
-                detail=(
-                    f"Pembayaran angsuran ke-{jadwal.angsuran_ke} [{pembayaran.no_kuitansi}] "
-                    f"{jadwal.pembiayaan.no_pembiayaan} ({jadwal.pembiayaan.anggota.nama}) Rp{pembayaran.nominal_bayar:,.2f}."
-                ),
-                ip_address=ip_address,
-            )
-            return pembayaran
+        return rekap_notifikasi_service.catat_pembayaran_angsuran(
+            jadwal_id=jadwal_id,
+            bendahara=bendahara,
+            data_bayar=data_bayar,
+            ip_address=ip_address,
+        )
 
     @classmethod
     def konfirmasiPelunasanBatch(
@@ -322,19 +270,12 @@ class PembiayaanController:
         Mengonfirmasi pelunasan kolektif rekap potong gaji tanggal 24 secara batch
         (Disiapkan sesuai Class Diagram untuk integrasi penuh Tahap 6).
         """
-        rekap = get_object_or_404(RekapPotongGaji, pk=rekap_id)
-        with transaction.atomic():
-            RekapPotongGaji.perbaruiStatusRekapKolektif(rekap.id, no_ref_bank)
-            DetailRekapPotongGaji.tandaiRincianLunas(rekap.id)
-            AuditTrailLog.catatLogAudit(
-                pengguna_id=bendahara.id,
-                aksi='KONFIRMASI_PELUNASAN_KOLEKTIF',
-                nama_tabel='rekap_potong_gaji',
-                record_id=rekap.id,
-                detail=f"Pelunasan kolektif rekap potong gaji {rekap.kode_rekap} (Ref: {no_ref_bank}).",
-                ip_address=ip_address,
-            )
-            return True
+        return rekap_notifikasi_service.konfirmasi_pelunasan_batch(
+            rekap_id=rekap_id,
+            bendahara=bendahara,
+            no_ref_bank=no_ref_bank,
+            ip_address=ip_address,
+        )
 
 
 # ============================================================================
