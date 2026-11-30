@@ -34,6 +34,27 @@ export interface PembiayaanSimulasiParams {
   tenor_bulan: number;
 }
 
+export interface PembiayaanListParams {
+  q?: string;
+  akad?: string;
+  status?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface PembiayaanSayaListParams {
+  status?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface PersetujuanKasListParams {
+  q?: string;
+  status?: string;
+  page?: number;
+  page_size?: number;
+}
+
 export const queryKeys = {
   auth: {
     all: ['auth'] as const,
@@ -70,5 +91,13 @@ export const queryKeys = {
     all: ['pembiayaan'] as const,
     referensiPengajuan: () => ['pembiayaan', 'referensi-pengajuan'] as const,
     simulasi: (params: PembiayaanSimulasiParams) => ['pembiayaan', 'simulasi', params] as const,
+    ringkasan: () => ['pembiayaan', 'ringkasan'] as const,
+    list: (params: PembiayaanListParams) => ['pembiayaan', 'list', params] as const,
+    sayaRingkasan: () => ['pembiayaan', 'saya', 'ringkasan'] as const,
+    sayaList: (params: PembiayaanSayaListParams) => ['pembiayaan', 'saya', 'list', params] as const,
+    persetujuanKasRingkasan: () => ['pembiayaan', 'persetujuan-kas', 'ringkasan'] as const,
+    persetujuanKasList: (params: PersetujuanKasListParams) =>
+      ['pembiayaan', 'persetujuan-kas', 'list', params] as const,
+    detail: (pembiayaanId: number) => ['pembiayaan', 'detail', pembiayaanId] as const,
   },
 } as const;

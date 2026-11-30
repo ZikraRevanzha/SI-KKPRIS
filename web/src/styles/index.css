@@ -414,3 +414,47 @@
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
+
+
+/* ============================================================================
+   Indikator Progres Cicilan Native (<progress>) — modern-web-guidance/progress
+   Aturan pseudo-element -webkit- dan -moz- dipisah agar valid di semua browser.
+   ============================================================================ */
+.kkpris-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: 9999px;
+  background-color: var(--color-border);
+  height: 0.5rem;
+  width: 100%;
+  display: block;
+}
+
+.kkpris-progress::-webkit-progress-bar {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.kkpris-progress::-webkit-progress-value {
+  background-color: var(--color-brand);
+  border-radius: 9999px;
+  transition: inline-size 180ms ease-out;
+}
+
+.kkpris-progress::-moz-progress-bar {
+  background-color: var(--color-brand);
+  border-radius: 9999px;
+  transition: inline-size 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kkpris-progress::-webkit-progress-value {
+    transition: none;
+  }
+
+  .kkpris-progress::-moz-progress-bar {
+    transition: none;
+  }
+}

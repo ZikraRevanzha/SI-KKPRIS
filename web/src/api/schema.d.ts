@@ -252,6 +252,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pembiayaan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar seluruh kontrak pembiayaan syariah (berpaginasi)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan daftar kontrak pembiayaan berpaginasi dengan filter pencarian (q), nama akad (MURABAHAH/IJARAH/HAWALAH), dan status.
+         */
+        get: operations["pembiayaan_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/{pembiayaan_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil detail pembiayaan dan kartu jadwal angsuran
+         * @description Bendahara dan Ketua dapat melihat seluruh pembiayaan; Anggota hanya dapat melihat pembiayaan miliknya sendiri (403 untuk milik anggota lain). Mengembalikan ringkasan akad, status persetujuan 3 langkah, agunan, realisasi pencairan, dan kartu/pratinjau jadwal angsuran dengan invarian sum(jumlah_angsuran) == total_kewajiban.
+         */
+        get: operations["pembiayaan_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/{pembiayaan_id}/persetujuan-kas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proses persetujuan pengeluaran kas oleh Ketua (Two-Man Rule)
+         * @description Hanya Ketua Koperasi (Two-Man Rule). Menyetujui atau menolak pengeluaran kas pembiayaan di dalam kunci select_for_update. Persetujuan/penolakan ulang pada pembiayaan yang sudah diproses akan ditolak (HTTP 400).
+         */
+        post: operations["pembiayaan_persetujuan_kas_proses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/{pembiayaan_id}/realisasi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat realisasi pencairan dana off-system (Bendahara)
+         * @description Hanya Bendahara. Mencatat konfirmasi realisasi pencairan dana yang dilakukan di luar sistem untuk pembiayaan berstatus DISETUJUI_KETUA (Two-Man Rule). Realisasi sebelum persetujuan Ketua atau realisasi ganda ditolak (HTTP 400). Setelah tercatat, status menjadi AKTIF dan kartu JadwalAngsuran diterbitkan otomatis memakai fungsi tunggal Tahap 8B.
+         */
+        post: operations["pembiayaan_realisasi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/{pembiayaan_id}/realisasi/bukti/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unduh berkas bukti transfer realisasi pencairan
+         * @description Bendahara dan Ketua dapat mengunduh seluruh bukti pencairan; Anggota hanya dapat mengunduh bukti pencairan milik pembiayaannya sendiri.
+         */
+        get: operations["pembiayaan_realisasi_bukti"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/{pembiayaan_id}/verifikasi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proses verifikasi administrasi pembiayaan (Level 1 Bendahara)
+         * @description Hanya Bendahara. Memverifikasi pengajuan berstatus MENUNGGU_VERIFIKASI (DISETUJUI -> MENUNGGU_PERSETUJUAN_KETUA; DITOLAK -> DITOLAK) di dalam kunci select_for_update.
+         */
+        post: operations["pembiayaan_verifikasi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pembiayaan/agunan/{agunan_id}/berkas/": {
         parameters: {
             query?: never;
@@ -292,6 +412,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pembiayaan/ekspor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ekspor daftar pembiayaan ke Excel (.xlsx)
+         * @description Hanya Bendahara atau Ketua. Mengunduh rekapitulasi daftar pembiayaan berformat .xlsx dengan presisi Decimal tanpa float(). Mendukung filter q, akad, dan status.
+         */
+        get: operations["pembiayaan_ekspor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/persetujuan-kas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar antrean persetujuan kas (berpaginasi)
+         * @description Bendahara atau Ketua. Mengembalikan daftar pengajuan pembiayaan terurut prioritas untuk otorisasi kas Ketua (Two-Man Rule): Menunggu Persetujuan Ketua tampil paling atas.
+         */
+        get: operations["pembiayaan_persetujuan_kas_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/persetujuan-kas/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan statistik persetujuan kas
+         * @description Bendahara atau Ketua. Mengembalikan 3 kartu statistik halaman Persetujuan Kas: Pengajuan Kas, Menunggu Persetujuan, dan Disetujui.
+         */
+        get: operations["pembiayaan_persetujuan_kas_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pembiayaan/referensi-pengajuan/": {
         parameters: {
             query?: never;
@@ -304,6 +484,66 @@ export interface paths {
          * @description Hanya Anggota. Mengembalikan daftar 3 skema akad syariah (Murabahah, Ijarah, Hawalah), status periode pengajuan tanggal 1–20, estimasi nomor antrean berikutnya, nilai margin sementara dari konfigurasi (PND-01), batas agunan Rp70.000.000, pilihan tenor (maks 72 bulan), dan daftar pilihan jenis agunan.
          */
         get: operations["pembiayaan_referensi_pengajuan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan statistik daftar pembiayaan
+         * @description Hanya Bendahara atau Ketua. Mengembalikan 4 metrik statistik halaman Daftar Pembiayaan (Total Pembiayaan, Pembiayaan Aktif, Total Angsuran Masuk, Sisa Pembiayaan) dalam string desimal.
+         */
+        get: operations["pembiayaan_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/saya/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar pembiayaan pribadi anggota (berpaginasi)
+         * @description Hanya Anggota. Mengembalikan kontrak pembiayaan milik anggota yang sedang login.
+         */
+        get: operations["pembiayaan_saya_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembiayaan/saya/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan pembiayaan pribadi anggota
+         * @description Hanya Anggota. Mengembalikan total pokok pembiayaan, total terbayar, sisa kewajiban, jumlah kontrak aktif/menunggu, dan status periode pengajuan tanggal 1–20.
+         */
+        get: operations["pembiayaan_saya_ringkasan"];
         put?: never;
         post?: never;
         delete?: never;
@@ -760,6 +1000,20 @@ export interface components {
             password_baru: string;
             konfirmasi_password: string;
         };
+        JadwalAngsuranItem: {
+            readonly id: number | null;
+            readonly angsuran_ke: number;
+            /** Format: date */
+            readonly jatuh_tempo: string;
+            /** Format: decimal */
+            readonly porsi_pokok: string;
+            /** Format: decimal */
+            readonly porsi_margin: string;
+            /** Format: decimal */
+            readonly jumlah_angsuran: string;
+            readonly status_bayar: components["schemas"]["StatusBayarEnum"];
+            readonly status_bayar_label: string;
+        };
         /**
          * @description * `BPKB_MOTOR` - BPKB Kendaraan Roda Dua (Motor)
          *     * `BPKB_MOBIL` - BPKB Kendaraan Roda Empat (Mobil)
@@ -826,6 +1080,17 @@ export interface components {
          * @enum {string}
          */
         KeputusanEnum: "VERIFIKASI" | "TOLAK" | "HITUNG_ULANG";
+        /**
+         * @description * `DISETUJUI` - Disetujui
+         *     * `DITOLAK` - Ditolak
+         * @enum {string}
+         */
+        KeputusanOtorisasiEnum: "DISETUJUI" | "DITOLAK";
+        KeputusanOtorisasiInputRequest: {
+            keputusan: components["schemas"]["KeputusanOtorisasiEnum"];
+            /** @default  */
+            catatan: string;
+        };
         LoginInputRequest: {
             /** @description Username pengguna atau Nomor Anggota (contoh: bendahara01 atau KKP-2026-001). */
             username: string;
@@ -850,6 +1115,12 @@ export interface components {
          */
         MetodeMarginEnum: "FLAT";
         /**
+         * @description * `TUNAI_KASIR` - Tunai Kasir
+         *     * `TRANSFER_BANK` - Transfer Bank
+         * @enum {string}
+         */
+        MetodePencairanEnum: "TUNAI_KASIR" | "TRANSFER_BANK";
+        /**
          * @description * `MURABAHAH` - Murabahah (Jual Beli)
          *     * `IJARAH` - Ijarah (Sewa Jasa)
          *     * `HAWALAH` - Hawalah (Pengalihan Utang)
@@ -864,6 +1135,153 @@ export interface components {
             status_kepegawaian?: components["schemas"]["StatusKepegawaianEnum"];
             masa_dinas_tahun?: number;
             no_hp?: string;
+        };
+        PembiayaanDetailOutput: {
+            readonly id: number;
+            readonly no_pembiayaan: string;
+            readonly no_antrean: number;
+            /** Format: date */
+            readonly tanggal_pengajuan: string;
+            /** Format: date */
+            readonly tanggal_cair: string | null;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_akad_id: number;
+            readonly jenis_akad_kode: string;
+            readonly jenis_akad_nama: components["schemas"]["NamaAkadEnum"];
+            readonly jenis_akad_label: string;
+            readonly metode_margin: components["schemas"]["MetodeMarginEnum"];
+            /** Format: decimal */
+            readonly harga_pokok: string;
+            /** Format: decimal */
+            readonly margin_persen: string;
+            readonly margin_bersifat_sementara: boolean;
+            readonly kode_pending_margin: string;
+            readonly catatan_margin: string;
+            readonly kode_pending_akad: string | null;
+            readonly catatan_akad: string | null;
+            /** Format: decimal */
+            readonly porsi_pokok: string;
+            /** Format: decimal */
+            readonly porsi_margin: string;
+            /** Format: decimal */
+            readonly total_margin: string;
+            /** Format: decimal */
+            readonly total_kewajiban: string;
+            readonly tenor_bulan: number;
+            /** Format: decimal */
+            readonly angsuran_bulanan: string;
+            /** Format: decimal */
+            readonly angsuran_terakhir: string;
+            readonly ada_selisih_pembulatan: boolean;
+            readonly tujuan_pembiayaan: string;
+            readonly status: components["schemas"]["StatusPembiayaanEnum"];
+            readonly status_label: string;
+            readonly wajib_agunan: boolean;
+            readonly lunas_count: number;
+            readonly persen_progress: number;
+            /** Format: decimal */
+            readonly sisa_kewajiban: string;
+            readonly step_diajukan_selesai: boolean;
+            readonly step_ketua_selesai: boolean;
+            readonly step_realisasi_selesai: boolean;
+            readonly agunan: components["schemas"]["AgunanItem"][];
+            readonly verifikasi_bendahara: components["schemas"]["PersetujuanLogItem"] | null;
+            readonly persetujuan_ketua: components["schemas"]["PersetujuanLogItem"] | null;
+            readonly realisasi: components["schemas"]["RealisasiPencairan"] | null;
+            readonly jadwal_sudah_terbit: boolean;
+            readonly kode_pending_jadwal: string | null;
+            readonly catatan_jadwal: string | null;
+            /** Format: decimal */
+            readonly total_pokok_jadwal: string;
+            /** Format: decimal */
+            readonly total_margin_jadwal: string;
+            /** Format: decimal */
+            readonly total_angsuran_jadwal: string;
+            readonly jadwal_angsuran: components["schemas"]["JadwalAngsuranItem"][];
+        };
+        PembiayaanListItem: {
+            readonly id: number;
+            readonly no_pembiayaan: string;
+            readonly no_antrean: number;
+            /** Format: date */
+            readonly tanggal_pengajuan: string;
+            /** Format: date */
+            readonly tanggal_cair: string | null;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_akad_id: number;
+            readonly jenis_akad_kode: string;
+            readonly jenis_akad_nama: components["schemas"]["NamaAkadEnum"];
+            readonly jenis_akad_label: string;
+            /** Format: decimal */
+            readonly harga_pokok: string;
+            /** Format: decimal */
+            readonly margin_persen: string;
+            /** Format: decimal */
+            readonly porsi_margin_bulanan: string;
+            /** Format: decimal */
+            readonly total_margin: string;
+            /** Format: decimal */
+            readonly total_kewajiban: string;
+            readonly tenor_bulan: number;
+            /** Format: decimal */
+            readonly angsuran_bulanan: string;
+            /** Format: decimal */
+            readonly angsuran_terakhir: string;
+            readonly tujuan_pembiayaan: string;
+            readonly status: components["schemas"]["StatusPembiayaanEnum"];
+            readonly status_label: string;
+            readonly lunas_count: number;
+            readonly persen_progress: number;
+            /** Format: decimal */
+            readonly sisa_kewajiban: string;
+            readonly wajib_agunan: boolean;
+            readonly ada_agunan: boolean;
+            readonly verifikasi_bendahara: components["schemas"]["PersetujuanLogItem"] | null;
+            readonly persetujuan_ketua: components["schemas"]["PersetujuanLogItem"] | null;
+        };
+        PembiayaanPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["PembiayaanListItem"][];
+        };
+        PembiayaanRingkasan: {
+            /** Format: decimal */
+            readonly total_pembiayaan: string;
+            readonly jumlah_kontrak_total: number;
+            readonly jumlah_pembiayaan_aktif: number;
+            /** Format: decimal */
+            readonly nominal_pembiayaan_aktif: string;
+            /** Format: decimal */
+            readonly total_angsuran_masuk: string;
+            readonly jumlah_cicilan_masuk: number;
+            /** Format: decimal */
+            readonly sisa_pembiayaan: string;
+            readonly menunggu_tindakan_count: number;
+            /** Format: date */
+            readonly tanggal_hari_ini: string;
+            readonly periode_buka: boolean;
+        };
+        PembiayaanSayaRingkasan: {
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            /** Format: decimal */
+            readonly total_pokok_anggota: string;
+            /** Format: decimal */
+            readonly sisa_kewajiban_anggota: string;
+            /** Format: decimal */
+            readonly total_terbayar_anggota: string;
+            readonly jumlah_kontrak: number;
+            readonly jumlah_aktif: number;
+            readonly jumlah_menunggu: number;
+            /** Format: date */
+            readonly tanggal_hari_ini: string;
+            readonly periode_buka: boolean;
         };
         PengajuanPembiayaanOutput: {
             readonly id: number;
@@ -1013,6 +1431,28 @@ export interface components {
          * @enum {string}
          */
         PeranEnum: "ANGGOTA" | "BENDAHARA" | "KETUA";
+        PersetujuanKasRingkasan: {
+            readonly total_pengajuan_count: number;
+            /** Format: decimal */
+            readonly total_pengajuan_nominal: string;
+            readonly menunggu_count: number;
+            /** Format: decimal */
+            readonly menunggu_nominal: string;
+            readonly disetujui_count: number;
+            /** Format: decimal */
+            readonly disetujui_nominal: string;
+        };
+        PersetujuanLogItem: {
+            readonly id: number;
+            readonly level_persetujuan: number;
+            readonly keputusan: components["schemas"]["KeputusanOtorisasiEnum"];
+            readonly keputusan_label: string;
+            readonly catatan: string | null;
+            readonly pejabat_id: number;
+            readonly pejabat_nama: string;
+            /** Format: date-time */
+            readonly waktu_keputusan: string;
+        };
         PesanOutput: {
             pesan: string;
         };
@@ -1022,6 +1462,34 @@ export interface components {
             readonly nama: string;
             readonly status: components["schemas"]["StatusAnggotaEnum"];
             readonly status_kepegawaian: components["schemas"]["StatusKepegawaianEnum"];
+        };
+        RealisasiPencairan: {
+            readonly id: number;
+            /** Format: date */
+            readonly tanggal_realisasi: string;
+            readonly metode_pencairan: components["schemas"]["MetodePencairanEnum"];
+            readonly metode_pencairan_label: string;
+            readonly nomor_referensi_bank: string;
+            /** Format: decimal */
+            readonly nominal_cair: string;
+            readonly bendahara_id: number;
+            readonly bendahara_nama: string;
+            readonly ada_bukti_fisik: boolean;
+            readonly bukti_endpoint: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        RealisasiPencairanInputRequest: {
+            /** Format: date */
+            tanggal_realisasi?: string;
+            /** @default TRANSFER_BANK */
+            metode_pencairan: components["schemas"]["MetodePencairanEnum"];
+            /** @default  */
+            nomor_referensi_bank: string;
+            /** @default  */
+            nominal_cair: string;
+            /** Format: binary */
+            bukti_transfer?: string | null;
         };
         ReferensiPengajuan: {
             readonly anggota_id: number;
@@ -1189,6 +1657,14 @@ export interface components {
          * @enum {string}
          */
         StatusAnggotaEnum: "AKTIF" | "PROSES_RESIGN" | "NON_AKTIF_KELUAR";
+        /**
+         * @description * `BELUM_LUNAS` - Belum Lunas
+         *     * `LUNAS` - Lunas
+         *     * `TERLAMBAT` - Terlambat
+         *     * `PRATINJAU` - Pratinjau (Menunggu Cair)
+         * @enum {string}
+         */
+        StatusBayarEnum: "BELUM_LUNAS" | "LUNAS" | "TERLAMBAT" | "PRATINJAU";
         /**
          * @description * `PNS` - PNS
          *     * `PPPK` - PPPK
@@ -1898,6 +2374,338 @@ export interface operations {
             };
         };
     };
+    pembiayaan_list: {
+        parameters: {
+            query?: {
+                /** @description Filter akad: MURABAHAH, IJARAH, atau HAWALAH. */
+                akad?: string;
+                /** @description Nomor halaman (mulai dari 1). */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Cari no pembiayaan, nama/no anggota, atau tujuan. */
+                q?: string;
+                /** @description Filter status siklus hidup pembiayaan. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pembiayaan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanDetailOutput"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Bukan pemilik pembiayaan. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Data pembiayaan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_persetujuan_kas_proses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pembiayaan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeputusanOtorisasiInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["KeputusanOtorisasiInputRequest"];
+                "multipart/form-data": components["schemas"]["KeputusanOtorisasiInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanDetailOutput"];
+                };
+            };
+            /** @description Validasi gagal atau sudah diproses ulang. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Ketua Koperasi. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Data pembiayaan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_realisasi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pembiayaan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["RealisasiPencairanInputRequest"];
+                "application/json": components["schemas"]["RealisasiPencairanInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanDetailOutput"];
+                };
+            };
+            /** @description Belum disetujui Ketua (Two-Man Rule), sudah direalisasikan, atau validasi gagal. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Data pembiayaan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_realisasi_bukti: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pembiayaan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Bukan pemilik pembiayaan. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Berkas bukti tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_verifikasi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pembiayaan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeputusanOtorisasiInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["KeputusanOtorisasiInputRequest"];
+                "multipart/form-data": components["schemas"]["KeputusanOtorisasiInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanDetailOutput"];
+                };
+            };
+            /** @description Validasi gagal atau status tidak memenuhi. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Data pembiayaan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
     pembiayaan_agunan_berkas: {
         parameters: {
             query?: never;
@@ -2006,6 +2814,133 @@ export interface operations {
             };
         };
     };
+    pembiayaan_ekspor: {
+        parameters: {
+            query?: {
+                /** @description Filter akad: MURABAHAH, IJARAH, atau HAWALAH. */
+                akad?: string;
+                /** @description Filter kata kunci pencarian. */
+                q?: string;
+                /** @description Filter status pembiayaan. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_persetujuan_kas_list: {
+        parameters: {
+            query?: {
+                /** @description Nomor halaman (mulai dari 1). */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Cari no pembiayaan, nama/no anggota, atau tujuan. */
+                q?: string;
+                /** @description Filter opsional status pembiayaan. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_persetujuan_kas_ringkasan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersetujuanKasRingkasan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
     pembiayaan_referensi_pengajuan: {
         parameters: {
             query?: never;
@@ -2021,6 +2956,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferensiPengajuan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_ringkasan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanRingkasan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_saya_list: {
+        parameters: {
+            query?: {
+                /** @description Nomor halaman (mulai dari 1). */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Filter opsional status pembiayaan. */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Profil anggota tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    pembiayaan_saya_ringkasan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PembiayaanSayaRingkasan"];
                 };
             };
             /** @description Autentikasi diperlukan. */

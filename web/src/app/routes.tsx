@@ -8,6 +8,10 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { BerandaAnggotaPage } from '@/features/dashboard/pages/BerandaAnggotaPage';
 import { DashboardPengurusPage } from '@/features/dashboard/pages/DashboardPengurusPage';
 import { AjukanPembiayaanPage } from '@/features/pembiayaan/pages/AjukanPembiayaanPage';
+import { DaftarPembiayaanPage } from '@/features/pembiayaan/pages/DaftarPembiayaanPage';
+import { DetailPembiayaanPage } from '@/features/pembiayaan/pages/DetailPembiayaanPage';
+import { PembiayaanSayaPage } from '@/features/pembiayaan/pages/PembiayaanSayaPage';
+import { PersetujuanKasPage } from '@/features/pembiayaan/pages/PersetujuanKasPage';
 import { KelolaSimpananPage } from '@/features/simpanan/pages/KelolaSimpananPage';
 import { SimpananSayaPage } from '@/features/simpanan/pages/SimpananSayaPage';
 import { ForbiddenPage } from '@/features/system/pages/ForbiddenPage';
@@ -39,16 +43,7 @@ export function AppRoutes() {
             <Route path="/anggota" element={<DataAnggotaPage />} />
             <Route path="/anggota/verifikasi-resign" element={<VerifikasiPengunduranDiriPage />} />
             <Route path="/simpanan" element={<KelolaSimpananPage />} />
-            <Route
-              path="/pembiayaan"
-              element={
-                <ModulTerjadwalPage
-                  judul="Pembiayaan"
-                  tahap="Tahap 12B"
-                  deskripsi="Daftar, detail kontrak, jadwal angsuran, dan pencatatan realisasi pencairan."
-                />
-              }
-            />
+            <Route path="/pembiayaan" element={<DaftarPembiayaanPage />} />
             <Route
               path="/rekap-gaji"
               element={
@@ -97,35 +92,20 @@ export function AppRoutes() {
 
           {/* Area Khusus Ketua */}
           <Route element={<RoleRoute allowedRoles={['KETUA']} />}>
-            <Route
-              path="/persetujuan-kas"
-              element={
-                <ModulTerjadwalPage
-                  judul="Persetujuan Kas"
-                  tahap="Tahap 12B"
-                  deskripsi="Otorisasi pengeluaran kas pembiayaan oleh Ketua Koperasi (Two-Man Rule)."
-                />
-              }
-            />
+            <Route path="/persetujuan-kas" element={<PersetujuanKasPage />} />
           </Route>
 
           {/* Area Khusus Anggota */}
           <Route element={<RoleRoute allowedRoles={['ANGGOTA']} />}>
             <Route path="/beranda" element={<BerandaAnggotaPage />} />
             <Route path="/simpanan-saya" element={<SimpananSayaPage />} />
-            <Route
-              path="/pembiayaan-saya"
-              element={
-                <ModulTerjadwalPage
-                  judul="Pembiayaan Saya"
-                  tahap="Tahap 12B"
-                  deskripsi="Daftar kontrak pembiayaan pribadi, nomor antrean, dan jadwal cicilan."
-                />
-              }
-            />
+            <Route path="/pembiayaan-saya" element={<PembiayaanSayaPage />} />
             <Route path="/pembiayaan/ajukan" element={<AjukanPembiayaanPage />} />
             <Route path="/pengunduran-diri" element={<AjukanPengunduranDiriPage />} />
           </Route>
+
+          {/* Detail Pembiayaan — Bendahara, Ketua, dan Anggota pemilik (otorisasi dijaga server) */}
+          <Route path="/pembiayaan/:pembiayaanId" element={<DetailPembiayaanPage />} />
         </Route>
       </Route>
 
