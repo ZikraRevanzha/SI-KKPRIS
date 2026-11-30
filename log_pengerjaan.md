@@ -689,3 +689,53 @@ docs(web): perbarui log pengerjaan tahap 13
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Tahap 13 selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (68 test lulus di MySQL). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (12 file, 53 test lulus), `build` (`✓ built`), serta verifikasi E2E proxy live Vite → Django lulus.
 * **Rencana Berikutnya:** Lanjut **Tahap 14A** (Kuitansi Digital PDF, Laporan Keuangan RAT, dan Audit Trail Log) pada sesi baru.
+
+---
+
+## 📅 30 November 2026 — Tahap 14A & Tahap 14B Bagian 1 (Non-Destruktif)
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Tahap 14A (Backend & Frontend):** Modul **Kuitansi Digital PDF, Laporan Keuangan Triwulanan & RAT, serta Jejak Audit Sistem (Audit Trail Log)** (`UC-13`, `UC-15` | `FR-RPT-01` s.d. `FR-RPT-04`, `NFR-SEC-03`) mencakup inventaris `docs/api-laporan.md`, ekstraksi sumber tunggal `koperasi/services/laporan_service.py`, 7 endpoint REST API v1 (`/api/v1/kuitansi/*`, `/api/v1/laporan-keuangan/*`, `/api/v1/audit-trail/*`), regenerasi `backend/docs/openapi.yaml` & `web/src/api/schema.d.ts`, integrasi unduh PDF kuitansi di Simpanan & Angsuran, serta halaman React **Laporan Keuangan** dan **Audit Trail Log (Ketua)**.
+* **Tahap 14B Bagian 1 (Non-Destruktif):** Penyusunan `docs/paritas-halaman.md` (22 wireframe PNG + Audit Trail Log + daftar rencana penghapusan MVT), generasi koleksi Postman `docs/postman/` dari OpenAPI (7 folder, 63 operasi + environment lokal + skrip pra-permintaan login), dokumen `docs/UAT.md` (`UC-01` s.d. `UC-15`), serta audit keamanan awal (`check --deploy` dan `npm audit`). **Belum menghapus berkas MVT apa pun** sambil menunggu persetujuan pengguna atas tabel paritas dan pilihan penyajian produksi `web/dist/`.
+
+### 🛠️ Rincian Perubahan
+1. **Inventaris & Service Tunggal (`docs/api-laporan.md`, `backend/koperasi/services/laporan_service.py`, `backend/koperasi/controllers/laporan_bukti_controller.py`):**
+   * Menulis pemetaan lengkap fungsi lama → service → endpoint pada `docs/api-laporan.md`.
+   * Mengekstrak seluruh logika kompilasi arus kas (`SIMPANAN`/`PEMBIAYAAN`/`KAS_MASUK_KELUAR`, periode `TAHUNAN`/`TW1`–`TW4`), Neraca & SHU RAT (`PND-09` & `PND-08`), ekspor `.xlsx` (`Decimal` tanpa `float()`, menjaga struktur sheet 2 `Neraca & SHU`) & `.pdf`, detail & PDF kuitansi terpisah (Tahap 8B) dengan cek kepemilikan Anggota, serta query terfilter Audit Trail ke `laporan_service.py`.
+   * Merefaktor `LaporanKeuangan`, `LaporanBuktiController`, dan seluruh `*_view` MVT lama agar mendelegasikan ke `laporan_service`; seluruh 20 tes MVT lama tetap lulus.
+2. **REST API v1, OpenAPI & Pengujian Backend (`laporan_serializers.py`, `laporan_views.py`, `api/v1/urls.py`, `settings.py`, `backend/docs/openapi.yaml`, `test_api_laporan_audit.py`):**
+   * Membuat serializer output dengan seluruh nominal memakai `DecimalField(max_digits=15, decimal_places=2, coerce_to_string=True)` dan menambahkan enum override (`TabLaporanEnum`, `PeriodeLaporanEnum`, `TipeKuitansiEnum`, `TipeKuitansiBarisEnum`, `PeranEnum`) di `settings.py`.
+   * Menambahkan 7 endpoint REST API v1 (`GET /kuitansi/{no_kuitansi}/`, `GET /kuitansi/{no_kuitansi}/pdf/` `FileResponse`, `GET /laporan-keuangan/`, `GET /laporan-keuangan/jurnal/`, `GET /laporan-keuangan/ekspor/?format_file=pdf|xlsx` `FileResponse`, `GET /audit-trail/referensi/` `IsKetua`, `GET /audit-trail/` `IsKetua`).
+   * Meregenerasi `backend/docs/openapi.yaml` (`--validate --fail-on-warn` 0 warning) dan menambahkan 6 suite test pada `test_api_laporan_audit.py` (401, 403 RBAC termasuk Bendahara ditolak pada Audit Trail & Anggota ditolak pada kuitansi anggota lain, 400/404, PDF kuitansi tanpa tombol `Cetak`/`Unduh`, laporan TW3 & ekspor PDF/Excel, serta filter Audit Trail Ketua). Total test backend: 74 test lulus di MySQL.
+3. **Frontend React Modul Kuitansi, Laporan & Audit Trail (`web/src/api/*`, `web/src/styles/index.css`, `web/src/features/laporan/*`, integrasi `simpanan/` & `angsuran/`, `navigation.ts`, `routes.tsx`, `web/src/test/*`):**
+   * Menjalankan `npm run gen:api`, menambah query keys `kuitansi`, `laporanKeuangan`, `auditTrail` di `queryKeys.ts`, dan menambahkan gaya tab aksesibel `.kkpris-tablist` & `.kkpris-tab` (`border-block-end`, 1 baris scrollable) sesuai `modern-web-guidance/tabs`.
+   * Membangun `CetakKuitansiDialog` (+ `useKuitansiDetail` & `unduhKuitansiPdf`) dan mengintegrasikannya ke `DetailTransaksiDialog`, `SimpananTableCard`, `FormTransaksiSimpananDialog`, `KelolaSimpananPage`, `SimpananSayaPage`, serta `BuktiPembayaranDetailDialog`.
+   * Membangun `LaporanKeuanganPage` (`LaporanTabsBar`, `LaporanFilterBar`, `LaporanStatsSection`, `LaporanVisualRatCard` dengan banner *"Format sementara (PND-09)"*, `LaporanJurnalTableCard`, ekspor `.xlsx`/`.pdf` via `downloadFile`) dan `AuditTrailPage` (`AuditTrailFilterBar`, `AuditTrailTableCard`), mendaftarkan rute `/laporan` (`BENDAHARA`/`KETUA`) & `/audit-trail` (`KETUA`), serta menambah menu `Audit Trail Log` khusus `KETUA`.
+   * Memperbarui `navigation.test.tsx` dan menambahkan 4 test di `laporanAudit.test.tsx` (total 13 file / 57 test lulus).
+4. **Tahap 14B Bagian 1 (Non-Destruktif: `docs/paritas-halaman.md`, `docs/postman/*`, `docs/UAT.md`, Audit Awal):**
+   * Membuat `docs/paritas-halaman.md` (paritas 22 wireframe PNG + Audit Trail Log + rencana salin 6 template PDF ke `backend/koperasi/templates/` dan daftar berkas MVT yang akan dihapus setelah persetujuan).
+   * Membangun koleksi Postman v2.1.0 `docs/postman/SI-KKPRIS.postman_collection.json` (7 modul, 63 operasi dari `openapi.yaml`, skrip *pre-request* login otomatis, tanpa password hardcoded), `SI-KKPRIS.local.postman_environment.json`, dan `docs/postman/README.md`.
+   * Membuat `docs/UAT.md` untuk skenario `UC-01` s.d. `UC-15` per peran lengkap dengan ringkasan `PND-01`–`PND-12` dan lembar tanda tangan mitra.
+   * Menjalankan audit awal: `npm audit` (0 kerentanan pada 331 dependensi), `git ls-files` (bersih dari `.env`/rahasia), dan `manage.py check --deploy` dengan env sementara `DEBUG=False` (1 peringatan `security.W004` `SECURE_HSTS_SECONDS`).
+
+### 💬 Pesan Commit Terkait
+```text
+docs(api): tambah inventaris API laporan dan audit
+refactor(service): ekstrak service laporan
+feat(api): tambah endpoint kuitansi dan laporan
+test(api): tambah tes API laporan dan audit
+feat(web): tambah kuitansi laporan dan audit trail
+test(web): tambah tes modul laporan dan audit
+docs(web): tambah tabel paritas 22 halaman
+docs(api): tambah koleksi postman dan dokumen UAT
+docs(web): perbarui log tahap 14a dan 14b
+```
+
+### 🔎 Temuan & PENDING Baru
+* **Nama enum `PeranEnum` di OpenAPI:** Penambahan `'PeranPenggunaEnum'` pada `ENUM_NAME_OVERRIDES` sempat mengganti `PeranEnum` di `schema.d.ts` sehingga mematahkan `authContext.ts`; telah diselaraskan menjadi `'PeranEnum': 'koperasi.models.PeranPenggunaChoices'`.
+* **Ukuran chunk produksi `web/`:** `vite build` menghasilkan `index-*.js` sebesar `804,67 kB` (gzip `218,33 kB`) beserta peringatan batas 500 kB Vite (kandidat *code-splitting* `React.lazy` bila disepakati pada tahap akhir).
+* **Audit keamanan awal (`check --deploy`):** Dengan `DEBUG=False` pada env proses sementara, hanya tersisa 1 peringatan opsional `security.W004` (`SECURE_HSTS_SECONDS`), dan `npm audit` bersih (0 kerentanan).
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** **Tahap 14A selesai 100%** (Backend 74 test lulus di MySQL, Frontend 57 test + lint + typecheck + build lulus, proxy live Vite → Django terverifikasi) dan **Tahap 14B Bagian 1 (non-destruktif) selesai**.
+* **Menunggu Persetujuan Pengguna (Gerbang Tahap 14B):** Persetujuan tabel `docs/paritas-halaman.md` sebelum menghapus berkas MVT lama, serta pilihan cara penyajian build produksi `web/dist/` lewat Django (`whitenoise` vs view statis Django murni).
