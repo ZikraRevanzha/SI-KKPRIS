@@ -1,4 +1,4 @@
-import { Eye, Filter, Plus, Wallet } from 'lucide-react';
+import { Eye, Filter, Plus, Printer, Wallet } from 'lucide-react';
 import {
   Button,
   Card,
@@ -31,6 +31,7 @@ export interface SimpananTableCardProps {
   onResetFilter: () => void;
   onTambahBaru?: () => void;
   onDetail: (transaksiId: number) => void;
+  onCetakKuitansi?: (noKuitansi: string) => void;
   onSaringAnggota?: (noAnggota: string) => void;
   onPageChange: (nextPage: number) => void;
 }
@@ -50,6 +51,7 @@ export function SimpananTableCard({
   onResetFilter,
   onTambahBaru,
   onDetail,
+  onCetakKuitansi,
   onSaringAnggota,
   onPageChange,
 }: SimpananTableCardProps) {
@@ -201,6 +203,19 @@ export function SimpananTableCard({
             <Eye className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only">Detail</span>
           </Button>
+          {onCetakKuitansi && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onCetakKuitansi(row.no_kuitansi)}
+              aria-label={`Cetak kuitansi ${row.no_kuitansi}`}
+              title="Cetak Bukti Transaksi (PDF)"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">Cetak Kuitansi</span>
+            </Button>
+          )}
           {!modeAnggota && onSaringAnggota && (
             <Button
               type="button"

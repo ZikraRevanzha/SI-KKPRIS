@@ -10,6 +10,8 @@ import { RekapPotongGajiPage } from '@/features/angsuran/pages/RekapPotongGajiPa
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { BerandaAnggotaPage } from '@/features/dashboard/pages/BerandaAnggotaPage';
 import { DashboardPengurusPage } from '@/features/dashboard/pages/DashboardPengurusPage';
+import { AuditTrailPage } from '@/features/laporan/pages/AuditTrailPage';
+import { LaporanKeuanganPage } from '@/features/laporan/pages/LaporanKeuanganPage';
 import { AjukanPembiayaanPage } from '@/features/pembiayaan/pages/AjukanPembiayaanPage';
 import { DaftarPembiayaanPage } from '@/features/pembiayaan/pages/DaftarPembiayaanPage';
 import { DetailPembiayaanPage } from '@/features/pembiayaan/pages/DetailPembiayaanPage';
@@ -18,7 +20,6 @@ import { PersetujuanKasPage } from '@/features/pembiayaan/pages/PersetujuanKasPa
 import { KelolaSimpananPage } from '@/features/simpanan/pages/KelolaSimpananPage';
 import { SimpananSayaPage } from '@/features/simpanan/pages/SimpananSayaPage';
 import { ForbiddenPage } from '@/features/system/pages/ForbiddenPage';
-import { ModulTerjadwalPage } from '@/features/system/pages/ModulTerjadwalPage';
 import { NotFoundPage } from '@/features/system/pages/NotFoundPage';
 import { useAuth } from './authContext';
 import { ProtectedRoute, RoleRoute } from './guards';
@@ -48,16 +49,7 @@ export function AppRoutes() {
             <Route path="/simpanan" element={<KelolaSimpananPage />} />
             <Route path="/pembiayaan" element={<DaftarPembiayaanPage />} />
             <Route path="/rekap-gaji" element={<RekapPotongGajiPage />} />
-            <Route
-              path="/laporan"
-              element={
-                <ModulTerjadwalPage
-                  judul="Laporan Keuangan"
-                  tahap="Tahap 14A"
-                  deskripsi="Laporan simpanan, pembiayaan, arus kas, dan ikhtisar RAT."
-                />
-              }
-            />
+            <Route path="/laporan" element={<LaporanKeuanganPage />} />
           </Route>
 
           {/* Area Khusus Bendahara */}
@@ -69,6 +61,7 @@ export function AppRoutes() {
           {/* Area Khusus Ketua */}
           <Route element={<RoleRoute allowedRoles={['KETUA']} />}>
             <Route path="/persetujuan-kas" element={<PersetujuanKasPage />} />
+            <Route path="/audit-trail" element={<AuditTrailPage />} />
           </Route>
 
           {/* Area Khusus Anggota */}

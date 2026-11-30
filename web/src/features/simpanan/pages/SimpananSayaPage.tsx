@@ -10,6 +10,7 @@ import {
   SkeletonGroup,
   useDelayedLoading,
 } from '@/components/ui';
+import { CetakKuitansiDialog } from '@/features/laporan/components/CetakKuitansiDialog';
 import { formatRupiah } from '@/lib/format';
 import { DetailTransaksiDialog } from '../components/DetailTransaksiDialog';
 import { StatusKunciSimpananBadge } from '../components/SimpananBadges';
@@ -26,6 +27,7 @@ export function SimpananSayaPage() {
   const [appliedTransaksi, setAppliedTransaksi] = useState('');
   const [page, setPage] = useState(1);
   const [detailTransaksiId, setDetailTransaksiId] = useState<number | null>(null);
+  const [cetakKuitansiNo, setCetakKuitansiNo] = useState<string | null>(null);
 
   const ringkasanQuery = useSimpananSayaRingkasan();
   const listQuery = useSimpananSayaList({
@@ -170,12 +172,18 @@ export function SimpananSayaPage() {
         onRetry={() => void listQuery.refetch()}
         onResetFilter={handleResetFilter}
         onDetail={setDetailTransaksiId}
+        onCetakKuitansi={setCetakKuitansiNo}
         onPageChange={setPage}
       />
 
       <DetailTransaksiDialog
         transaksiId={detailTransaksiId}
         onClose={() => setDetailTransaksiId(null)}
+      />
+
+      <CetakKuitansiDialog
+        noKuitansi={cetakKuitansiNo}
+        onClose={() => setCetakKuitansiNo(null)}
       />
     </section>
   );

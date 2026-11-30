@@ -1,5 +1,8 @@
-import { ReceiptText } from 'lucide-react';
-import { Button, Dialog } from '@/components/ui';
+import { useState } from 'react';
+import { Printer, ReceiptText } from 'lucide-react';
+import { ApiError } from '@/api/client';
+import { Button, Dialog, useToast } from '@/components/ui';
+import { unduhKuitansiPdf } from '@/features/laporan/hooks/useKuitansi';
 import { formatRupiah, formatTanggal } from '@/lib/format';
 
 export interface BuktiPembayaranInfo {
@@ -20,16 +23,52 @@ export interface BuktiPembayaranDetailDialogProps {
 }
 
 export function BuktiPembayaranDetailDialog({ info, onClose }: BuktiPembayaranDetailDialogProps) {
+  const { showToast } = useToast();
+  const [sedangUnduh, setSedangUnduh] = useState(false);
+
+  const handleUnduhPdf = async () => {
+    if (!info || sedangUnduh) {
+      return;
+    }
+    setSedangUnduh(true);
+    try {
+      await unduhKuitansiPdf(info.noKuitansi);
+      showToast({
+        variant: 'success',
+        title: 'Kuitansi PDF diunduh',
+        description: `Dokumen Kuitansi_${info.noKuitansi}.pdf berhasil diunduh.`,
+      });
+    } catch (err) {
+      const pesan = err instanceof ApiError ? err.pesan : 'Gagal mengunduh berkas PDF kuitansi.';
+      showToast({ variant: 'danger', title: 'Gagal mengunduh PDF', description: pesan });
+    } finally {
+      setSedangUnduh(false);
+    }
+  };
+
   return (
     <Dialog
       open={Boolean(info)}
       onClose={onClose}
       title="Bukti Pembayaran Angsuran"
-      description="Ringkasan kuitansi pembayaran angsuran yang telah dicatat. Unduhan PDF kuitansi tersedia pada modul Kuitansi (Tahap 14A)."
+      description="Ringkasan resmi kuitansi pembayaran angsuran yang telah dicatat."
       footer={
-        <Button variant="primary" onClick={onClose}>
-          Tutup
-        </Button>
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={sedangUnduh}>
+            Tutup
+          </Button>
+          {info && (
+            <Button
+              variant="primary"
+              loading={sedangUnduh}
+              loadingText="Mengunduh…"
+              onClick={() => void handleUnduhPdf()}
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Unduh Kuitansi PDF</span>
+            </Button>
+          )}
+        </>
       }
     >
       {info ? (

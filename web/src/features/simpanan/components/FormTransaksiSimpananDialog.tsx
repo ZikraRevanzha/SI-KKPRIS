@@ -30,6 +30,7 @@ import { SaldoAnggotaPreviewBox } from './SaldoAnggotaPreviewBox';
 export interface FormTransaksiSimpananDialogProps {
   open: boolean;
   onClose: () => void;
+  onBerhasilCatat?: (noKuitansi: string) => void;
   daftarAnggota: AnggotaOpsiRingkasItem[];
   daftarJenisSimpanan: JenisSimpananDetailItem[];
 }
@@ -53,6 +54,7 @@ const NILAI_AWAL: TransaksiSimpananFormValues = {
 export function FormTransaksiSimpananDialog({
   open,
   onClose,
+  onBerhasilCatat,
   daftarAnggota,
   daftarJenisSimpanan,
 }: FormTransaksiSimpananDialogProps) {
@@ -124,6 +126,7 @@ export function FormTransaksiSimpananDialog({
         description: `${hasil.jenis_simpanan_nama} sebesar ${formatRupiah(hasil.nominal)} untuk ${hasil.anggota_nama} (${hasil.no_kuitansi}).`,
       });
       resetDanTutup();
+      onBerhasilCatat?.(hasil.no_kuitansi);
     } catch (err) {
       setKonfirmasiTarik(null);
       setKunciIdem(buatKunciIdempotensi());

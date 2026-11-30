@@ -77,6 +77,28 @@ export interface NotifikasiRiwayatParams {
   page_size?: number;
 }
 
+export interface LaporanKeuanganParams {
+  tab?: 'SIMPANAN' | 'PEMBIAYAAN' | 'KAS_MASUK_KELUAR';
+  periode?: 'TAHUNAN' | 'TW1' | 'TW2' | 'TW3' | 'TW4';
+  tahun?: number;
+}
+
+export interface LaporanKeuanganJurnalParams extends LaporanKeuanganParams {
+  page?: number;
+  page_size?: number;
+}
+
+export interface AuditTrailListParams {
+  q?: string;
+  peran?: string;
+  pengguna_id?: number;
+  aksi?: string;
+  tanggal_mulai?: string;
+  tanggal_selesai?: string;
+  page?: number;
+  page_size?: number;
+}
+
 export const queryKeys = {
   auth: {
     all: ['auth'] as const,
@@ -136,5 +158,19 @@ export const queryKeys = {
     all: ['notifikasi-tagihan'] as const,
     penerima: (q?: string) => ['notifikasi-tagihan', 'penerima', q ?? ''] as const,
     riwayat: (params: NotifikasiRiwayatParams) => ['notifikasi-tagihan', 'riwayat', params] as const,
+  },
+  kuitansi: {
+    all: ['kuitansi'] as const,
+    detail: (noKuitansi: string) => ['kuitansi', 'detail', noKuitansi] as const,
+  },
+  laporanKeuangan: {
+    all: ['laporan-keuangan'] as const,
+    ringkasan: (params: LaporanKeuanganParams) => ['laporan-keuangan', 'ringkasan', params] as const,
+    jurnal: (params: LaporanKeuanganJurnalParams) => ['laporan-keuangan', 'jurnal', params] as const,
+  },
+  auditTrail: {
+    all: ['audit-trail'] as const,
+    referensi: () => ['audit-trail', 'referensi'] as const,
+    list: (params: AuditTrailListParams) => ['audit-trail', 'list', params] as const,
   },
 } as const;

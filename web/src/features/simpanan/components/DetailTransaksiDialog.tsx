@@ -1,4 +1,6 @@
-import { Info } from 'lucide-react';
+import { useState } from 'react';
+import { Printer } from 'lucide-react';
+import { ApiError } from '@/api/client';
 import {
   Button,
   Dialog,
@@ -6,7 +8,9 @@ import {
   Skeleton,
   SkeletonGroup,
   useDelayedLoading,
+  useToast,
 } from '@/components/ui';
+import { unduhKuitansiPdf } from '@/features/laporan/hooks/useKuitansi';
 import { formatRupiah, formatTanggal } from '@/lib/format';
 import { useSimpananDetail } from '../hooks/useSimpanan';
 import { JenisTransaksiBadge, StatusKunciSimpananBadge } from './SimpananBadges';
@@ -17,9 +21,31 @@ export interface DetailTransaksiDialogProps {
 }
 
 export function DetailTransaksiDialog({ transaksiId, onClose }: DetailTransaksiDialogProps) {
+  const { showToast } = useToast();
   const detailQuery = useSimpananDetail(transaksiId);
   const showSkeleton = useDelayedLoading(detailQuery.isPending && !detailQuery.data);
+  const [sedangUnduh, setSedangUnduh] = useState(false);
   const data = detailQuery.data;
+
+  const handleUnduhPdf = async () => {
+    if (!data || sedangUnduh) {
+      return;
+    }
+    setSedangUnduh(true);
+    try {
+      await unduhKuitansiPdf(data.no_kuitansi);
+      showToast({
+        variant: 'success',
+        title: 'Kuitansi PDF diunduh',
+        description: `Dokumen Kuitansi_${data.no_kuitansi}.pdf berhasil diunduh.`,
+      });
+    } catch (err) {
+      const pesan = err instanceof ApiError ? err.pesan : 'Gagal mengunduh kuitansi PDF.';
+      showToast({ variant: 'danger', title: 'Gagal mengunduh PDF', description: pesan });
+    } finally {
+      setSedangUnduh(false);
+    }
+  };
 
   return (
     <Dialog
@@ -29,9 +55,23 @@ export function DetailTransaksiDialog({ transaksiId, onClose }: DetailTransaksiD
       description={data ? `No. Kuitansi ${data.no_kuitansi}` : 'Rincian mutasi simpanan anggota.'}
       className="max-w-lg"
       footer={
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Tutup
-        </Button>
+        <>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={sedangUnduh}>
+            Tutup
+          </Button>
+          {data && (
+            <Button
+              type="button"
+              variant="primary"
+              loading={sedangUnduh}
+              loadingText="Mengunduh…"
+              onClick={() => void handleUnduhPdf()}
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Unduh Kuitansi PDF</span>
+            </Button>
+          )}
+        </>
       }
     >
       {detailQuery.isError && !data ? (
@@ -102,13 +142,6 @@ export function DetailTransaksiDialog({ transaksiId, onClose }: DetailTransaksiD
               <dd className="text-right text-ink">{data.keterangan || '-'}</dd>
             </div>
           </dl>
-
-          <div className="flex items-start gap-2.5 rounded-md border border-status-info-border bg-status-info-bg px-3.5 py-2.5 text-xs text-status-info">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              Unduh &amp; cetak kuitansi resmi PDF untuk transaksi ini akan tersedia pada Tahap 14A.
-            </span>
-          </div>
         </div>
       ) : null}
     </Dialog>

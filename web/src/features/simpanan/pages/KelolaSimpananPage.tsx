@@ -3,6 +3,7 @@ import { Download, Plus } from 'lucide-react';
 import { ApiError } from '@/api/client';
 import { useAuth } from '@/app/authContext';
 import { Button, PageHeader, useToast } from '@/components/ui';
+import { CetakKuitansiDialog } from '@/features/laporan/components/CetakKuitansiDialog';
 import { DetailTransaksiDialog } from '../components/DetailTransaksiDialog';
 import { FormTransaksiSimpananDialog } from '../components/FormTransaksiSimpananDialog';
 import { SimpananFilterBar } from '../components/SimpananFilterBar';
@@ -31,6 +32,7 @@ export function KelolaSimpananPage() {
 
   const [modalTransaksiTerbuka, setModalTransaksiTerbuka] = useState(false);
   const [detailTransaksiId, setDetailTransaksiId] = useState<number | null>(null);
+  const [cetakKuitansiNo, setCetakKuitansiNo] = useState<string | null>(null);
   const [sedangEkspor, setSedangEkspor] = useState(false);
 
   const ringkasanQuery = useSimpananRingkasan();
@@ -155,6 +157,7 @@ export function KelolaSimpananPage() {
         onResetFilter={handleResetFilter}
         onTambahBaru={() => setModalTransaksiTerbuka(true)}
         onDetail={setDetailTransaksiId}
+        onCetakKuitansi={setCetakKuitansiNo}
         onSaringAnggota={handleSaringAnggota}
         onPageChange={setPage}
       />
@@ -163,6 +166,7 @@ export function KelolaSimpananPage() {
         <FormTransaksiSimpananDialog
           open={modalTransaksiTerbuka}
           onClose={() => setModalTransaksiTerbuka(false)}
+          onBerhasilCatat={(noKuitansi) => setCetakKuitansiNo(noKuitansi)}
           daftarAnggota={ringkasanQuery.data?.daftar_anggota_aktif ?? []}
           daftarJenisSimpanan={ringkasanQuery.data?.daftar_jenis_simpanan ?? []}
         />
@@ -171,6 +175,11 @@ export function KelolaSimpananPage() {
       <DetailTransaksiDialog
         transaksiId={detailTransaksiId}
         onClose={() => setDetailTransaksiId(null)}
+      />
+
+      <CetakKuitansiDialog
+        noKuitansi={cetakKuitansiNo}
+        onClose={() => setCetakKuitansiNo(null)}
       />
     </section>
   );

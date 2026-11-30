@@ -192,6 +192,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-trail/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar Jejak Audit Sistem (Audit Trail Log) berpaginasi
+         * @description Hanya Ketua Koperasi. Mendukung filter kata kunci, peran, pengguna, jenis aksi, serta rentang tanggal (tanggal_mulai s.d. tanggal_selesai). Bersifat Append-Only.
+         */
+        get: operations["audit_trail_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-trail/referensi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil opsi filter dan jumlah total Audit Trail Log
+         * @description Hanya Ketua Koperasi. Anggota dan Bendahara ditolak (403).
+         */
+        get: operations["audit_trail_referensi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/ganti-password/": {
         parameters: {
             query?: never;
@@ -304,6 +344,106 @@ export interface paths {
          * @description Mengembalikan 4 kartu statistik utama, tren 5 skema simpanan, distribusi 3 akad syariah, dan 6 aktivitas audit trail terbaru untuk Bendahara dan Ketua Koperasi. Seluruh nilai uang berupa string desimal.
          */
         get: operations["dashboard_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kuitansi/{no_kuitansi}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil rincian kuitansi simpanan atau angsuran
+         * @description Mengembalikan detail resmi kuitansi Simpanan atau Angsuran untuk pratinjau cetak. Bendahara dan Ketua dapat melihat seluruh kuitansi; Anggota hanya kuitansi miliknya sendiri.
+         */
+        get: operations["kuitansi_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kuitansi/{no_kuitansi}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unduh kuitansi transaksi simpanan atau angsuran dalam format PDF
+         * @description Mengembalikan FileResponse berformat PDF dari template kuitansi terpisah (Tahap 8B). Anggota hanya dapat mengunduh kuitansi miliknya sendiri.
+         */
+        get: operations["kuitansi_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan-keuangan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan laporan keuangan triwulanan dan ikhtisar RAT
+         * @description Hanya Bendahara atau Ketua. Mengembalikan total Debit, Kredit, Saldo, grafik per triwulan, dan ikhtisar Neraca & SHU RAT (berstatus PND-09 format sementara).
+         */
+        get: operations["laporan_keuangan_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan-keuangan/ekspor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unduh ekspor laporan keuangan (PDF atau Excel)
+         * @description Hanya Bendahara atau Ketua. Mencatat log AuditTrailLog EKSPOR_LAPORAN_KEUANGAN dan mengembalikan FileResponse PDF atau Excel (.xlsx) berbasis Decimal tanpa float().
+         */
+        get: operations["laporan_keuangan_ekspor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan-keuangan/jurnal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil daftar jurnal buku besar laporan keuangan (berpaginasi)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan baris jurnal dengan saldo berjalan berpresisi Decimal.
+         */
+        get: operations["laporan_keuangan_jurnal"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1102,6 +1242,12 @@ export interface components {
             readonly pengguna_nama: string;
             readonly pengguna_peran: string;
         };
+        AlokasiShuItem: {
+            readonly komponen: string;
+            readonly persen: number;
+            /** Format: decimal */
+            readonly nominal: string;
+        };
         AnggotaAngsuranOpsi: {
             readonly id: number;
             readonly no_anggota: string;
@@ -1213,6 +1359,62 @@ export interface components {
             readonly metode_bayar_opsi: components["schemas"]["OpsiPilihan"][];
             readonly pnd_08_kode: string;
             readonly pnd_08_catatan: string;
+        };
+        AuditTrailItem: {
+            readonly id: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly pengguna_id: number;
+            readonly pengguna_username: string;
+            readonly pengguna_nama: string;
+            readonly pengguna_peran: components["schemas"]["PeranEnum"];
+            readonly aksi: string;
+            readonly nama_tabel: string;
+            readonly record_id: number;
+            readonly detail_perubahan: string;
+            readonly ip_address: string;
+        };
+        AuditTrailPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["AuditTrailItem"][];
+        };
+        AuditTrailPenggunaOpsi: {
+            readonly id: number;
+            readonly username: string;
+            readonly nama_lengkap: string;
+            readonly peran: components["schemas"]["PeranEnum"];
+        };
+        AuditTrailPeranOpsi: {
+            readonly value: components["schemas"]["PeranEnum"];
+            readonly label: string;
+        };
+        AuditTrailReferensi: {
+            readonly total_logs: number;
+            readonly daftar_pengguna: components["schemas"]["AuditTrailPenggunaOpsi"][];
+            readonly daftar_aksi: string[];
+            readonly daftar_peran: components["schemas"]["AuditTrailPeranOpsi"][];
+        };
+        BarisJurnalLaporan: {
+            /** Format: date */
+            readonly tanggal: string;
+            readonly no_referensi: string;
+            readonly tipe_kuitansi: components["schemas"]["TipeKuitansiBarisEnum"];
+            readonly kategori: string;
+            readonly keterangan: string;
+            /** Format: decimal */
+            readonly debit: string;
+            /** Format: decimal */
+            readonly kredit: string;
+            /** Format: decimal */
+            readonly saldo: string;
+        };
+        BarisJurnalLaporanPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["BarisJurnalLaporan"][];
         };
         BayarAngsuranInputRequest: {
             nominal_bayar: string;
@@ -1487,6 +1689,79 @@ export interface components {
             /** @default  */
             nomor_referensi_transfer: string;
         };
+        KuitansiAngsuranDetail: {
+            readonly id: number;
+            readonly no_kuitansi: string;
+            /** Format: date-time */
+            readonly tanggal_bayar: string;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly no_pembiayaan: string;
+            readonly jenis_akad_label: string;
+            readonly angsuran_ke: number;
+            readonly tenor_bulan: number;
+            /** Format: date */
+            readonly jatuh_tempo: string;
+            /** Format: decimal */
+            readonly porsi_pokok: string;
+            /** Format: decimal */
+            readonly porsi_margin: string;
+            /** Format: decimal */
+            readonly potongan_margin: string;
+            /** Format: decimal */
+            readonly nominal_bayar: string;
+            readonly metode_bayar_label: string;
+            readonly nomor_referensi: string;
+            readonly bendahara_nama: string;
+        };
+        KuitansiDetailResponse: {
+            readonly tipe_kuitansi: components["schemas"]["TipeKuitansiEnum"];
+            readonly no_kuitansi: string;
+            readonly simpanan: components["schemas"]["KuitansiSimpananDetail"] | null;
+            readonly angsuran: components["schemas"]["KuitansiAngsuranDetail"] | null;
+        };
+        KuitansiSimpananDetail: {
+            readonly id: number;
+            readonly no_kuitansi: string;
+            /** Format: date-time */
+            readonly tanggal_transaksi: string;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_simpanan_kode: string;
+            readonly jenis_simpanan_nama: string;
+            readonly jenis_transaksi: components["schemas"]["JenisTransaksiSimpananEnum"];
+            readonly jenis_transaksi_label: string;
+            readonly metode_bayar_label: string;
+            /** Format: decimal */
+            readonly nominal: string;
+            /** Format: decimal */
+            readonly saldo_sebelum: string;
+            /** Format: decimal */
+            readonly saldo_sesudah: string;
+            readonly keterangan: string;
+            readonly bendahara_nama: string;
+        };
+        LaporanKeuanganRingkasan: {
+            readonly tab_aktif: components["schemas"]["TabLaporanEnum"];
+            readonly kode_periode: components["schemas"]["PeriodeLaporanEnum"];
+            readonly label_periode: string;
+            readonly tahun_buku: number;
+            /** Format: date */
+            readonly periode_mulai: string;
+            /** Format: date */
+            readonly periode_selesai: string;
+            /** Format: decimal */
+            readonly total_debit: string;
+            /** Format: decimal */
+            readonly total_kredit: string;
+            /** Format: decimal */
+            readonly saldo_akhir: string;
+            readonly pilihan_periode: components["schemas"]["PilihanPeriodeLaporan"][];
+            readonly pilihan_tahun: number[];
+            readonly neraca_shu: components["schemas"]["NeracaShu"];
+            readonly pnd_09_kode: string;
+            readonly pnd_09_catatan: string;
+        };
         LoginInputRequest: {
             /** @description Username pengguna atau Nomor Anggota (contoh: bendahara01 atau KKP-2026-001). */
             username: string;
@@ -1523,6 +1798,29 @@ export interface components {
          * @enum {string}
          */
         NamaAkadEnum: "MURABAHAH" | "IJARAH" | "HAWALAH";
+        NeracaShu: {
+            readonly tahun_buku: number;
+            /** Format: decimal */
+            readonly simpanan_terkunci: string;
+            /** Format: decimal */
+            readonly simpanan_sukarela: string;
+            /** Format: decimal */
+            readonly total_modal_simpanan: string;
+            /** Format: decimal */
+            readonly piutang_pokok: string;
+            /** Format: decimal */
+            readonly piutang_margin: string;
+            /** Format: decimal */
+            readonly total_piutang_pembiayaan: string;
+            /** Format: decimal */
+            readonly pendapatan_margin_shu: string;
+            /** Format: decimal */
+            readonly total_muqashah: string;
+            /** Format: decimal */
+            readonly shu_bersih: string;
+            readonly alokasi_shu: components["schemas"]["AlokasiShuItem"][];
+            readonly ringkasan_triwulan: components["schemas"]["RingkasanTriwulanItem"][];
+        };
         NotifikasiPenerimaItem: {
             readonly jadwal_id: number;
             readonly anggota_id: number;
@@ -1899,6 +2197,15 @@ export interface components {
          * @enum {string}
          */
         PeranEnum: "ANGGOTA" | "BENDAHARA" | "KETUA";
+        /**
+         * @description * `TAHUNAN` - Tahunan (RAT)
+         *     * `TW1` - Triwulan I
+         *     * `TW2` - Triwulan II
+         *     * `TW3` - Triwulan III
+         *     * `TW4` - Triwulan IV
+         * @enum {string}
+         */
+        PeriodeLaporanEnum: "TAHUNAN" | "TW1" | "TW2" | "TW3" | "TW4";
         PersetujuanKasRingkasan: {
             readonly total_pengajuan_count: number;
             /** Format: decimal */
@@ -1923,6 +2230,10 @@ export interface components {
         };
         PesanOutput: {
             pesan: string;
+        };
+        PilihanPeriodeLaporan: {
+            readonly value: components["schemas"]["PeriodeLaporanEnum"];
+            readonly label: string;
         };
         PilihanPeriodeRekap: {
             readonly kode: string;
@@ -2050,6 +2361,18 @@ export interface components {
             /** Format: decimal */
             readonly saldo: string;
             readonly dapat_ditarik: boolean;
+        };
+        RingkasanTriwulanItem: {
+            readonly kode: string;
+            readonly label: string;
+            /** Format: decimal */
+            readonly debit: string;
+            /** Format: decimal */
+            readonly kredit: string;
+            /** Format: decimal */
+            readonly saldo: string;
+            readonly tinggi_debit: number;
+            readonly tinggi_kredit: number;
         };
         RiwayatTerakhirAnggotaItem: {
             /** Format: date-time */
@@ -2237,11 +2560,31 @@ export interface components {
          */
         StatusRekapGajiEnum: "DRAFT" | "DIKUNCI" | "LUNAS_KOLEKTIF";
         /**
+         * @description * `SIMPANAN` - Simpanan
+         *     * `PEMBIAYAAN` - Pembiayaan
+         *     * `KAS_MASUK_KELUAR` - Kas Masuk/Keluar
+         * @enum {string}
+         */
+        TabLaporanEnum: "SIMPANAN" | "PEMBIAYAAN" | "KAS_MASUK_KELUAR";
+        /**
          * @description * `success` - success
          *     * `warning` - warning
          * @enum {string}
          */
         TipeBadgeEnum: "success" | "warning";
+        /**
+         * @description * `SIMPANAN` - Simpanan
+         *     * `ANGSURAN` - Angsuran
+         *     * `REALISASI` - Realisasi Pencairan
+         * @enum {string}
+         */
+        TipeKuitansiBarisEnum: "SIMPANAN" | "ANGSURAN" | "REALISASI";
+        /**
+         * @description * `SIMPANAN` - Simpanan
+         *     * `ANGSURAN` - Angsuran
+         * @enum {string}
+         */
+        TipeKuitansiEnum: "SIMPANAN" | "ANGSURAN";
         TransaksiSimpananCreateInputRequest: {
             anggota_id: number;
             jenis_simpanan_id: number;
@@ -2865,6 +3208,106 @@ export interface operations {
             };
         };
     };
+    audit_trail_list: {
+        parameters: {
+            query?: {
+                /** @description Filter aksi audit (mis. LOGIN_BERHASIL). */
+                aksi?: string;
+                /** @description Nomor halaman. */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Filter berdasarkan ID pengguna pelaku. */
+                pengguna_id?: number;
+                /** @description Filter peran: ANGGOTA, BENDAHARA, atau KETUA. */
+                peran?: string;
+                /** @description Cari aksi, nama tabel, detail, username, nama, atau IP. */
+                q?: string;
+                /** @description Filter tanggal mulai (YYYY-MM-DD). */
+                tanggal_mulai?: string;
+                /** @description Filter tanggal selesai (YYYY-MM-DD). */
+                tanggal_selesai?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTrailPaginated"];
+                };
+            };
+            /** @description Parameter filter tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Ketua Koperasi. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    audit_trail_referensi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTrailReferensi"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Ketua Koperasi. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
     auth_ganti_password: {
         parameters: {
             query?: never;
@@ -3062,6 +3505,291 @@ export interface operations {
                 };
             };
             /** @description Hanya Bendahara atau Ketua yang diizinkan. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    kuitansi_detail: {
+        parameters: {
+            query?: {
+                /** @description Opsional: 'AUTO' (bawaan), 'SIMPANAN', atau 'ANGSURAN'. */
+                tipe?: string;
+            };
+            header?: never;
+            path: {
+                no_kuitansi: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KuitansiDetailResponse"];
+                };
+            };
+            /** @description Parameter tipe tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Kuitansi bukan milik anggota ini. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Nomor kuitansi tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    kuitansi_pdf: {
+        parameters: {
+            query?: {
+                /** @description Opsional: 'AUTO' (bawaan), 'SIMPANAN', atau 'ANGSURAN'. */
+                tipe?: string;
+            };
+            header?: never;
+            path: {
+                no_kuitansi: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Parameter tipe tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Kuitansi bukan milik anggota ini. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Nomor kuitansi tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    laporan_keuangan_ringkasan: {
+        parameters: {
+            query?: {
+                /** @description Periode: 'TAHUNAN' (bawaan), 'TW1', 'TW2', 'TW3', atau 'TW4'. */
+                periode?: string;
+                /** @description Tab laporan: 'SIMPANAN' (bawaan), 'PEMBIAYAAN', atau 'KAS_MASUK_KELUAR'. */
+                tab?: string;
+                /** @description Tahun buku (contoh: 2026). */
+                tahun?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaporanKeuanganRingkasan"];
+                };
+            };
+            /** @description Filter tab, periode, atau tahun tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    laporan_keuangan_ekspor: {
+        parameters: {
+            query?: {
+                /** @description Format berkas: 'pdf' (bawaan) atau 'xlsx'. */
+                format_file?: string;
+                /** @description Periode: 'TAHUNAN', 'TW1', 'TW2', 'TW3', atau 'TW4'. */
+                periode?: string;
+                /** @description Tab laporan: 'SIMPANAN', 'PEMBIAYAAN', atau 'KAS_MASUK_KELUAR'. */
+                tab?: string;
+                /** @description Tahun buku. */
+                tahun?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Filter atau format_file tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    laporan_keuangan_jurnal: {
+        parameters: {
+            query?: {
+                /** @description Nomor halaman. */
+                page?: number;
+                /** @description Jumlah data per halaman (maks 100). */
+                page_size?: number;
+                /** @description Periode: 'TAHUNAN', 'TW1', 'TW2', 'TW3', atau 'TW4'. */
+                periode?: string;
+                /** @description Tab laporan: 'SIMPANAN', 'PEMBIAYAAN', atau 'KAS_MASUK_KELUAR'. */
+                tab?: string;
+                /** @description Tahun buku. */
+                tahun?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarisJurnalLaporanPaginated"];
+                };
+            };
+            /** @description Filter tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
             403: {
                 headers: {
                     [name: string]: unknown;

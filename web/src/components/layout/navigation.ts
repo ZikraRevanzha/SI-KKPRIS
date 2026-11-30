@@ -9,6 +9,7 @@ import {
   Home,
   LayoutDashboard,
   ReceiptText,
+  ShieldCheck,
   UserMinus,
   Users,
   Wallet,
@@ -131,6 +132,13 @@ const MENU_KETUA: readonly NavigationItem[] = [
     to: '/laporan',
     icon: FileBarChart2,
     allowedRoles: ['BENDAHARA', 'KETUA'],
+  },
+  {
+    id: 'audit-trail',
+    label: 'Audit Trail Log',
+    to: '/audit-trail',
+    icon: ShieldCheck,
+    allowedRoles: ['KETUA'],
   },
 ];
 
