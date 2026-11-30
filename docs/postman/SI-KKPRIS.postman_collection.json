@@ -1,0 +1,2728 @@
+{
+  "info": {
+    "_postman_id": "9f2a84c0-14b0-4a11-9123-sikkpris0001",
+    "name": "SI-KKPRIS API v1",
+    "description": "Koleksi Postman resmi REST API v1 Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS) dihasilkan dari backend/docs/openapi.yaml.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Skrip pra-permintaan otomatis: login bila access_token kosong dan request bukan login/refresh",
+          "const url = pm.request.url.getPath();",
+          "const skipAuth = url.endsWith('/auth/login/') || url.endsWith('/auth/refresh/');",
+          "const token = pm.environment.get('access_token');",
+          "const baseUrl = pm.environment.get('base_url');",
+          "const username = pm.environment.get('username_aktif');",
+          "const password = pm.environment.get('seed_password');",
+          "if (!skipAuth && !token && baseUrl && username && password) {",
+          "    pm.sendRequest({",
+          "        url: baseUrl + '/api/v1/auth/login/',",
+          "        method: 'POST',",
+          "        header: { 'Content-Type': 'application/json' },",
+          "        body: {",
+          "            mode: 'raw',",
+          "            raw: JSON.stringify({ username: username, password: password })",
+          "        }",
+          "    }, function (err, res) {",
+          "        if (!err && res && res.code === 200) {",
+          "            const data = res.json();",
+          "            if (data && data.access) {",
+          "                pm.environment.set('access_token', data.access);",
+          "            }",
+          "        }",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Autentikasi",
+      "item": [
+        {
+          "name": "Ganti kata sandi pengguna aktif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/ganti-password/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "ganti-password",
+                ""
+              ]
+            },
+            "description": "Memvalidasi password lama dan memperbarui password baru (minimal 8 karakter, hash PBKDF2).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password_lama\": \"contoh\",\n  \"password_baru\": \"contoh\",\n  \"konfirmasi_password\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login pengguna dan terbitkan JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "description": "Memvalidasi kredensial (username atau Nomor Anggota) menggunakan PBKDF2. Access token (10 menit) dikembalikan di body JSON, sedangkan refresh token (30 menit) disimpan pada cookie httpOnly (SameSite=Strict, Path=/api/v1/auth/).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username_aktif}}\",\n  \"password\": \"{{seed_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login berhasil (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.access).to.be.a('string');",
+                  "    pm.environment.set('access_token', body.access);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout dan blacklist refresh token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout",
+                ""
+              ]
+            },
+            "description": "Memasukkan refresh token dari cookie ke daftar blacklist, mencatat LOGOUT di AuditTrailLog, serta menghapus cookie refresh token."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.environment.set('access_token', '');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ambil profil pengguna aktif",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me",
+                ""
+              ]
+            },
+            "description": "Mengembalikan identitas, peran, dan profil ringkas anggota bagi pengguna yang sedang login."
+          },
+          "response": []
+        },
+        {
+          "name": "Perbarui access token melalui cookie refresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh",
+                ""
+              ]
+            },
+            "description": "Membaca refresh token dari cookie httpOnly, merotasi refresh token baru, memasukkan refresh token lama ke blacklist, dan mengembalikan access token baru.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.access) {",
+                  "        pm.environment.set('access_token', body.access);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Ambil ringkasan beranda anggota aktif",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/saya/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "saya",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Mengembalikan 5 saldo simpanan anggota, status pembiayaan terakhir beserta progres angsuran, dan maksimal 6 riwayat transaksi terakhir milik anggota yang sedang login. Seluruh nilai uang berupa string desimal."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan dashboard pengurus",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/dashboard/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dashboard",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Mengembalikan 4 kartu statistik utama, tren 5 skema simpanan, distribusi 3 akad syariah, dan 6 aktivitas audit trail terbaru untuk Bendahara dan Ketua Koperasi. Seluruh nilai uang berupa string desimal."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Anggota",
+      "item": [
+        {
+          "name": "Daftar anggota koperasi (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "jenis_simpanan",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter kode jenis simpanan (SPK, SWJ, SKH, SHR, SBR)."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman (mulai dari 1)."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Cari nama, no anggota, NIK, atau no HP."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter status anggota: AKTIF, PROSES_RESIGN, atau NON_AKTIF_KELUAR."
+                }
+              ]
+            },
+            "description": "Mengembalikan daftar anggota berpaginasi (20 per halaman) dengan filter pencarian (nama, nomor anggota, NIK, nomor HP), status keanggotaan, dan kode jenis simpanan. Nominal simpanan dan sisa pembiayaan dikirim sebagai string desimal."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftarkan anggota koperasi baru",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                ""
+              ]
+            },
+            "description": "Hanya Bendahara. Nomor anggota dibuat otomatis di server (format KKP-YYYY-NNN). Otomatis membuat akun login anggota dan mencatat setoran awal Simpanan Pokok / Khusus sesuai skema cicilan yang dipilih. Mendukung JSON maupun multipart/form-data untuk berkas KTP.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"contoh\",\n  \"nik\": \"contoh\",\n  \"status_kepegawaian\": \"contoh\",\n  \"masa_dinas_tahun\": 1,\n  \"no_hp\": \"contoh\",\n  \"tanggal_masuk\": \"2026-11-15\",\n  \"cicilan_simpanan_pokok\": \"contoh\",\n  \"cicilan_simpanan_khusus\": \"contoh\",\n  \"password\": \"contoh\",\n  \"berkas_ktp\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil detail profil anggota",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/:anggota_id/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                ":anggota_id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "anggota_id",
+                  "value": "{{anggota_id}}",
+                  "description": "Parameter path anggota_id"
+                }
+              ]
+            },
+            "description": "Mengembalikan profil lengkap anggota, total simpanan, rincian 5 skema simpanan, dan sisa kewajiban pembiayaan. Anggota tidak dapat mengakses endpoint ini."
+          },
+          "response": []
+        },
+        {
+          "name": "Perbarui data profil anggota",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/:anggota_id/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                ":anggota_id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "anggota_id",
+                  "value": "{{anggota_id}}",
+                  "description": "Parameter path anggota_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Memperbarui nama, NIK, status kepegawaian, masa dinas, atau nomor HP.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"contoh\",\n  \"nik\": \"contoh\",\n  \"status_kepegawaian\": \"PNS\",\n  \"masa_dinas_tahun\": 1,\n  \"no_hp\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Nonaktifkan keanggotaan anggota",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/:anggota_id/nonaktifkan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                ":anggota_id",
+                "nonaktifkan",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "anggota_id",
+                  "value": "{{anggota_id}}",
+                  "description": "Parameter path anggota_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Mengubah status anggota menjadi NON_AKTIF_KELUAR, mencatat tanggal keluar, dan menonaktifkan akun login pengguna. Menolak penonaktifan ganda dengan 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alasan\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan statistik master anggota",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Mengembalikan jumlah total anggota, anggota aktif, anggota nonaktif, jumlah pengajuan pengunduran diri menunggu verifikasi, pratinjau nomor anggota berikutnya, dan daftar jenis simpanan untuk filter."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil profil keanggotaan sendiri",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/anggota/saya/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "saya",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota. Mengembalikan profil pribadi beserta rincian 5 simpanan dan sisa pembiayaan."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar pengajuan pengunduran diri (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pengunduran-diri/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pengunduran-diri",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman (mulai dari 1)."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "status_pengajuan",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter: MENUNGGU_VERIFIKASI, DISETUJUI_KELUAR, atau DITOLAK."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan daftar pengajuan pengunduran diri beserta jumlah antrean menunggu verifikasi (total_menunggu)."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil detail kliring pengunduran diri",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pengunduran-diri/:pengunduran_id/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pengunduran-diri",
+                ":pengunduran_id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pengunduran_id",
+                  "value": "{{pengunduran_id}}",
+                  "description": "Parameter path pengunduran_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Menyelaraskan perhitungan kliring terkini bila status masih MENUNGGU_VERIFIKASI dan menyertakan rincian saldo 5 skema simpanan anggota."
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh berkas surat pengunduran diri atau berita acara",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pengunduran-diri/:pengunduran_id/berkas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pengunduran-diri",
+                ":pengunduran_id",
+                "berkas",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pengunduran_id",
+                  "value": "{{pengunduran_id}}",
+                  "description": "Parameter path pengunduran_id"
+                }
+              ],
+              "query": [
+                {
+                  "key": "jenis",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jenis berkas: \"surat\" (default) atau \"berita_acara\"."
+                }
+              ]
+            },
+            "description": "Bendahara dan Ketua dapat mengunduh seluruh berkas pengunduran diri; Anggota hanya dapat mengunduh berkas milik pengajuannya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Proses verifikasi kliring pengunduran diri",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pengunduran-diri/:pengunduran_id/proses/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pengunduran-diri",
+                ":pengunduran_id",
+                "proses",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pengunduran_id",
+                  "value": "{{pengunduran_id}}",
+                  "description": "Parameter path pengunduran_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Menjalankan HITUNG_ULANG, TOLAK, atau VERIFIKASI di dalam kunci baris (select_for_update). Menolak aksi ganda bila status bukan MENUNGGU_VERIFIKASI.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keputusan\": \"VERIFIKASI\",\n  \"catatan\": \"contoh\",\n  \"berita_acara\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil estimasi kliring dan riwayat pengunduran diri sendiri",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pengunduran-diri/saya/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pengunduran-diri",
+                "saya",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota. Mengembalikan estimasi total simpanan, sisa kewajiban pembiayaan, selisih bersih (string uang), pilihan alasan, pengajuan aktif, dan riwayat pengunduran diri."
+          },
+          "response": []
+        },
+        {
+          "name": "Ajukan permohonan pengunduran diri",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pengunduran-diri/saya/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pengunduran-diri",
+                "saya",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota. Mengunci status anggota ke PROSES_RESIGN dan menghitung neraca kliring awal di server. Mendukung JSON maupun multipart/form-data untuk unggahan surat pengunduran diri.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alasan\": \"contoh\",\n  \"keterangan\": \"contoh\",\n  \"surat_pengunduran_diri\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Simpanan",
+      "item": [
+        {
+          "name": "Daftar riwayat mutasi simpanan (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "anggota_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter opsional ID anggota tertentu."
+                },
+                {
+                  "key": "jenis_simpanan",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Kode jenis simpanan: SPK, SWJ, SKH, SHR, atau SBR."
+                },
+                {
+                  "key": "jenis_transaksi",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jenis transaksi: SETOR atau TARIK."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman (mulai dari 1)."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Cari nama anggota, no anggota, no kuitansi, atau keterangan."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan daftar mutasi simpanan berpaginasi (20 per halaman) dengan filter pencarian, kode jenis simpanan, jenis transaksi, dan opsional anggota_id. Seluruh nominal dikirim sebagai string desimal."
+          },
+          "response": []
+        },
+        {
+          "name": "Catat transaksi setor atau tarik simpanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                ""
+              ]
+            },
+            "description": "Hanya Bendahara. Mencatat transaksi SETOR atau TARIK dengan proteksi BR-08 (Simpanan Pokok, Wajib, Khusus terkunci; penarikan sukarela tidak boleh melebihi saldo), kunci baris select_for_update, parser rupiah Decimal, dan dukungan idempotency_key (body atau header Idempotency-Key) untuk mencegah transaksi ganda.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anggota_id\": 1,\n  \"jenis_simpanan_id\": 4,\n  \"jenis_transaksi\": \"SETOR\",\n  \"metode_bayar\": \"TUNAI\",\n  \"nominal\": \"250000.00\",\n  \"keterangan\": \"Setoran Simpanan Hari Raya bulan berjalan\",\n  \"idempotency_key\": \"trx-20261124-0001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil detail satu transaksi simpanan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/:transaksi_id/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                ":transaksi_id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "transaksi_id",
+                  "value": "{{transaksi_id}}",
+                  "description": "Parameter path transaksi_id"
+                }
+              ]
+            },
+            "description": "Bendahara dan Ketua dapat melihat seluruh transaksi simpanan; Anggota hanya dapat melihat transaksi miliknya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil rincian saldo 5 simpanan anggota tertentu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/anggota/:anggota_id/saldo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                "anggota",
+                ":anggota_id",
+                "saldo",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "anggota_id",
+                  "value": "{{anggota_id}}",
+                  "description": "Parameter path anggota_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Digunakan untuk mengecek saldo tersedia sebelum pencatatan transaksi."
+          },
+          "response": []
+        },
+        {
+          "name": "Ekspor mutasi simpanan ke Excel (.xlsx)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/ekspor/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                "ekspor",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "jenis_simpanan",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter kode jenis simpanan."
+                },
+                {
+                  "key": "jenis_transaksi",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter jenis transaksi (SETOR atau TARIK)."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter pencarian opsional."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan berkas .xlsx berpresisi Decimal sesuai filter pencarian, jenis simpanan, dan jenis transaksi."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan saldo simpanan koperasi dan opsi referensi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan total simpanan, saldo per 5 skema (Pokok, Wajib, Khusus, Hari Raya, Berencana) sebagai string desimal, daftar 5 jenis simpanan, dan daftar anggota aktif."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar riwayat mutasi simpanan sendiri (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/saya/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                "saya",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "jenis_simpanan",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter kode jenis simpanan (SPK, SWJ, SKH, SHR, SBR)."
+                },
+                {
+                  "key": "jenis_transaksi",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter jenis transaksi (SETOR atau TARIK)."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman (mulai dari 1)."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                }
+              ]
+            },
+            "description": "Hanya Anggota. Mengembalikan riwayat transaksi simpanan milik anggota yang login."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan saldo 5 simpanan sendiri",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/simpanan/saya/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "simpanan",
+                "saya",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota. Mengembalikan saldo 5 skema simpanan, total simpanan terkunci, total simpanan sukarela, total keseluruhan, dan opsi jenis simpanan."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pembiayaan",
+      "item": [
+        {
+          "name": "Daftar seluruh kontrak pembiayaan syariah (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "akad",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter akad: MURABAHAH, IJARAH, atau HAWALAH."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman (mulai dari 1)."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Cari no pembiayaan, nama/no anggota, atau tujuan."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter status siklus hidup pembiayaan."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan daftar kontrak pembiayaan berpaginasi dengan filter pencarian (q), nama akad (MURABAHAH/IJARAH/HAWALAH), dan status."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil detail pembiayaan dan kartu jadwal angsuran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/:pembiayaan_id/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                ":pembiayaan_id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pembiayaan_id",
+                  "value": "{{pembiayaan_id}}",
+                  "description": "Parameter path pembiayaan_id"
+                }
+              ]
+            },
+            "description": "Bendahara dan Ketua dapat melihat seluruh pembiayaan; Anggota hanya dapat melihat pembiayaan miliknya sendiri (403 untuk milik anggota lain). Mengembalikan ringkasan akad, status persetujuan 3 langkah, agunan, realisasi pencairan, dan kartu/pratinjau jadwal angsuran dengan invarian sum(jumlah_angsuran) == total_kewajiban."
+          },
+          "response": []
+        },
+        {
+          "name": "Proses persetujuan pengeluaran kas oleh Ketua (Two-Man Rule)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/:pembiayaan_id/persetujuan-kas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                ":pembiayaan_id",
+                "persetujuan-kas",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pembiayaan_id",
+                  "value": "{{pembiayaan_id}}",
+                  "description": "Parameter path pembiayaan_id"
+                }
+              ]
+            },
+            "description": "Hanya Ketua Koperasi (Two-Man Rule). Menyetujui atau menolak pengeluaran kas pembiayaan di dalam kunci select_for_update. Persetujuan/penolakan ulang pada pembiayaan yang sudah diproses akan ditolak (HTTP 400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keputusan\": \"DISETUJUI\",\n  \"catatan\": \"Pengeluaran kas disetujui Ketua Koperasi.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catat realisasi pencairan dana off-system (Bendahara)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/:pembiayaan_id/realisasi/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                ":pembiayaan_id",
+                "realisasi",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pembiayaan_id",
+                  "value": "{{pembiayaan_id}}",
+                  "description": "Parameter path pembiayaan_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Mencatat konfirmasi realisasi pencairan dana yang dilakukan di luar sistem untuk pembiayaan berstatus DISETUJUI_KETUA (Two-Man Rule). Realisasi sebelum persetujuan Ketua atau realisasi ganda ditolak (HTTP 400). Setelah tercatat, status menjadi AKTIF dan kartu JadwalAngsuran diterbitkan otomatis memakai fungsi tunggal Tahap 8B.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggal_realisasi\": \"2026-11-15\",\n  \"metode_pencairan\": \"contoh\",\n  \"nomor_referensi_bank\": \"contoh\",\n  \"nominal_cair\": \"contoh\",\n  \"bukti_transfer\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh berkas bukti transfer realisasi pencairan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/:pembiayaan_id/realisasi/bukti/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                ":pembiayaan_id",
+                "realisasi",
+                "bukti",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pembiayaan_id",
+                  "value": "{{pembiayaan_id}}",
+                  "description": "Parameter path pembiayaan_id"
+                }
+              ]
+            },
+            "description": "Bendahara dan Ketua dapat mengunduh seluruh bukti pencairan; Anggota hanya dapat mengunduh bukti pencairan milik pembiayaannya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Proses verifikasi administrasi pembiayaan (Level 1 Bendahara)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/:pembiayaan_id/verifikasi/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                ":pembiayaan_id",
+                "verifikasi",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "pembiayaan_id",
+                  "value": "{{pembiayaan_id}}",
+                  "description": "Parameter path pembiayaan_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Memverifikasi pengajuan berstatus MENUNGGU_VERIFIKASI (DISETUJUI -> MENUNGGU_PERSETUJUAN_KETUA; DITOLAK -> DITOLAK) di dalam kunci select_for_update.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keputusan\": \"DISETUJUI\",\n  \"catatan\": \"Berkas pengajuan dan kelengkapan agunan sudah sesuai.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh berkas dokumen agunan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/agunan/:agunan_id/berkas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "agunan",
+                ":agunan_id",
+                "berkas",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "agunan_id",
+                  "value": "{{agunan_id}}",
+                  "description": "Parameter path agunan_id"
+                }
+              ]
+            },
+            "description": "Bendahara dan Ketua dapat mengunduh seluruh berkas agunan; Anggota hanya dapat mengunduh berkas agunan milik pembiayaannya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Ajukan pembiayaan syariah baru beserta agunan (jika > Rp70 juta)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/ajukan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "ajukan",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota berstatus AKTIF pada tanggal 1 s.d. 20 setiap bulan (tanggal ditentukan server). Nominal pokok tepat Rp70.000.000 lolos tanpa agunan; di atas Rp70.000.000 wajib melampirkan jenis_agunan, no_registrasi, dan berkas_agunan (PDF/JPG/JPEG/PNG maks. 5 MB) melalui multipart/form-data. Mendukung idempotency_key (body atau header Idempotency-Key) untuk mencegah pengiriman ganda.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis_akad_id\": 1,\n  \"harga_pokok\": \"contoh\",\n  \"tenor_bulan\": 1,\n  \"tujuan_pembiayaan\": \"contoh\",\n  \"jenis_agunan\": \"contoh\",\n  \"no_registrasi\": \"contoh\",\n  \"nilai_taksiran\": \"contoh\",\n  \"berkas_agunan\": \"contoh\",\n  \"idempotency_key\": \"contoh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ekspor daftar pembiayaan ke Excel (.xlsx)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/ekspor/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "ekspor",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "akad",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter akad: MURABAHAH, IJARAH, atau HAWALAH."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter kata kunci pencarian."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter status pembiayaan."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengunduh rekapitulasi daftar pembiayaan berformat .xlsx dengan presisi Decimal tanpa float(). Mendukung filter q, akad, dan status."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar antrean persetujuan kas (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/persetujuan-kas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "persetujuan-kas",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman (mulai dari 1)."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Cari no pembiayaan, nama/no anggota, atau tujuan."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter opsional status pembiayaan."
+                }
+              ]
+            },
+            "description": "Bendahara atau Ketua. Mengembalikan daftar pengajuan pembiayaan terurut prioritas untuk otorisasi kas Ketua (Two-Man Rule): Menunggu Persetujuan Ketua tampil paling atas."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan statistik persetujuan kas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/persetujuan-kas/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "persetujuan-kas",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Bendahara atau Ketua. Mengembalikan 3 kartu statistik halaman Persetujuan Kas: Pengajuan Kas, Menunggu Persetujuan, dan Disetujui."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil data referensi pengajuan pembiayaan syariah",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/referensi-pengajuan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "referensi-pengajuan",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota. Mengembalikan daftar 3 skema akad syariah (Murabahah, Ijarah, Hawalah), status periode pengajuan tanggal 1–20, estimasi nomor antrean berikutnya, nilai margin sementara dari konfigurasi (PND-01), batas agunan Rp70.000.000, pilihan tenor (maks 72 bulan), dan daftar pilihan jenis agunan."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan statistik daftar pembiayaan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan 4 metrik statistik halaman Daftar Pembiayaan (Total Pembiayaan, Pembiayaan Aktif, Total Angsuran Masuk, Sisa Pembiayaan) dalam string desimal."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar pembiayaan pribadi anggota (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/saya/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "saya",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman (mulai dari 1)."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter opsional status pembiayaan."
+                }
+              ]
+            },
+            "description": "Hanya Anggota. Mengembalikan kontrak pembiayaan milik anggota yang sedang login."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan pembiayaan pribadi anggota",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/saya/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "saya",
+                "ringkasan",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota. Mengembalikan total pokok pembiayaan, total terbayar, sisa kewajiban, jumlah kontrak aktif/menunggu, dan status periode pengajuan tanggal 1–20."
+          },
+          "response": []
+        },
+        {
+          "name": "Hitung simulasi angsuran pembiayaan syariah (margin flat)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pembiayaan/simulasi/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pembiayaan",
+                "simulasi",
+                ""
+              ]
+            },
+            "description": "Hanya Anggota. Menghitung simulasi angsuran di server menggunakan Decimal(15,2) ROUND_HALF_UP (angsuran terakhir menyerap sisa pembulatan) dengan margin sementara dari konfigurasi (PND-01). Tenor maksimal 72 bulan. Menandakan wajib_agunan=true jika harga_pokok > Rp70.000.000.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis_akad_id\": 1,\n  \"harga_pokok\": \"12000000.00\",\n  \"tenor_bulan\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Angsuran & Rekap",
+      "item": [
+        {
+          "name": "Daftar jadwal angsuran pembiayaan (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/angsuran/jadwal/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "angsuran",
+                "jadwal",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "akad",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter akad: MURABAHAH, IJARAH, atau HAWALAH."
+                },
+                {
+                  "key": "anggota_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter opsional ID anggota."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Ukuran halaman (maks 100)."
+                },
+                {
+                  "key": "pembiayaan_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter opsional ID pembiayaan."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan daftar jadwal angsuran berpaginasi (20 per halaman) dengan filter opsional anggota_id, akad, dan pembiayaan_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Catat pembayaran satu jadwal angsuran",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/angsuran/jadwal/:jadwal_id/bayar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "angsuran",
+                "jadwal",
+                ":jadwal_id",
+                "bayar",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "jadwal_id",
+                  "value": "{{jadwal_id}}",
+                  "description": "Parameter path jadwal_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Mengunci baris JadwalAngsuran (select_for_update), menolak pembayaran ulang jadwal LUNAS, dan menandai Pembiayaan menjadi LUNAS bila seluruh jadwal telah terbayar. Field potongan_margin berstatus PND-08.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nominal_bayar\": \"1528571.43\",\n  \"potongan_margin\": \"0.00\",\n  \"metode_bayar\": \"TUNAI\",\n  \"nomor_referensi\": \"TUNAI-KASIR-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan statistik dan opsi filter kelola angsuran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/angsuran/ringkasan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "angsuran",
+                "ringkasan",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "akad",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter akad: MURABAHAH, IJARAH, atau HAWALAH."
+                },
+                {
+                  "key": "anggota_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter opsional ID anggota."
+                },
+                {
+                  "key": "pembiayaan_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter opsional ID pembiayaan."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan total pembiayaan, nominal terbayar, nominal sisa sebagai string desimal, serta opsi anggota, akad, pembiayaan, dan metode pembayaran."
+          },
+          "response": []
+        },
+        {
+          "name": "Kirim dan catat log notifikasi tagihan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifikasi-tagihan/kirim/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifikasi-tagihan",
+                "kirim",
+                ""
+              ]
+            },
+            "description": "Hanya Bendahara. Mencatat log pengiriman pengingat tagihan ke NotifikasiTagihan dan AuditTrailLog sesuai kanal yang sudah ada di backend (PND-10).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jadwal_ids\": [\n    1,\n    2\n  ],\n  \"kanal\": [\n    \"WHATSAPP\",\n    \"EMAIL\"\n  ],\n  \"jadwal_pengiriman\": \"Setiap tanggal 10\",\n  \"isi_pesan\": \"Assalamu'alaikum {nama}, pengingat angsuran ke-{angsuran_ke} sebesar {nominal}.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil daftar penerima dan pengaturan notifikasi tagihan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifikasi-tagihan/penerima/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifikasi-tagihan",
+                "penerima",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Cari nama, no anggota, no pembiayaan, atau no HP."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Mengembalikan satu jadwal angsuran belum lunas paling awal per pembiayaan aktif, opsi kanal (WhatsApp/Email), jadwal, dan template pesan (kanal dan jadwal berstatus PND-10)."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar riwayat log pengiriman notifikasi tagihan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifikasi-tagihan/riwayat/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifikasi-tagihan",
+                "riwayat",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Ukuran halaman (maks 100)."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Mengembalikan riwayat log notifikasi berpaginasi (20 per halaman)."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan rekap potong gaji dan pilihan periode",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rekap-gaji/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rekap-gaji",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "periode",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Periode YYYY-MM (opsional)."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan periode terpilih, pilihan periode, header rekap aktif (jika ada), serta seluruh daftar header rekap potong gaji."
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh ekspor rekap potong gaji (Excel atau PDF)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rekap-gaji/:rekap_id/ekspor/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rekap-gaji",
+                ":rekap_id",
+                "ekspor",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "rekap_id",
+                  "value": "{{rekap_id}}",
+                  "description": "Parameter path rekap_id"
+                }
+              ],
+              "query": [
+                {
+                  "key": "format_file",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Format berkas: 'xlsx' (bawaan) atau 'pdf'."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan FileResponse berformat .xlsx (presisi Decimal tanpa float) atau .pdf sesuai template resmi."
+          },
+          "response": []
+        },
+        {
+          "name": "Konfirmasi pelunasan kolektif rekap potong gaji",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rekap-gaji/:rekap_id/konfirmasi-lunas/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rekap-gaji",
+                ":rekap_id",
+                "konfirmasi-lunas",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "rekap_id",
+                  "value": "{{rekap_id}}",
+                  "description": "Parameter path rekap_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Membukukan setoran Simpanan Wajib dan melunasi JadwalAngsuran seluruh anggota pada rekap secara atomik dengan kunci baris, serta menolak konfirmasi ulang pada rekap LUNAS_KOLEKTIF.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomor_referensi_transfer\": \"TRF-GAJI-202611-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar rincian potong gaji per anggota (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rekap-gaji/:rekap_id/rincian/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rekap-gaji",
+                ":rekap_id",
+                "rincian",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "rekap_id",
+                  "value": "{{rekap_id}}",
+                  "description": "Parameter path rekap_id"
+                }
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Ukuran halaman (maks 100)."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan rincian potongan per anggota pada satu rekap."
+          },
+          "response": []
+        },
+        {
+          "name": "Perbarui potongan belanja toko anggota pada rekap gaji",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rekap-gaji/detail/:detail_id/potongan-toko/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rekap-gaji",
+                "detail",
+                ":detail_id",
+                "potongan-toko",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "detail_id",
+                  "value": "{{detail_id}}",
+                  "description": "Parameter path detail_id"
+                }
+              ]
+            },
+            "description": "Hanya Bendahara. Mengunci baris rincian dan header rekap, menolak perubahan bila status rekap sudah LUNAS_KOLEKTIF, dan menyegarkan total tagihan rekap.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nominal_simpanan_sukarela\": \"85000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Generate rekap potong gaji tanggal 24",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rekap-gaji/generate/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rekap-gaji",
+                "generate",
+                ""
+              ]
+            },
+            "description": "Hanya Bendahara. Menyusun rincian potongan Simpanan Wajib (Rp150.000), angsuran jatuh tempo/aktif, dan mempertahankan potongan belanja toko pada periode YYYY-MM. Menolak bila rekap periode tersebut sudah berstatus LUNAS_KOLEKTIF.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periode_bulan\": \"2026-11\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Laporan & Audit",
+      "item": [
+        {
+          "name": "Daftar Jejak Audit Sistem (Audit Trail Log) berpaginasi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/audit-trail/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-trail",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "aksi",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter aksi audit (mis. LOGIN_BERHASIL)."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "pengguna_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter berdasarkan ID pengguna pelaku."
+                },
+                {
+                  "key": "peran",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter peran: ANGGOTA, BENDAHARA, atau KETUA."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Cari aksi, nama tabel, detail, username, nama, atau IP."
+                },
+                {
+                  "key": "tanggal_mulai",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter tanggal mulai (YYYY-MM-DD)."
+                },
+                {
+                  "key": "tanggal_selesai",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter tanggal selesai (YYYY-MM-DD)."
+                }
+              ]
+            },
+            "description": "Hanya Ketua Koperasi. Mendukung filter kata kunci, peran, pengguna, jenis aksi, serta rentang tanggal (tanggal_mulai s.d. tanggal_selesai). Bersifat Append-Only."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil opsi filter dan jumlah total Audit Trail Log",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/audit-trail/referensi/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-trail",
+                "referensi",
+                ""
+              ]
+            },
+            "description": "Hanya Ketua Koperasi. Anggota dan Bendahara ditolak (403)."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil rincian kuitansi simpanan atau angsuran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/kuitansi/:no_kuitansi/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kuitansi",
+                ":no_kuitansi",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "no_kuitansi",
+                  "value": "{{no_kuitansi}}",
+                  "description": "Parameter path no_kuitansi"
+                }
+              ],
+              "query": [
+                {
+                  "key": "tipe",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Opsional: 'AUTO' (bawaan), 'SIMPANAN', atau 'ANGSURAN'."
+                }
+              ]
+            },
+            "description": "Mengembalikan detail resmi kuitansi Simpanan atau Angsuran untuk pratinjau cetak. Bendahara dan Ketua dapat melihat seluruh kuitansi; Anggota hanya kuitansi miliknya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh kuitansi transaksi simpanan atau angsuran dalam format PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/kuitansi/:no_kuitansi/pdf/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kuitansi",
+                ":no_kuitansi",
+                "pdf",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "no_kuitansi",
+                  "value": "{{no_kuitansi}}",
+                  "description": "Parameter path no_kuitansi"
+                }
+              ],
+              "query": [
+                {
+                  "key": "tipe",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Opsional: 'AUTO' (bawaan), 'SIMPANAN', atau 'ANGSURAN'."
+                }
+              ]
+            },
+            "description": "Mengembalikan FileResponse berformat PDF dari template kuitansi terpisah (Tahap 8B). Anggota hanya dapat mengunduh kuitansi miliknya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil ringkasan laporan keuangan triwulanan dan ikhtisar RAT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/laporan-keuangan/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "laporan-keuangan",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "periode",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Periode: 'TAHUNAN' (bawaan), 'TW1', 'TW2', 'TW3', atau 'TW4'."
+                },
+                {
+                  "key": "tab",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Tab laporan: 'SIMPANAN' (bawaan), 'PEMBIAYAAN', atau 'KAS_MASUK_KELUAR'."
+                },
+                {
+                  "key": "tahun",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Tahun buku (contoh: 2026)."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan total Debit, Kredit, Saldo, grafik per triwulan, dan ikhtisar Neraca & SHU RAT (berstatus PND-09 format sementara)."
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh ekspor laporan keuangan (PDF atau Excel)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/laporan-keuangan/ekspor/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "laporan-keuangan",
+                "ekspor",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "format_file",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Format berkas: 'pdf' (bawaan) atau 'xlsx'."
+                },
+                {
+                  "key": "periode",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Periode: 'TAHUNAN', 'TW1', 'TW2', 'TW3', atau 'TW4'."
+                },
+                {
+                  "key": "tab",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Tab laporan: 'SIMPANAN', 'PEMBIAYAAN', atau 'KAS_MASUK_KELUAR'."
+                },
+                {
+                  "key": "tahun",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Tahun buku."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mencatat log AuditTrailLog EKSPOR_LAPORAN_KEUANGAN dan mengembalikan FileResponse PDF atau Excel (.xlsx) berbasis Decimal tanpa float()."
+          },
+          "response": []
+        },
+        {
+          "name": "Ambil daftar jurnal buku besar laporan keuangan (berpaginasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/laporan-keuangan/jurnal/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "laporan-keuangan",
+                "jurnal",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Nomor halaman."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Jumlah data per halaman (maks 100)."
+                },
+                {
+                  "key": "periode",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Periode: 'TAHUNAN', 'TW1', 'TW2', 'TW3', atau 'TW4'."
+                },
+                {
+                  "key": "tab",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Tab laporan: 'SIMPANAN', 'PEMBIAYAAN', atau 'KAS_MASUK_KELUAR'."
+                },
+                {
+                  "key": "tahun",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Tahun buku."
+                }
+              ]
+            },
+            "description": "Hanya Bendahara atau Ketua. Mengembalikan baris jurnal dengan saldo berjalan berpresisi Decimal."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
