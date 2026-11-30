@@ -29,8 +29,20 @@ from koperasi.api.v1.views.dashboard_views import (
 from koperasi.api.v1.views.pembiayaan_views import (
     PembiayaanAgunanBerkasAPIView,
     PembiayaanAjukanAPIView,
+    PembiayaanDetailAPIView,
+    PembiayaanEksporExcelAPIView,
+    PembiayaanListAPIView,
+    PembiayaanRealisasiAPIView,
+    PembiayaanRealisasiBuktiAPIView,
     PembiayaanReferensiPengajuanAPIView,
+    PembiayaanRingkasanAPIView,
+    PembiayaanSayaListAPIView,
+    PembiayaanSayaRingkasanAPIView,
     PembiayaanSimulasiAPIView,
+    PembiayaanVerifikasiAPIView,
+    PersetujuanKasListAPIView,
+    PersetujuanKasProsesAPIView,
+    PersetujuanKasRingkasanAPIView,
 )
 from koperasi.api.v1.views.simpanan_views import (
     SimpananAnggotaSaldoAPIView,
@@ -115,5 +127,67 @@ urlpatterns = [
         'pembiayaan/agunan/<int:agunan_id>/berkas/',
         PembiayaanAgunanBerkasAPIView.as_view(),
         name='api_pembiayaan_agunan_berkas',
+    ),
+
+    # Modul Pembiayaan — Daftar, Detail, Persetujuan Kas & Realisasi (Tahap 12B)
+    path(
+        'pembiayaan/ringkasan/',
+        PembiayaanRingkasanAPIView.as_view(),
+        name='api_pembiayaan_ringkasan',
+    ),
+    path(
+        'pembiayaan/ekspor/',
+        PembiayaanEksporExcelAPIView.as_view(),
+        name='api_pembiayaan_ekspor',
+    ),
+    path(
+        'pembiayaan/saya/ringkasan/',
+        PembiayaanSayaRingkasanAPIView.as_view(),
+        name='api_pembiayaan_saya_ringkasan',
+    ),
+    path(
+        'pembiayaan/saya/',
+        PembiayaanSayaListAPIView.as_view(),
+        name='api_pembiayaan_saya_list',
+    ),
+    path(
+        'pembiayaan/persetujuan-kas/ringkasan/',
+        PersetujuanKasRingkasanAPIView.as_view(),
+        name='api_pembiayaan_persetujuan_kas_ringkasan',
+    ),
+    path(
+        'pembiayaan/persetujuan-kas/',
+        PersetujuanKasListAPIView.as_view(),
+        name='api_pembiayaan_persetujuan_kas_list',
+    ),
+    path(
+        'pembiayaan/',
+        PembiayaanListAPIView.as_view(),
+        name='api_pembiayaan_list',
+    ),
+    path(
+        'pembiayaan/<int:pembiayaan_id>/',
+        PembiayaanDetailAPIView.as_view(),
+        name='api_pembiayaan_detail',
+    ),
+    path(
+        'pembiayaan/<int:pembiayaan_id>/verifikasi/',
+        PembiayaanVerifikasiAPIView.as_view(),
+        name='api_pembiayaan_verifikasi',
+    ),
+    path(
+        'pembiayaan/<int:pembiayaan_id>/persetujuan-kas/',
+        PersetujuanKasProsesAPIView.as_view(),
+        name='api_pembiayaan_persetujuan_kas_proses',
+    ),
+    path(
+        'pembiayaan/<int:pembiayaan_id>/realisasi/',
+        PembiayaanRealisasiAPIView.as_view(),
+        name='api_pembiayaan_realisasi',
+    ),
+    path(
+        'pembiayaan/<int:pembiayaan_id>/realisasi/bukti/',
+        PembiayaanRealisasiBuktiAPIView.as_view(),
+        name='api_pembiayaan_realisasi_bukti',
     ),
 ]

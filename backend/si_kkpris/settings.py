@@ -260,6 +260,20 @@ SPECTACULAR_SETTINGS = {
         'MetodeMarginEnum': 'koperasi.models.MetodeMarginChoices',
         'JenisAgunanEnum': 'koperasi.models.JenisAgunanChoices',
         'StatusPembiayaanEnum': 'koperasi.models.StatusPembiayaanChoices',
+        'KeputusanEnum': [
+            ('HITUNG_ULANG', 'HITUNG_ULANG'),
+            ('TOLAK', 'TOLAK'),
+            ('VERIFIKASI', 'VERIFIKASI'),
+        ],
+        'KeputusanOtorisasiEnum': 'koperasi.models.KeputusanOtorisasiChoices',
+        'MetodePencairanEnum': 'koperasi.models.MetodePencairanChoices',
+        'StatusBayarAngsuranEnum': 'koperasi.models.StatusBayarAngsuranChoices',
+        'StatusJadwalAngsuranItemEnum': [
+            ('BELUM_LUNAS', 'BELUM_LUNAS'),
+            ('LUNAS', 'LUNAS'),
+            ('TERLAMBAT', 'TERLAMBAT'),
+            ('PRATINJAU', 'PRATINJAU'),
+        ],
         'SkemaCicilanSimpananEnum': [
             ('LUNAS_AWAL', 'LUNAS_AWAL'),
             ('CICIL_2X', 'CICIL_2X'),

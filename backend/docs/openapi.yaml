@@ -539,6 +539,339 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Bendahara atau Ketua yang diizinkan.
+  /api/v1/pembiayaan/:
+    get:
+      operationId: pembiayaan_list
+      description: Hanya Bendahara atau Ketua. Mengembalikan daftar kontrak pembiayaan
+        berpaginasi dengan filter pencarian (q), nama akad (MURABAHAH/IJARAH/HAWALAH),
+        dan status.
+      summary: Daftar seluruh kontrak pembiayaan syariah (berpaginasi)
+      parameters:
+      - in: query
+        name: akad
+        schema:
+          type: string
+        description: 'Filter akad: MURABAHAH, IJARAH, atau HAWALAH.'
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman (mulai dari 1).
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Cari no pembiayaan, nama/no anggota, atau tujuan.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Filter status siklus hidup pembiayaan.
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/pembiayaan/{pembiayaan_id}/:
+    get:
+      operationId: pembiayaan_detail
+      description: Bendahara dan Ketua dapat melihat seluruh pembiayaan; Anggota hanya
+        dapat melihat pembiayaan miliknya sendiri (403 untuk milik anggota lain).
+        Mengembalikan ringkasan akad, status persetujuan 3 langkah, agunan, realisasi
+        pencairan, dan kartu/pratinjau jadwal angsuran dengan invarian sum(jumlah_angsuran)
+        == total_kewajiban.
+      summary: Ambil detail pembiayaan dan kartu jadwal angsuran
+      parameters:
+      - in: path
+        name: pembiayaan_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanDetailOutput'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Bukan pemilik pembiayaan.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Data pembiayaan tidak ditemukan.
+  /api/v1/pembiayaan/{pembiayaan_id}/persetujuan-kas/:
+    post:
+      operationId: pembiayaan_persetujuan_kas_proses
+      description: Hanya Ketua Koperasi (Two-Man Rule). Menyetujui atau menolak pengeluaran
+        kas pembiayaan di dalam kunci select_for_update. Persetujuan/penolakan ulang
+        pada pembiayaan yang sudah diproses akan ditolak (HTTP 400).
+      summary: Proses persetujuan pengeluaran kas oleh Ketua (Two-Man Rule)
+      parameters:
+      - in: path
+        name: pembiayaan_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Pembiayaan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeputusanOtorisasiInputRequest'
+            examples:
+              PersetujuanKasKetua:
+                value:
+                  keputusan: DISETUJUI
+                  catatan: Pengeluaran kas disetujui Ketua Koperasi.
+                summary: Persetujuan Kas Ketua
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/KeputusanOtorisasiInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KeputusanOtorisasiInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanDetailOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Validasi gagal atau sudah diproses ulang.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Ketua Koperasi.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Data pembiayaan tidak ditemukan.
+  /api/v1/pembiayaan/{pembiayaan_id}/realisasi/:
+    post:
+      operationId: pembiayaan_realisasi
+      description: Hanya Bendahara. Mencatat konfirmasi realisasi pencairan dana yang
+        dilakukan di luar sistem untuk pembiayaan berstatus DISETUJUI_KETUA (Two-Man
+        Rule). Realisasi sebelum persetujuan Ketua atau realisasi ganda ditolak (HTTP
+        400). Setelah tercatat, status menjadi AKTIF dan kartu JadwalAngsuran diterbitkan
+        otomatis memakai fungsi tunggal Tahap 8B.
+      summary: Catat realisasi pencairan dana off-system (Bendahara)
+      parameters:
+      - in: path
+        name: pembiayaan_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Pembiayaan
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RealisasiPencairanInputRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RealisasiPencairanInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanDetailOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Belum disetujui Ketua (Two-Man Rule), sudah direalisasikan,
+            atau validasi gagal.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Data pembiayaan tidak ditemukan.
+  /api/v1/pembiayaan/{pembiayaan_id}/realisasi/bukti/:
+    get:
+      operationId: pembiayaan_realisasi_bukti
+      description: Bendahara dan Ketua dapat mengunduh seluruh bukti pencairan; Anggota
+        hanya dapat mengunduh bukti pencairan milik pembiayaannya sendiri.
+      summary: Unduh berkas bukti transfer realisasi pencairan
+      parameters:
+      - in: path
+        name: pembiayaan_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Bukan pemilik pembiayaan.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Berkas bukti tidak ditemukan.
+  /api/v1/pembiayaan/{pembiayaan_id}/verifikasi/:
+    post:
+      operationId: pembiayaan_verifikasi
+      description: Hanya Bendahara. Memverifikasi pengajuan berstatus MENUNGGU_VERIFIKASI
+        (DISETUJUI -> MENUNGGU_PERSETUJUAN_KETUA; DITOLAK -> DITOLAK) di dalam kunci
+        select_for_update.
+      summary: Proses verifikasi administrasi pembiayaan (Level 1 Bendahara)
+      parameters:
+      - in: path
+        name: pembiayaan_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Pembiayaan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeputusanOtorisasiInputRequest'
+            examples:
+              VerifikasiBendaharaDisetujui:
+                value:
+                  keputusan: DISETUJUI
+                  catatan: Berkas pengajuan dan kelengkapan agunan sudah sesuai.
+                summary: Verifikasi Bendahara Disetujui
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/KeputusanOtorisasiInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KeputusanOtorisasiInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanDetailOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Validasi gagal atau status tidak memenuhi.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Data pembiayaan tidak ditemukan.
   /api/v1/pembiayaan/agunan/{agunan_id}/berkas/:
     get:
       operationId: pembiayaan_agunan_berkas
@@ -637,6 +970,133 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Profil anggota tidak ditemukan.
+  /api/v1/pembiayaan/ekspor/:
+    get:
+      operationId: pembiayaan_ekspor
+      description: Hanya Bendahara atau Ketua. Mengunduh rekapitulasi daftar pembiayaan
+        berformat .xlsx dengan presisi Decimal tanpa float(). Mendukung filter q,
+        akad, dan status.
+      summary: Ekspor daftar pembiayaan ke Excel (.xlsx)
+      parameters:
+      - in: query
+        name: akad
+        schema:
+          type: string
+        description: 'Filter akad: MURABAHAH, IJARAH, atau HAWALAH.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Filter kata kunci pencarian.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Filter status pembiayaan.
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/pembiayaan/persetujuan-kas/:
+    get:
+      operationId: pembiayaan_persetujuan_kas_list
+      description: 'Bendahara atau Ketua. Mengembalikan daftar pengajuan pembiayaan
+        terurut prioritas untuk otorisasi kas Ketua (Two-Man Rule): Menunggu Persetujuan
+        Ketua tampil paling atas.'
+      summary: Daftar antrean persetujuan kas (berpaginasi)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman (mulai dari 1).
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Cari no pembiayaan, nama/no anggota, atau tujuan.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Filter opsional status pembiayaan.
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/pembiayaan/persetujuan-kas/ringkasan/:
+    get:
+      operationId: pembiayaan_persetujuan_kas_ringkasan
+      description: 'Bendahara atau Ketua. Mengembalikan 3 kartu statistik halaman
+        Persetujuan Kas: Pengajuan Kas, Menunggu Persetujuan, dan Disetujui.'
+      summary: Ambil ringkasan statistik persetujuan kas
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersetujuanKasRingkasan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
   /api/v1/pembiayaan/referensi-pengajuan/:
     get:
       operationId: pembiayaan_referensi_pengajuan
@@ -655,6 +1115,123 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReferensiPengajuan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Anggota.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Profil anggota tidak ditemukan.
+  /api/v1/pembiayaan/ringkasan/:
+    get:
+      operationId: pembiayaan_ringkasan
+      description: Hanya Bendahara atau Ketua. Mengembalikan 4 metrik statistik halaman
+        Daftar Pembiayaan (Total Pembiayaan, Pembiayaan Aktif, Total Angsuran Masuk,
+        Sisa Pembiayaan) dalam string desimal.
+      summary: Ambil ringkasan statistik daftar pembiayaan
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanRingkasan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/pembiayaan/saya/:
+    get:
+      operationId: pembiayaan_saya_list
+      description: Hanya Anggota. Mengembalikan kontrak pembiayaan milik anggota yang
+        sedang login.
+      summary: Daftar pembiayaan pribadi anggota (berpaginasi)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman (mulai dari 1).
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Filter opsional status pembiayaan.
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Anggota.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Profil anggota tidak ditemukan.
+  /api/v1/pembiayaan/saya/ringkasan/:
+    get:
+      operationId: pembiayaan_saya_ringkasan
+      description: Hanya Anggota. Mengembalikan total pokok pembiayaan, total terbayar,
+        sisa kewajiban, jumlah kontrak aktif/menunggu, dan status periode pengajuan
+        tanggal 1–20.
+      summary: Ambil ringkasan pembiayaan pribadi anggota
+      tags:
+      - Pembiayaan
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PembiayaanSayaRingkasan'
           description: ''
         '401':
           content:
@@ -1963,6 +2540,51 @@ components:
       - konfirmasi_password
       - password_baru
       - password_lama
+    JadwalAngsuranItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          nullable: true
+        angsuran_ke:
+          type: integer
+          readOnly: true
+        jatuh_tempo:
+          type: string
+          format: date
+          readOnly: true
+        porsi_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        porsi_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        jumlah_angsuran:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        status_bayar:
+          allOf:
+          - $ref: '#/components/schemas/StatusBayarEnum'
+          readOnly: true
+        status_bayar_label:
+          type: string
+          readOnly: true
+      required:
+      - angsuran_ke
+      - id
+      - jatuh_tempo
+      - jumlah_angsuran
+      - porsi_margin
+      - porsi_pokok
+      - status_bayar
+      - status_bayar_label
     JenisAgunanEnum:
       enum:
       - BPKB_MOTOR
@@ -2150,6 +2772,25 @@ components:
         * `VERIFIKASI` - VERIFIKASI
         * `TOLAK` - TOLAK
         * `HITUNG_ULANG` - HITUNG_ULANG
+    KeputusanOtorisasiEnum:
+      enum:
+      - DISETUJUI
+      - DITOLAK
+      type: string
+      description: |-
+        * `DISETUJUI` - Disetujui
+        * `DITOLAK` - Ditolak
+    KeputusanOtorisasiInputRequest:
+      type: object
+      properties:
+        keputusan:
+          $ref: '#/components/schemas/KeputusanOtorisasiEnum'
+        catatan:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - keputusan
     LoginInputRequest:
       type: object
       properties:
@@ -2193,6 +2834,14 @@ components:
       - FLAT
       type: string
       description: '* `FLAT` - Margin Flat'
+    MetodePencairanEnum:
+      enum:
+      - TUNAI_KASIR
+      - TRANSFER_BANK
+      type: string
+      description: |-
+        * `TUNAI_KASIR` - Tunai Kasir
+        * `TRANSFER_BANK` - Transfer Bank
     NamaAkadEnum:
       enum:
       - MURABAHAH
@@ -2227,6 +2876,531 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+    PembiayaanDetailOutput:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        no_antrean:
+          type: integer
+          readOnly: true
+        tanggal_pengajuan:
+          type: string
+          format: date
+          readOnly: true
+        tanggal_cair:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jenis_akad_id:
+          type: integer
+          readOnly: true
+        jenis_akad_kode:
+          type: string
+          readOnly: true
+        jenis_akad_nama:
+          allOf:
+          - $ref: '#/components/schemas/NamaAkadEnum'
+          readOnly: true
+        jenis_akad_label:
+          type: string
+          readOnly: true
+        metode_margin:
+          allOf:
+          - $ref: '#/components/schemas/MetodeMarginEnum'
+          readOnly: true
+        harga_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        margin_persen:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        margin_bersifat_sementara:
+          type: boolean
+          readOnly: true
+        kode_pending_margin:
+          type: string
+          readOnly: true
+        catatan_margin:
+          type: string
+          readOnly: true
+        kode_pending_akad:
+          type: string
+          readOnly: true
+          nullable: true
+        catatan_akad:
+          type: string
+          readOnly: true
+          nullable: true
+        porsi_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        porsi_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_kewajiban:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        tenor_bulan:
+          type: integer
+          readOnly: true
+        angsuran_bulanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        angsuran_terakhir:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        ada_selisih_pembulatan:
+          type: boolean
+          readOnly: true
+        tujuan_pembiayaan:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusPembiayaanEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        wajib_agunan:
+          type: boolean
+          readOnly: true
+        lunas_count:
+          type: integer
+          readOnly: true
+        persen_progress:
+          type: integer
+          readOnly: true
+        sisa_kewajiban:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        step_diajukan_selesai:
+          type: boolean
+          readOnly: true
+        step_ketua_selesai:
+          type: boolean
+          readOnly: true
+        step_realisasi_selesai:
+          type: boolean
+          readOnly: true
+        agunan:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgunanItem'
+          readOnly: true
+        verifikasi_bendahara:
+          allOf:
+          - $ref: '#/components/schemas/PersetujuanLogItem'
+          readOnly: true
+          nullable: true
+        persetujuan_ketua:
+          allOf:
+          - $ref: '#/components/schemas/PersetujuanLogItem'
+          readOnly: true
+          nullable: true
+        realisasi:
+          allOf:
+          - $ref: '#/components/schemas/RealisasiPencairan'
+          readOnly: true
+          nullable: true
+        jadwal_sudah_terbit:
+          type: boolean
+          readOnly: true
+        kode_pending_jadwal:
+          type: string
+          readOnly: true
+          nullable: true
+        catatan_jadwal:
+          type: string
+          readOnly: true
+          nullable: true
+        total_pokok_jadwal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_margin_jadwal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_angsuran_jadwal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        jadwal_angsuran:
+          type: array
+          items:
+            $ref: '#/components/schemas/JadwalAngsuranItem'
+          readOnly: true
+      required:
+      - ada_selisih_pembulatan
+      - agunan
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - angsuran_bulanan
+      - angsuran_terakhir
+      - catatan_akad
+      - catatan_jadwal
+      - catatan_margin
+      - harga_pokok
+      - id
+      - jadwal_angsuran
+      - jadwal_sudah_terbit
+      - jenis_akad_id
+      - jenis_akad_kode
+      - jenis_akad_label
+      - jenis_akad_nama
+      - kode_pending_akad
+      - kode_pending_jadwal
+      - kode_pending_margin
+      - lunas_count
+      - margin_bersifat_sementara
+      - margin_persen
+      - metode_margin
+      - no_antrean
+      - no_pembiayaan
+      - persen_progress
+      - persetujuan_ketua
+      - porsi_margin
+      - porsi_pokok
+      - realisasi
+      - sisa_kewajiban
+      - status
+      - status_label
+      - step_diajukan_selesai
+      - step_ketua_selesai
+      - step_realisasi_selesai
+      - tanggal_cair
+      - tanggal_pengajuan
+      - tenor_bulan
+      - total_angsuran_jadwal
+      - total_kewajiban
+      - total_margin
+      - total_margin_jadwal
+      - total_pokok_jadwal
+      - tujuan_pembiayaan
+      - verifikasi_bendahara
+      - wajib_agunan
+    PembiayaanListItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        no_antrean:
+          type: integer
+          readOnly: true
+        tanggal_pengajuan:
+          type: string
+          format: date
+          readOnly: true
+        tanggal_cair:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jenis_akad_id:
+          type: integer
+          readOnly: true
+        jenis_akad_kode:
+          type: string
+          readOnly: true
+        jenis_akad_nama:
+          allOf:
+          - $ref: '#/components/schemas/NamaAkadEnum'
+          readOnly: true
+        jenis_akad_label:
+          type: string
+          readOnly: true
+        harga_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        margin_persen:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        porsi_margin_bulanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_kewajiban:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        tenor_bulan:
+          type: integer
+          readOnly: true
+        angsuran_bulanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        angsuran_terakhir:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        tujuan_pembiayaan:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusPembiayaanEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        lunas_count:
+          type: integer
+          readOnly: true
+        persen_progress:
+          type: integer
+          readOnly: true
+        sisa_kewajiban:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        wajib_agunan:
+          type: boolean
+          readOnly: true
+        ada_agunan:
+          type: boolean
+          readOnly: true
+        verifikasi_bendahara:
+          allOf:
+          - $ref: '#/components/schemas/PersetujuanLogItem'
+          readOnly: true
+          nullable: true
+        persetujuan_ketua:
+          allOf:
+          - $ref: '#/components/schemas/PersetujuanLogItem'
+          readOnly: true
+          nullable: true
+      required:
+      - ada_agunan
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - angsuran_bulanan
+      - angsuran_terakhir
+      - harga_pokok
+      - id
+      - jenis_akad_id
+      - jenis_akad_kode
+      - jenis_akad_label
+      - jenis_akad_nama
+      - lunas_count
+      - margin_persen
+      - no_antrean
+      - no_pembiayaan
+      - persen_progress
+      - persetujuan_ketua
+      - porsi_margin_bulanan
+      - sisa_kewajiban
+      - status
+      - status_label
+      - tanggal_cair
+      - tanggal_pengajuan
+      - tenor_bulan
+      - total_kewajiban
+      - total_margin
+      - tujuan_pembiayaan
+      - verifikasi_bendahara
+      - wajib_agunan
+    PembiayaanPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PembiayaanListItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
+    PembiayaanRingkasan:
+      type: object
+      properties:
+        total_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        jumlah_kontrak_total:
+          type: integer
+          readOnly: true
+        jumlah_pembiayaan_aktif:
+          type: integer
+          readOnly: true
+        nominal_pembiayaan_aktif:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_angsuran_masuk:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        jumlah_cicilan_masuk:
+          type: integer
+          readOnly: true
+        sisa_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        menunggu_tindakan_count:
+          type: integer
+          readOnly: true
+        tanggal_hari_ini:
+          type: string
+          format: date
+          readOnly: true
+        periode_buka:
+          type: boolean
+          readOnly: true
+      required:
+      - jumlah_cicilan_masuk
+      - jumlah_kontrak_total
+      - jumlah_pembiayaan_aktif
+      - menunggu_tindakan_count
+      - nominal_pembiayaan_aktif
+      - periode_buka
+      - sisa_pembiayaan
+      - tanggal_hari_ini
+      - total_angsuran_masuk
+      - total_pembiayaan
+    PembiayaanSayaRingkasan:
+      type: object
+      properties:
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        total_pokok_anggota:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        sisa_kewajiban_anggota:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_terbayar_anggota:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        jumlah_kontrak:
+          type: integer
+          readOnly: true
+        jumlah_aktif:
+          type: integer
+          readOnly: true
+        jumlah_menunggu:
+          type: integer
+          readOnly: true
+        tanggal_hari_ini:
+          type: string
+          format: date
+          readOnly: true
+        periode_buka:
+          type: boolean
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - jumlah_aktif
+      - jumlah_kontrak
+      - jumlah_menunggu
+      - periode_buka
+      - sisa_kewajiban_anggota
+      - tanggal_hari_ini
+      - total_pokok_anggota
+      - total_terbayar_anggota
     PengajuanPembiayaanOutput:
       type: object
       properties:
@@ -2741,6 +3915,79 @@ components:
         * `ANGGOTA` - Anggota
         * `BENDAHARA` - Bendahara Koperasi
         * `KETUA` - Ketua Koperasi
+    PersetujuanKasRingkasan:
+      type: object
+      properties:
+        total_pengajuan_count:
+          type: integer
+          readOnly: true
+        total_pengajuan_nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        menunggu_count:
+          type: integer
+          readOnly: true
+        menunggu_nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        disetujui_count:
+          type: integer
+          readOnly: true
+        disetujui_nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - disetujui_count
+      - disetujui_nominal
+      - menunggu_count
+      - menunggu_nominal
+      - total_pengajuan_count
+      - total_pengajuan_nominal
+    PersetujuanLogItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        level_persetujuan:
+          type: integer
+          readOnly: true
+        keputusan:
+          allOf:
+          - $ref: '#/components/schemas/KeputusanOtorisasiEnum'
+          readOnly: true
+        keputusan_label:
+          type: string
+          readOnly: true
+        catatan:
+          type: string
+          readOnly: true
+          nullable: true
+        pejabat_id:
+          type: integer
+          readOnly: true
+        pejabat_nama:
+          type: string
+          readOnly: true
+        waktu_keputusan:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - catatan
+      - id
+      - keputusan
+      - keputusan_label
+      - level_persetujuan
+      - pejabat_id
+      - pejabat_nama
+      - waktu_keputusan
     PesanOutput:
       type: object
       properties:
@@ -2774,6 +4021,82 @@ components:
       - no_anggota
       - status
       - status_kepegawaian
+    RealisasiPencairan:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        tanggal_realisasi:
+          type: string
+          format: date
+          readOnly: true
+        metode_pencairan:
+          allOf:
+          - $ref: '#/components/schemas/MetodePencairanEnum'
+          readOnly: true
+        metode_pencairan_label:
+          type: string
+          readOnly: true
+        nomor_referensi_bank:
+          type: string
+          readOnly: true
+        nominal_cair:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        bendahara_id:
+          type: integer
+          readOnly: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+        ada_bukti_fisik:
+          type: boolean
+          readOnly: true
+        bukti_endpoint:
+          type: string
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - ada_bukti_fisik
+      - bendahara_id
+      - bendahara_nama
+      - bukti_endpoint
+      - created_at
+      - id
+      - metode_pencairan
+      - metode_pencairan_label
+      - nominal_cair
+      - nomor_referensi_bank
+      - tanggal_realisasi
+    RealisasiPencairanInputRequest:
+      type: object
+      properties:
+        tanggal_realisasi:
+          type: string
+          format: date
+        metode_pencairan:
+          allOf:
+          - $ref: '#/components/schemas/MetodePencairanEnum'
+          default: TRANSFER_BANK
+        nomor_referensi_bank:
+          type: string
+          default: ''
+          maxLength: 100
+        nominal_cair:
+          type: string
+          default: ''
+          maxLength: 40
+        bukti_transfer:
+          type: string
+          format: binary
+          nullable: true
     ReferensiPengajuan:
       type: object
       properties:
@@ -3321,6 +4644,18 @@ components:
         * `AKTIF` - Aktif
         * `PROSES_RESIGN` - Proses Resign
         * `NON_AKTIF_KELUAR` - Non-Aktif Keluar
+    StatusBayarEnum:
+      enum:
+      - BELUM_LUNAS
+      - LUNAS
+      - TERLAMBAT
+      - PRATINJAU
+      type: string
+      description: |-
+        * `BELUM_LUNAS` - Belum Lunas
+        * `LUNAS` - Lunas
+        * `TERLAMBAT` - Terlambat
+        * `PRATINJAU` - Pratinjau (Menunggu Cair)
     StatusKepegawaianEnum:
       enum:
       - PNS
