@@ -542,6 +542,113 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Bendahara atau Ketua.
+  /api/v1/audit-trail/:
+    get:
+      operationId: audit_trail_list
+      description: Hanya Ketua Koperasi. Mendukung filter kata kunci, peran, pengguna,
+        jenis aksi, serta rentang tanggal (tanggal_mulai s.d. tanggal_selesai). Bersifat
+        Append-Only.
+      summary: Daftar Jejak Audit Sistem (Audit Trail Log) berpaginasi
+      parameters:
+      - in: query
+        name: aksi
+        schema:
+          type: string
+        description: Filter aksi audit (mis. LOGIN_BERHASIL).
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: pengguna_id
+        schema:
+          type: integer
+        description: Filter berdasarkan ID pengguna pelaku.
+      - in: query
+        name: peran
+        schema:
+          type: string
+        description: 'Filter peran: ANGGOTA, BENDAHARA, atau KETUA.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Cari aksi, nama tabel, detail, username, nama, atau IP.
+      - in: query
+        name: tanggal_mulai
+        schema:
+          type: string
+          format: date
+        description: Filter tanggal mulai (YYYY-MM-DD).
+      - in: query
+        name: tanggal_selesai
+        schema:
+          type: string
+          format: date
+        description: Filter tanggal selesai (YYYY-MM-DD).
+      tags:
+      - Laporan & Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditTrailPaginated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Parameter filter tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Ketua Koperasi.
+  /api/v1/audit-trail/referensi/:
+    get:
+      operationId: audit_trail_referensi
+      description: Hanya Ketua Koperasi. Anggota dan Bendahara ditolak (403).
+      summary: Ambil opsi filter dan jumlah total Audit Trail Log
+      tags:
+      - Laporan & Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditTrailReferensi'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Ketua Koperasi.
   /api/v1/auth/ganti-password/:
     post:
       operationId: auth_ganti_password
@@ -721,6 +828,296 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Bendahara atau Ketua yang diizinkan.
+  /api/v1/kuitansi/{no_kuitansi}/:
+    get:
+      operationId: kuitansi_detail
+      description: Mengembalikan detail resmi kuitansi Simpanan atau Angsuran untuk
+        pratinjau cetak. Bendahara dan Ketua dapat melihat seluruh kuitansi; Anggota
+        hanya kuitansi miliknya sendiri.
+      summary: Ambil rincian kuitansi simpanan atau angsuran
+      parameters:
+      - in: path
+        name: no_kuitansi
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: tipe
+        schema:
+          type: string
+        description: 'Opsional: ''AUTO'' (bawaan), ''SIMPANAN'', atau ''ANGSURAN''.'
+      tags:
+      - Laporan & Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KuitansiDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Parameter tipe tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Kuitansi bukan milik anggota ini.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Nomor kuitansi tidak ditemukan.
+  /api/v1/kuitansi/{no_kuitansi}/pdf/:
+    get:
+      operationId: kuitansi_pdf
+      description: Mengembalikan FileResponse berformat PDF dari template kuitansi
+        terpisah (Tahap 8B). Anggota hanya dapat mengunduh kuitansi miliknya sendiri.
+      summary: Unduh kuitansi transaksi simpanan atau angsuran dalam format PDF
+      parameters:
+      - in: path
+        name: no_kuitansi
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: tipe
+        schema:
+          type: string
+        description: 'Opsional: ''AUTO'' (bawaan), ''SIMPANAN'', atau ''ANGSURAN''.'
+      tags:
+      - Laporan & Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Parameter tipe tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Kuitansi bukan milik anggota ini.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Nomor kuitansi tidak ditemukan.
+  /api/v1/laporan-keuangan/:
+    get:
+      operationId: laporan_keuangan_ringkasan
+      description: Hanya Bendahara atau Ketua. Mengembalikan total Debit, Kredit,
+        Saldo, grafik per triwulan, dan ikhtisar Neraca & SHU RAT (berstatus PND-09
+        format sementara).
+      summary: Ambil ringkasan laporan keuangan triwulanan dan ikhtisar RAT
+      parameters:
+      - in: query
+        name: periode
+        schema:
+          type: string
+        description: 'Periode: ''TAHUNAN'' (bawaan), ''TW1'', ''TW2'', ''TW3'', atau
+          ''TW4''.'
+      - in: query
+        name: tab
+        schema:
+          type: string
+        description: 'Tab laporan: ''SIMPANAN'' (bawaan), ''PEMBIAYAAN'', atau ''KAS_MASUK_KELUAR''.'
+      - in: query
+        name: tahun
+        schema:
+          type: integer
+        description: 'Tahun buku (contoh: 2026).'
+      tags:
+      - Laporan & Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LaporanKeuanganRingkasan'
+              examples:
+                ContohRingkasanLaporanTahunan:
+                  value:
+                    tab_aktif: SIMPANAN
+                    kode_periode: TAHUNAN
+                    label_periode: Laporan Tahunan RAT (2026)
+                    tahun_buku: 2026
+                    total_debit: '5000000.00'
+                    total_kredit: '500000.00'
+                    saldo_akhir: '4500000.00'
+                    pnd_09_kode: PND-09
+                  summary: Contoh ringkasan laporan tahunan
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Filter tab, periode, atau tahun tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/laporan-keuangan/ekspor/:
+    get:
+      operationId: laporan_keuangan_ekspor
+      description: Hanya Bendahara atau Ketua. Mencatat log AuditTrailLog EKSPOR_LAPORAN_KEUANGAN
+        dan mengembalikan FileResponse PDF atau Excel (.xlsx) berbasis Decimal tanpa
+        float().
+      summary: Unduh ekspor laporan keuangan (PDF atau Excel)
+      parameters:
+      - in: query
+        name: format_file
+        schema:
+          type: string
+        description: 'Format berkas: ''pdf'' (bawaan) atau ''xlsx''.'
+      - in: query
+        name: periode
+        schema:
+          type: string
+        description: 'Periode: ''TAHUNAN'', ''TW1'', ''TW2'', ''TW3'', atau ''TW4''.'
+      - in: query
+        name: tab
+        schema:
+          type: string
+        description: 'Tab laporan: ''SIMPANAN'', ''PEMBIAYAAN'', atau ''KAS_MASUK_KELUAR''.'
+      - in: query
+        name: tahun
+        schema:
+          type: integer
+        description: Tahun buku.
+      tags:
+      - Laporan & Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Filter atau format_file tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/laporan-keuangan/jurnal/:
+    get:
+      operationId: laporan_keuangan_jurnal
+      description: Hanya Bendahara atau Ketua. Mengembalikan baris jurnal dengan saldo
+        berjalan berpresisi Decimal.
+      summary: Ambil daftar jurnal buku besar laporan keuangan (berpaginasi)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Jumlah data per halaman (maks 100).
+      - in: query
+        name: periode
+        schema:
+          type: string
+        description: 'Periode: ''TAHUNAN'', ''TW1'', ''TW2'', ''TW3'', atau ''TW4''.'
+      - in: query
+        name: tab
+        schema:
+          type: string
+        description: 'Tab laporan: ''SIMPANAN'', ''PEMBIAYAAN'', atau ''KAS_MASUK_KELUAR''.'
+      - in: query
+        name: tahun
+        schema:
+          type: integer
+        description: Tahun buku.
+      tags:
+      - Laporan & Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarisJurnalLaporanPaginated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Filter tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
   /api/v1/notifikasi-tagihan/kirim/:
     post:
       operationId: notifikasi_tagihan_kirim
@@ -2716,6 +3113,24 @@ components:
       - nama_tabel
       - pengguna_nama
       - pengguna_peran
+    AlokasiShuItem:
+      type: object
+      properties:
+        komponen:
+          type: string
+          readOnly: true
+        persen:
+          type: integer
+          readOnly: true
+        nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - komponen
+      - nominal
+      - persen
     AnggotaAngsuranOpsi:
       type: object
       properties:
@@ -3101,6 +3516,209 @@ components:
       - sisa_nominal
       - terbayar_nominal
       - total_pembiayaan
+    AuditTrailItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        pengguna_id:
+          type: integer
+          readOnly: true
+        pengguna_username:
+          type: string
+          readOnly: true
+        pengguna_nama:
+          type: string
+          readOnly: true
+        pengguna_peran:
+          allOf:
+          - $ref: '#/components/schemas/PeranEnum'
+          readOnly: true
+        aksi:
+          type: string
+          readOnly: true
+        nama_tabel:
+          type: string
+          readOnly: true
+        record_id:
+          type: integer
+          readOnly: true
+        detail_perubahan:
+          type: string
+          readOnly: true
+        ip_address:
+          type: string
+          readOnly: true
+      required:
+      - aksi
+      - created_at
+      - detail_perubahan
+      - id
+      - ip_address
+      - nama_tabel
+      - pengguna_id
+      - pengguna_nama
+      - pengguna_peran
+      - pengguna_username
+      - record_id
+    AuditTrailPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditTrailItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
+    AuditTrailPenggunaOpsi:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        nama_lengkap:
+          type: string
+          readOnly: true
+        peran:
+          allOf:
+          - $ref: '#/components/schemas/PeranEnum'
+          readOnly: true
+      required:
+      - id
+      - nama_lengkap
+      - peran
+      - username
+    AuditTrailPeranOpsi:
+      type: object
+      properties:
+        value:
+          allOf:
+          - $ref: '#/components/schemas/PeranEnum'
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
+    AuditTrailReferensi:
+      type: object
+      properties:
+        total_logs:
+          type: integer
+          readOnly: true
+        daftar_pengguna:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditTrailPenggunaOpsi'
+          readOnly: true
+        daftar_aksi:
+          type: array
+          items:
+            type: string
+            readOnly: true
+          readOnly: true
+        daftar_peran:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditTrailPeranOpsi'
+          readOnly: true
+      required:
+      - daftar_aksi
+      - daftar_pengguna
+      - daftar_peran
+      - total_logs
+    BarisJurnalLaporan:
+      type: object
+      properties:
+        tanggal:
+          type: string
+          format: date
+          readOnly: true
+        no_referensi:
+          type: string
+          readOnly: true
+        tipe_kuitansi:
+          allOf:
+          - $ref: '#/components/schemas/TipeKuitansiBarisEnum'
+          readOnly: true
+        kategori:
+          type: string
+          readOnly: true
+        keterangan:
+          type: string
+          readOnly: true
+        debit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        kredit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - debit
+      - kategori
+      - keterangan
+      - kredit
+      - no_referensi
+      - saldo
+      - tanggal
+      - tipe_kuitansi
+    BarisJurnalLaporanPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BarisJurnalLaporan'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
     BayarAngsuranInputRequest:
       type: object
       properties:
@@ -3947,6 +4565,261 @@ components:
           type: string
           default: ''
           maxLength: 100
+    KuitansiAngsuranDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_kuitansi:
+          type: string
+          readOnly: true
+        tanggal_bayar:
+          type: string
+          format: date-time
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        jenis_akad_label:
+          type: string
+          readOnly: true
+        angsuran_ke:
+          type: integer
+          readOnly: true
+        tenor_bulan:
+          type: integer
+          readOnly: true
+        jatuh_tempo:
+          type: string
+          format: date
+          readOnly: true
+        porsi_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        porsi_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        potongan_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        nominal_bayar:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        metode_bayar_label:
+          type: string
+          readOnly: true
+        nomor_referensi:
+          type: string
+          readOnly: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+      required:
+      - anggota_nama
+      - anggota_no
+      - angsuran_ke
+      - bendahara_nama
+      - id
+      - jatuh_tempo
+      - jenis_akad_label
+      - metode_bayar_label
+      - no_kuitansi
+      - no_pembiayaan
+      - nominal_bayar
+      - nomor_referensi
+      - porsi_margin
+      - porsi_pokok
+      - potongan_margin
+      - tanggal_bayar
+      - tenor_bulan
+    KuitansiDetailResponse:
+      type: object
+      properties:
+        tipe_kuitansi:
+          allOf:
+          - $ref: '#/components/schemas/TipeKuitansiEnum'
+          readOnly: true
+        no_kuitansi:
+          type: string
+          readOnly: true
+        simpanan:
+          allOf:
+          - $ref: '#/components/schemas/KuitansiSimpananDetail'
+          readOnly: true
+          nullable: true
+        angsuran:
+          allOf:
+          - $ref: '#/components/schemas/KuitansiAngsuranDetail'
+          readOnly: true
+          nullable: true
+      required:
+      - angsuran
+      - no_kuitansi
+      - simpanan
+      - tipe_kuitansi
+    KuitansiSimpananDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_kuitansi:
+          type: string
+          readOnly: true
+        tanggal_transaksi:
+          type: string
+          format: date-time
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jenis_simpanan_kode:
+          type: string
+          readOnly: true
+        jenis_simpanan_nama:
+          type: string
+          readOnly: true
+        jenis_transaksi:
+          allOf:
+          - $ref: '#/components/schemas/JenisTransaksiSimpananEnum'
+          readOnly: true
+        jenis_transaksi_label:
+          type: string
+          readOnly: true
+        metode_bayar_label:
+          type: string
+          readOnly: true
+        nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_sebelum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_sesudah:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        keterangan:
+          type: string
+          readOnly: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+      required:
+      - anggota_nama
+      - anggota_no
+      - bendahara_nama
+      - id
+      - jenis_simpanan_kode
+      - jenis_simpanan_nama
+      - jenis_transaksi
+      - jenis_transaksi_label
+      - keterangan
+      - metode_bayar_label
+      - no_kuitansi
+      - nominal
+      - saldo_sebelum
+      - saldo_sesudah
+      - tanggal_transaksi
+    LaporanKeuanganRingkasan:
+      type: object
+      properties:
+        tab_aktif:
+          allOf:
+          - $ref: '#/components/schemas/TabLaporanEnum'
+          readOnly: true
+        kode_periode:
+          allOf:
+          - $ref: '#/components/schemas/PeriodeLaporanEnum'
+          readOnly: true
+        label_periode:
+          type: string
+          readOnly: true
+        tahun_buku:
+          type: integer
+          readOnly: true
+        periode_mulai:
+          type: string
+          format: date
+          readOnly: true
+        periode_selesai:
+          type: string
+          format: date
+          readOnly: true
+        total_debit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_kredit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_akhir:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        pilihan_periode:
+          type: array
+          items:
+            $ref: '#/components/schemas/PilihanPeriodeLaporan'
+          readOnly: true
+        pilihan_tahun:
+          type: array
+          items:
+            type: integer
+            readOnly: true
+          readOnly: true
+        neraca_shu:
+          allOf:
+          - $ref: '#/components/schemas/NeracaShu'
+          readOnly: true
+        pnd_09_kode:
+          type: string
+          readOnly: true
+        pnd_09_catatan:
+          type: string
+          readOnly: true
+      required:
+      - kode_periode
+      - label_periode
+      - neraca_shu
+      - periode_mulai
+      - periode_selesai
+      - pilihan_periode
+      - pilihan_tahun
+      - pnd_09_catatan
+      - pnd_09_kode
+      - saldo_akhir
+      - tab_aktif
+      - tahun_buku
+      - total_debit
+      - total_kredit
     LoginInputRequest:
       type: object
       properties:
@@ -4008,6 +4881,80 @@ components:
         * `MURABAHAH` - Murabahah (Jual Beli)
         * `IJARAH` - Ijarah (Sewa Jasa)
         * `HAWALAH` - Hawalah (Pengalihan Utang)
+    NeracaShu:
+      type: object
+      properties:
+        tahun_buku:
+          type: integer
+          readOnly: true
+        simpanan_terkunci:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        simpanan_sukarela:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_modal_simpanan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        piutang_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        piutang_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_piutang_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        pendapatan_margin_shu:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_muqashah:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        shu_bersih:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        alokasi_shu:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlokasiShuItem'
+          readOnly: true
+        ringkasan_triwulan:
+          type: array
+          items:
+            $ref: '#/components/schemas/RingkasanTriwulanItem'
+          readOnly: true
+      required:
+      - alokasi_shu
+      - pendapatan_margin_shu
+      - piutang_margin
+      - piutang_pokok
+      - ringkasan_triwulan
+      - shu_bersih
+      - simpanan_sukarela
+      - simpanan_terkunci
+      - tahun_buku
+      - total_modal_simpanan
+      - total_muqashah
+      - total_piutang_pembiayaan
     NotifikasiPenerimaItem:
       type: object
       properties:
@@ -5335,6 +6282,20 @@ components:
         * `ANGGOTA` - Anggota
         * `BENDAHARA` - Bendahara Koperasi
         * `KETUA` - Ketua Koperasi
+    PeriodeLaporanEnum:
+      enum:
+      - TAHUNAN
+      - TW1
+      - TW2
+      - TW3
+      - TW4
+      type: string
+      description: |-
+        * `TAHUNAN` - Tahunan (RAT)
+        * `TW1` - Triwulan I
+        * `TW2` - Triwulan II
+        * `TW3` - Triwulan III
+        * `TW4` - Triwulan IV
     PersetujuanKasRingkasan:
       type: object
       properties:
@@ -5415,6 +6376,19 @@ components:
           type: string
       required:
       - pesan
+    PilihanPeriodeLaporan:
+      type: object
+      properties:
+        value:
+          allOf:
+          - $ref: '#/components/schemas/PeriodeLaporanEnum'
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
     PilihanPeriodeRekap:
       type: object
       properties:
@@ -5838,6 +6812,44 @@ components:
       - kode
       - nama
       - saldo
+    RingkasanTriwulanItem:
+      type: object
+      properties:
+        kode:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        debit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        kredit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        tinggi_debit:
+          type: integer
+          readOnly: true
+        tinggi_kredit:
+          type: integer
+          readOnly: true
+      required:
+      - debit
+      - kode
+      - kredit
+      - label
+      - saldo
+      - tinggi_debit
+      - tinggi_kredit
     RiwayatTerakhirAnggotaItem:
       type: object
       properties:
@@ -6329,6 +7341,16 @@ components:
         * `DRAFT` - Draft
         * `DIKUNCI` - Dikunci (Siap Potong Gaji)
         * `LUNAS_KOLEKTIF` - Lunas Kolektif
+    TabLaporanEnum:
+      enum:
+      - SIMPANAN
+      - PEMBIAYAAN
+      - KAS_MASUK_KELUAR
+      type: string
+      description: |-
+        * `SIMPANAN` - Simpanan
+        * `PEMBIAYAAN` - Pembiayaan
+        * `KAS_MASUK_KELUAR` - Kas Masuk/Keluar
     TipeBadgeEnum:
       enum:
       - success
@@ -6337,6 +7359,24 @@ components:
       description: |-
         * `success` - success
         * `warning` - warning
+    TipeKuitansiBarisEnum:
+      enum:
+      - SIMPANAN
+      - ANGSURAN
+      - REALISASI
+      type: string
+      description: |-
+        * `SIMPANAN` - Simpanan
+        * `ANGSURAN` - Angsuran
+        * `REALISASI` - Realisasi Pencairan
+    TipeKuitansiEnum:
+      enum:
+      - SIMPANAN
+      - ANGSURAN
+      type: string
+      description: |-
+        * `SIMPANAN` - Simpanan
+        * `ANGSURAN` - Angsuran
     TransaksiSimpananCreateInputRequest:
       type: object
       properties:

@@ -284,6 +284,11 @@ SPECTACULAR_SETTINGS = {
         'StatusPotonganGajiEnum': 'koperasi.models.StatusPotonganGajiChoices',
         'KanalNotifikasiEnum': 'koperasi.models.KanalNotifikasiChoices',
         'StatusKirimNotifikasiEnum': 'koperasi.models.StatusKirimNotifikasiChoices',
+        'TabLaporanEnum': 'koperasi.api.v1.serializers.laporan_serializers.TAB_LAPORAN_CHOICES',
+        'PeriodeLaporanEnum': 'koperasi.api.v1.serializers.laporan_serializers.PERIODE_LAPORAN_CHOICES',
+        'TipeKuitansiEnum': 'koperasi.api.v1.serializers.laporan_serializers.TIPE_KUITANSI_CHOICES',
+        'TipeKuitansiBarisEnum': 'koperasi.api.v1.serializers.laporan_serializers.TIPE_KUITANSI_BARIS_CHOICES',
+        'PeranEnum': 'koperasi.models.PeranPenggunaChoices',
     },
     'TAGS': [
         {'name': 'Autentikasi', 'description': 'Login JWT, refresh cookie, logout, profil aktif, dan ganti password.'},

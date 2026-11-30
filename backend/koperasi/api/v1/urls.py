@@ -26,6 +26,15 @@ from koperasi.api.v1.views.dashboard_views import (
     BerandaAnggotaRingkasanAPIView,
     DashboardRingkasanAPIView,
 )
+from koperasi.api.v1.views.laporan_views import (
+    AuditTrailListAPIView,
+    AuditTrailReferensiAPIView,
+    KuitansiDetailAPIView,
+    KuitansiPdfAPIView,
+    LaporanKeuanganEksporAPIView,
+    LaporanKeuanganJurnalListAPIView,
+    LaporanKeuanganRingkasanAPIView,
+)
 from koperasi.api.v1.views.pembiayaan_views import (
     PembiayaanAgunanBerkasAPIView,
     PembiayaanAjukanAPIView,
@@ -265,5 +274,42 @@ urlpatterns = [
         'notifikasi-tagihan/kirim/',
         NotifikasiTagihanKirimAPIView.as_view(),
         name='api_notifikasi_tagihan_kirim',
+    ),
+
+    # Modul Kuitansi PDF, Laporan Keuangan RAT & Audit Trail (Tahap 14A)
+    path(
+        'kuitansi/<str:no_kuitansi>/',
+        KuitansiDetailAPIView.as_view(),
+        name='api_kuitansi_detail',
+    ),
+    path(
+        'kuitansi/<str:no_kuitansi>/pdf/',
+        KuitansiPdfAPIView.as_view(),
+        name='api_kuitansi_pdf',
+    ),
+    path(
+        'laporan-keuangan/',
+        LaporanKeuanganRingkasanAPIView.as_view(),
+        name='api_laporan_keuangan_ringkasan',
+    ),
+    path(
+        'laporan-keuangan/jurnal/',
+        LaporanKeuanganJurnalListAPIView.as_view(),
+        name='api_laporan_keuangan_jurnal',
+    ),
+    path(
+        'laporan-keuangan/ekspor/',
+        LaporanKeuanganEksporAPIView.as_view(),
+        name='api_laporan_keuangan_ekspor',
+    ),
+    path(
+        'audit-trail/referensi/',
+        AuditTrailReferensiAPIView.as_view(),
+        name='api_audit_trail_referensi',
+    ),
+    path(
+        'audit-trail/',
+        AuditTrailListAPIView.as_view(),
+        name='api_audit_trail_list',
     ),
 ]
