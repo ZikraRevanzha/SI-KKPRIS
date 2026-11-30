@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 BASE_DIR = BACKEND_DIR
 PROJECT_ROOT = BACKEND_DIR.parent
-FRONTEND_DIR = PROJECT_ROOT / 'frontend'
+WEB_DIST_DIR = PROJECT_ROOT / 'web' / 'dist'
 
 # Load environment variables from .env (utamakan backend/.env, fallback ke root implementasi)
 _env_path = BACKEND_DIR / '.env'
@@ -63,6 +63,7 @@ CSRF_COOKIE_SECURE = _keamanan['CSRF_COOKIE_SECURE']
 SECURE_SSL_REDIRECT = _keamanan['SECURE_SSL_REDIRECT']
 TRUSTED_PROXY = _env_bool('TRUSTED_PROXY', default=False)
 API_DOCS_ENABLED = _env_bool('API_DOCS_ENABLED', default=False)
+SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0') or '0')
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -98,12 +99,13 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt.token_blacklist',
     'drf_spectacular',
-    # Aplikasi Utama SI-KKPRIS (16 Model 3NF, Services, API v1 & MVT Controllers)
+    # Aplikasi Utama SI-KKPRIS (16 Model 3NF, Services, API v1 & Template PDF)
     'koperasi.apps.KoperasiConfig',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -117,7 +119,7 @@ ROOT_URLCONF = 'si_kkpris.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [FRONTEND_DIR / 'templates'],
+        'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -180,10 +182,19 @@ SESSION_COOKIE_AGE = 1800
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
-# Static files (CSS, JavaScript, Images)
-STATIC_URL = 'static/'
-STATICFILES_DIRS = [FRONTEND_DIR / 'static']
+# Static files & Penyajian SPA Produksi (WhiteNoise — satu origin tanpa CORS)
+STATIC_URL = '/static/'
+STATICFILES_DIRS = []
 STATIC_ROOT = BACKEND_DIR / 'staticfiles'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+WHITENOISE_ROOT = WEB_DIST_DIR if WEB_DIST_DIR.exists() else None
 
 # Media Uploads (Berkas KTP, Agunan, Bukti Transfer, Surat Resign)
 MEDIA_URL = 'media/'
