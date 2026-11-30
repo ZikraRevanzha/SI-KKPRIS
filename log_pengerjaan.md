@@ -606,3 +606,42 @@ docs(web): perbarui log pengerjaan tahap 12a
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Tahap 12A selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (58 test lulus di MySQL 8.4.3). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (10 file, 45 test lulus), `build` (`✓ built`).
 * **Rencana Berikutnya:** Lanjut **Tahap 12B** (Pembiayaan: Daftar Pembiayaan, Detail Pembiayaan, Persetujuan Kas Ketua *Two-Man Rule*, dan Realisasi Pencairan Bendahara) di sesi baru.
+
+---
+
+## 📅 30 November 2026 — Tahap 12B
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Tahap 12B (Verifikasi, Log, & Commit Bersih):** Verifikasi penuh modul **Pembiayaan Syariah — Daftar, Detail, Persetujuan Kas Ketua (*Two-Man Rule*), & Realisasi Pencairan Bendahara** (`UC-08` s.d. `UC-10`) serta pembaruan `log_pengerjaan.md` dan commit terpisah per tujuan sebelum memulai Tahap 13.
+
+### 🛠️ Rincian Perubahan
+1. **Inventaris & Service Tunggal (`docs/api-pembiayaan.md`, `backend/koperasi/services/pembiayaan_service.py`, `backend/koperasi/controllers/pembiayaan_controller.py`):**
+   * Melengkapi pemetaan Bagian 2 pada `docs/api-pembiayaan.md` untuk daftar pembiayaan, ekspor Excel, portal Pembiayaan Saya, detail akad & jadwal angsuran, verifikasi Bendahara Level 1, persetujuan kas Ketua Level 2 (*Two-Man Rule*), realisasi pencairan *off-system*, dan unduhan bukti transfer.
+   * Mengekstrak seluruh logika persetujuan kas, realisasi, daftar/detail, serta ekspor Excel `Decimal` ke `pembiayaan_service.py` dengan `transaction.atomic()` + `select_for_update()` dan pengecekan status di dalam kunci baris, serta mendelegasikan `PembiayaanController` lama ke service yang sama.
+2. **REST API v1, OpenAPI & Pengujian Backend (`pembiayaan_serializers.py`, `pembiayaan_views.py`, `api/v1/urls.py`, `settings.py`, `backend/docs/openapi.yaml`, `test_api_pembiayaan_persetujuan.py`):**
+   * Menambahkan 12 endpoint REST API v1 Tahap 12B (`/api/v1/pembiayaan/ringkasan/`, `/ekspor/`, `/saya/ringkasan/`, `/saya/`, `/persetujuan-kas/ringkasan/`, `/persetujuan-kas/`, `/`, `/{id}/`, `/{id}/verifikasi/`, `/{id}/persetujuan-kas/`, `/{id}/realisasi/`, `/{id}/realisasi/bukti/`).
+   * Menambahkan enum `KeputusanOtorisasiEnum`, `MetodePencairanEnum`, `StatusBayarAngsuranEnum`, `StatusJadwalAngsuranItemEnum` di `SPECTACULAR_SETTINGS` dan meregenerasi `backend/docs/openapi.yaml` (`--validate --fail-on-warn` 0 warning).
+   * Menambahkan 5 suite test pada `test_api_pembiayaan_persetujuan.py` (memperbaiki pembersihan throttle `cache.clear()` di `setUp()`); seluruh 63 test `koperasi` lulus di MySQL.
+3. **Frontend React Modul Pembiayaan 12B (`web/src/api/*`, `web/src/styles/index.css`, `web/src/features/pembiayaan/*`, `web/src/app/routes.tsx`, `web/src/test/pembiayaanPersetujuan.test.tsx`):**
+   * Menyinkronkan `schema.d.ts` & `queryKeys.ts`, menambahkan gaya `<progress>` native pada `index.css`.
+   * Membangun halaman `DaftarPembiayaanPage`, `PembiayaanSayaPage`, `DetailPembiayaanPage`, dan `PersetujuanKasPage` beserta komponen kartu statistik, filter, tabel, stepper persetujuan, jadwal angsuran, dan dialog konfirmasi verifikasi/persetujuan kas/realisasi.
+   * Menambahkan 4 test di `web/src/test/pembiayaanPersetujuan.test.tsx` (total 11 file / 49 test lulus).
+
+### 💬 Pesan Commit Terkait
+```text
+docs(api): perbarui inventaris API pembiayaan 12b
+refactor(service): ekstrak service persetujuan dan realisasi
+feat(api): tambah endpoint persetujuan kas dan realisasi
+test(api): tambah tes API persetujuan kas dan realisasi
+feat(web): tambah halaman daftar persetujuan dan realisasi
+test(web): tambah tes modul persetujuan kas dan realisasi
+docs(web): perbarui log pengerjaan tahap 12b
+```
+
+### 🔎 Temuan & PENDING Baru
+* `test_api_pembiayaan_persetujuan.py` sempat terkena batas throttle login (`429`) saat dijalankan penuh karena belum memanggil `cache.clear()` pada `setUp()`; telah diperbaiki agar konsisten dengan `test_api_pembiayaan_pengajuan.py` dan `test_api_simpanan.py`.
+* Tidak ada `PND-xx` baru; aturan bisnis tidak diubah.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Tahap 12B terverifikasi & di-commit — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (63 test lulus di MySQL). Frontend: `lint` (0 error/warning), `typecheck` (lulus), `test` (11 file, 49 test lulus), `build` (`✓ built`).
+* **Rencana Berikutnya:** Lanjut **Tahap 13** (Angsuran, Rekap Potong Gaji tanggal 24, dan Notifikasi Tagihan tanggal 10) pada sesi ini.
