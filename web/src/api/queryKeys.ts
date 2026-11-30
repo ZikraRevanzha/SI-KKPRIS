@@ -55,6 +55,28 @@ export interface PersetujuanKasListParams {
   page_size?: number;
 }
 
+export interface AngsuranFilterParams {
+  anggota_id?: number;
+  akad?: string;
+  pembiayaan_id?: number;
+}
+
+export interface AngsuranJadwalListParams extends AngsuranFilterParams {
+  page?: number;
+  page_size?: number;
+}
+
+export interface RekapGajiRincianParams {
+  rekap_id: number;
+  page?: number;
+  page_size?: number;
+}
+
+export interface NotifikasiRiwayatParams {
+  page?: number;
+  page_size?: number;
+}
+
 export const queryKeys = {
   auth: {
     all: ['auth'] as const,
@@ -99,5 +121,20 @@ export const queryKeys = {
     persetujuanKasList: (params: PersetujuanKasListParams) =>
       ['pembiayaan', 'persetujuan-kas', 'list', params] as const,
     detail: (pembiayaanId: number) => ['pembiayaan', 'detail', pembiayaanId] as const,
+  },
+  angsuran: {
+    all: ['angsuran'] as const,
+    ringkasan: (params: AngsuranFilterParams) => ['angsuran', 'ringkasan', params] as const,
+    jadwalList: (params: AngsuranJadwalListParams) => ['angsuran', 'jadwal', params] as const,
+  },
+  rekapGaji: {
+    all: ['rekap-gaji'] as const,
+    ringkasan: (periode?: string) => ['rekap-gaji', 'ringkasan', periode ?? ''] as const,
+    rincian: (params: RekapGajiRincianParams) => ['rekap-gaji', 'rincian', params] as const,
+  },
+  notifikasiTagihan: {
+    all: ['notifikasi-tagihan'] as const,
+    penerima: (q?: string) => ['notifikasi-tagihan', 'penerima', q ?? ''] as const,
+    riwayat: (params: NotifikasiRiwayatParams) => ['notifikasi-tagihan', 'riwayat', params] as const,
   },
 } as const;

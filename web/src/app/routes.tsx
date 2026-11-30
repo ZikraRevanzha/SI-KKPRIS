@@ -4,6 +4,9 @@ import { getHomePathByRole } from '@/components/layout/navigation';
 import { AjukanPengunduranDiriPage } from '@/features/anggota/pages/AjukanPengunduranDiriPage';
 import { DataAnggotaPage } from '@/features/anggota/pages/DataAnggotaPage';
 import { VerifikasiPengunduranDiriPage } from '@/features/anggota/pages/VerifikasiPengunduranDiriPage';
+import { KelolaAngsuranPage } from '@/features/angsuran/pages/KelolaAngsuranPage';
+import { NotifikasiTagihanPage } from '@/features/angsuran/pages/NotifikasiTagihanPage';
+import { RekapPotongGajiPage } from '@/features/angsuran/pages/RekapPotongGajiPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { BerandaAnggotaPage } from '@/features/dashboard/pages/BerandaAnggotaPage';
 import { DashboardPengurusPage } from '@/features/dashboard/pages/DashboardPengurusPage';
@@ -44,16 +47,7 @@ export function AppRoutes() {
             <Route path="/anggota/verifikasi-resign" element={<VerifikasiPengunduranDiriPage />} />
             <Route path="/simpanan" element={<KelolaSimpananPage />} />
             <Route path="/pembiayaan" element={<DaftarPembiayaanPage />} />
-            <Route
-              path="/rekap-gaji"
-              element={
-                <ModulTerjadwalPage
-                  judul="Rekap Potong Gaji"
-                  tahap="Tahap 13"
-                  deskripsi="Pembuatan rekap potong gaji tanggal 24 serta ekspor Excel dan PDF."
-                />
-              }
-            />
+            <Route path="/rekap-gaji" element={<RekapPotongGajiPage />} />
             <Route
               path="/laporan"
               element={
@@ -68,26 +62,8 @@ export function AppRoutes() {
 
           {/* Area Khusus Bendahara */}
           <Route element={<RoleRoute allowedRoles={['BENDAHARA']} />}>
-            <Route
-              path="/angsuran"
-              element={
-                <ModulTerjadwalPage
-                  judul="Angsuran"
-                  tahap="Tahap 13"
-                  deskripsi="Pencatatan pembayaran angsuran dan pemantauan jadwal cicilan anggota."
-                />
-              }
-            />
-            <Route
-              path="/notifikasi"
-              element={
-                <ModulTerjadwalPage
-                  judul="Notifikasi Tagihan"
-                  tahap="Tahap 13"
-                  deskripsi="Daftar pengingat tagihan tanggal 10 bagi anggota koperasi."
-                />
-              }
-            />
+            <Route path="/angsuran" element={<KelolaAngsuranPage />} />
+            <Route path="/notifikasi" element={<NotifikasiTagihanPage />} />
           </Route>
 
           {/* Area Khusus Ketua */}

@@ -458,3 +458,35 @@
     transition: none;
   }
 }
+
+/* ============================================================================
+   Checkbox Selaras Merek & Aksesibel (modern-web-guidance/checkbox)
+   - Hit target >= 44x44px di label pembungkus, ukuran kotak relatif (1.25em),
+     fokus jelas :focus-visible, kontras >= 3:1.
+   ============================================================================ */
+.kkpris-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+
+.kkpris-checkbox {
+  accent-color: var(--color-brand);
+  inline-size: 1.25em;
+  aspect-ratio: 1;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.kkpris-checkbox:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.kkpris-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

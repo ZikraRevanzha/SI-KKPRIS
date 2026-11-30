@@ -132,6 +132,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/angsuran/jadwal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar jadwal angsuran pembiayaan (berpaginasi)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan daftar jadwal angsuran berpaginasi (20 per halaman) dengan filter opsional anggota_id, akad, dan pembiayaan_id.
+         */
+        get: operations["angsuran_jadwal_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/angsuran/jadwal/{jadwal_id}/bayar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat pembayaran satu jadwal angsuran
+         * @description Hanya Bendahara. Mengunci baris JadwalAngsuran (select_for_update), menolak pembayaran ulang jadwal LUNAS, dan menandai Pembiayaan menjadi LUNAS bila seluruh jadwal telah terbayar. Field potongan_margin berstatus PND-08.
+         */
+        post: operations["angsuran_jadwal_bayar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/angsuran/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan statistik dan opsi filter kelola angsuran
+         * @description Hanya Bendahara atau Ketua. Mengembalikan total pembiayaan, nominal terbayar, nominal sisa sebagai string desimal, serta opsi anggota, akad, pembiayaan, dan metode pembayaran.
+         */
+        get: operations["angsuran_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/ganti-password/": {
         parameters: {
             query?: never;
@@ -244,6 +304,66 @@ export interface paths {
          * @description Mengembalikan 4 kartu statistik utama, tren 5 skema simpanan, distribusi 3 akad syariah, dan 6 aktivitas audit trail terbaru untuk Bendahara dan Ketua Koperasi. Seluruh nilai uang berupa string desimal.
          */
         get: operations["dashboard_ringkasan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifikasi-tagihan/kirim/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kirim dan catat log notifikasi tagihan
+         * @description Hanya Bendahara. Mencatat log pengiriman pengingat tagihan ke NotifikasiTagihan dan AuditTrailLog sesuai kanal yang sudah ada di backend (PND-10).
+         */
+        post: operations["notifikasi_tagihan_kirim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifikasi-tagihan/penerima/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil daftar penerima dan pengaturan notifikasi tagihan
+         * @description Hanya Bendahara. Mengembalikan satu jadwal angsuran belum lunas paling awal per pembiayaan aktif, opsi kanal (WhatsApp/Email), jadwal, dan template pesan (kanal dan jadwal berstatus PND-10).
+         */
+        get: operations["notifikasi_tagihan_penerima"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifikasi-tagihan/riwayat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar riwayat log pengiriman notifikasi tagihan
+         * @description Hanya Bendahara. Mengembalikan riwayat log notifikasi berpaginasi (20 per halaman).
+         */
+        get: operations["notifikasi_tagihan_riwayat"];
         put?: never;
         post?: never;
         delete?: never;
@@ -676,6 +796,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rekap-gaji/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ambil ringkasan rekap potong gaji dan pilihan periode
+         * @description Hanya Bendahara atau Ketua. Mengembalikan periode terpilih, pilihan periode, header rekap aktif (jika ada), serta seluruh daftar header rekap potong gaji.
+         */
+        get: operations["rekap_gaji_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rekap-gaji/{rekap_id}/ekspor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unduh ekspor rekap potong gaji (Excel atau PDF)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan FileResponse berformat .xlsx (presisi Decimal tanpa float) atau .pdf sesuai template resmi.
+         */
+        get: operations["rekap_gaji_ekspor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rekap-gaji/{rekap_id}/konfirmasi-lunas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Konfirmasi pelunasan kolektif rekap potong gaji
+         * @description Hanya Bendahara. Membukukan setoran Simpanan Wajib dan melunasi JadwalAngsuran seluruh anggota pada rekap secara atomik dengan kunci baris, serta menolak konfirmasi ulang pada rekap LUNAS_KOLEKTIF.
+         */
+        post: operations["rekap_gaji_konfirmasi_lunas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rekap-gaji/{rekap_id}/rincian/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar rincian potong gaji per anggota (berpaginasi)
+         * @description Hanya Bendahara atau Ketua. Mengembalikan rincian potongan per anggota pada satu rekap.
+         */
+        get: operations["rekap_gaji_rincian_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rekap-gaji/detail/{detail_id}/potongan-toko/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Perbarui potongan belanja toko anggota pada rekap gaji
+         * @description Hanya Bendahara. Mengunci baris rincian dan header rekap, menolak perubahan bila status rekap sudah LUNAS_KOLEKTIF, dan menyegarkan total tagihan rekap.
+         */
+        patch: operations["rekap_gaji_detail_update_toko"];
+        trace?: never;
+    };
+    "/api/v1/rekap-gaji/generate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate rekap potong gaji tanggal 24
+         * @description Hanya Bendahara. Menyusun rincian potongan Simpanan Wajib (Rp150.000), angsuran jatuh tempo/aktif, dan mempertahankan potongan belanja toko pada periode YYYY-MM. Menolak bila rekap periode tersebut sudah berstatus LUNAS_KOLEKTIF.
+         */
+        post: operations["rekap_gaji_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/simpanan/": {
         parameters: {
             query?: never;
@@ -862,6 +1102,11 @@ export interface components {
             readonly pengguna_nama: string;
             readonly pengguna_peran: string;
         };
+        AnggotaAngsuranOpsi: {
+            readonly id: number;
+            readonly no_anggota: string;
+            readonly nama: string;
+        };
         AnggotaCreateInputRequest: {
             nama: string;
             nik: string;
@@ -952,6 +1197,46 @@ export interface components {
             readonly no_anggota_berikutnya: string;
             readonly daftar_jenis_simpanan: components["schemas"]["JenisSimpananOpsi"][];
         };
+        AngsuranRingkasan: {
+            /** Format: decimal */
+            readonly total_pembiayaan: string;
+            /** Format: decimal */
+            readonly terbayar_nominal: string;
+            /** Format: decimal */
+            readonly sisa_nominal: string;
+            readonly lunas_count: number;
+            readonly belum_count: number;
+            readonly pembiayaan_terpilih: components["schemas"]["PembiayaanAngsuranOpsi"] | null;
+            readonly daftar_anggota_pembiayaan: components["schemas"]["AnggotaAngsuranOpsi"][];
+            readonly daftar_pembiayaan_opsi: components["schemas"]["PembiayaanAngsuranOpsi"][];
+            readonly daftar_akad_opsi: components["schemas"]["OpsiPilihan"][];
+            readonly metode_bayar_opsi: components["schemas"]["OpsiPilihan"][];
+            readonly pnd_08_kode: string;
+            readonly pnd_08_catatan: string;
+        };
+        BayarAngsuranInputRequest: {
+            nominal_bayar: string;
+            /** @default 0.00 */
+            potongan_margin: string;
+            /** @default TUNAI */
+            metode_bayar: components["schemas"]["MetodeBayarEnum"];
+            /** @default  */
+            nomor_referensi: string;
+        };
+        BayarAngsuranOutput: {
+            readonly pembayaran: components["schemas"]["BuktiPembayaranAngsuran"];
+            readonly jadwal_id: number;
+            readonly angsuran_ke: number;
+            readonly pembiayaan_id: number;
+            readonly no_pembiayaan: string;
+            readonly pembiayaan_status: components["schemas"]["StatusPembiayaanEnum"];
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_akad_label: string;
+            readonly pnd_08_kode: string;
+            readonly pnd_08_catatan: string;
+        };
         BerandaAnggotaRingkasan: {
             readonly anggota: components["schemas"]["ProfilAnggotaRingkas"] | null;
             /** Format: decimal */
@@ -959,6 +1244,20 @@ export interface components {
             readonly kartu_simpanan: components["schemas"]["KartuSimpananAnggotaItem"][];
             readonly pembiayaan_aktif: components["schemas"]["StatusPembiayaanAnggota"] | null;
             readonly riwayat_terakhir: components["schemas"]["RiwayatTerakhirAnggotaItem"][];
+        };
+        BuktiPembayaranAngsuran: {
+            readonly id: number;
+            readonly no_kuitansi: string;
+            /** Format: date-time */
+            readonly tanggal_bayar: string;
+            /** Format: decimal */
+            readonly nominal_bayar: string;
+            /** Format: decimal */
+            readonly potongan_margin: string;
+            readonly metode_bayar: components["schemas"]["MetodeBayarEnum"];
+            readonly metode_bayar_label: string;
+            readonly nomor_referensi: string | null;
+            readonly bendahara_nama: string;
         };
         DashboardRingkasan: {
             /** Format: date */
@@ -976,6 +1275,32 @@ export interface components {
             readonly distribusi_akad: components["schemas"]["DistribusiAkadItem"][];
             readonly rincian_jenis_simpanan: components["schemas"]["RincianJenisSimpananItem"][];
             readonly aktivitas_terbaru: components["schemas"]["AktivitasTerbaruItem"][];
+        };
+        DetailRekapGajiItem: {
+            readonly id: number;
+            readonly rekap_id: number;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jadwal_angsuran_id: number | null;
+            readonly no_pembiayaan: string | null;
+            readonly angsuran_ke: number | null;
+            /** Format: decimal */
+            readonly nominal_simpanan_wajib: string;
+            /** Format: decimal */
+            readonly nominal_angsuran: string;
+            /** Format: decimal */
+            readonly nominal_simpanan_sukarela: string;
+            /** Format: decimal */
+            readonly subtotal_potongan: string;
+            readonly status_potongan: components["schemas"]["StatusPotonganGajiEnum"];
+            readonly status_potongan_label: string;
+        };
+        DetailRekapGajiPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["DetailRekapGajiItem"][];
         };
         DistribusiAkadItem: {
             readonly kode: string;
@@ -1000,6 +1325,10 @@ export interface components {
             password_baru: string;
             konfirmasi_password: string;
         };
+        GenerateRekapGajiInputRequest: {
+            /** @default  */
+            periode_bulan: string;
+        };
         JadwalAngsuranItem: {
             readonly id: number | null;
             readonly angsuran_ke: number;
@@ -1011,8 +1340,48 @@ export interface components {
             readonly porsi_margin: string;
             /** Format: decimal */
             readonly jumlah_angsuran: string;
-            readonly status_bayar: components["schemas"]["StatusBayarEnum"];
+            readonly status_bayar: components["schemas"]["JadwalAngsuranItemStatusBayarEnum"];
             readonly status_bayar_label: string;
+        };
+        /**
+         * @description * `BELUM_LUNAS` - Belum Lunas
+         *     * `LUNAS` - Lunas
+         *     * `TERLAMBAT` - Terlambat
+         *     * `PRATINJAU` - Pratinjau (Menunggu Cair)
+         * @enum {string}
+         */
+        JadwalAngsuranItemStatusBayarEnum: "BELUM_LUNAS" | "LUNAS" | "TERLAMBAT" | "PRATINJAU";
+        JadwalAngsuranKelolaItem: {
+            readonly id: number;
+            readonly pembiayaan_id: number;
+            readonly no_pembiayaan: string;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_akad_nama: components["schemas"]["NamaAkadEnum"];
+            readonly jenis_akad_label: string;
+            readonly angsuran_ke: number;
+            /** Format: date */
+            readonly jatuh_tempo: string;
+            /** Format: decimal */
+            readonly porsi_pokok: string;
+            /** Format: decimal */
+            readonly porsi_margin: string;
+            /** Format: decimal */
+            readonly jumlah_angsuran: string;
+            readonly status_bayar: components["schemas"]["StatusBayarAngsuranEnum"];
+            readonly status_bayar_label: string;
+            /** Format: date */
+            readonly tanggal_bayar: string | null;
+            readonly cara_bayar: (components["schemas"]["MetodeBayarEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly cara_bayar_label: string | null;
+            readonly bukti: components["schemas"]["BuktiPembayaranAngsuran"] | null;
+        };
+        JadwalAngsuranKelolaPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["JadwalAngsuranKelolaItem"][];
         };
         /**
          * @description * `BPKB_MOTOR` - BPKB Kendaraan Roda Dua (Motor)
@@ -1065,6 +1434,12 @@ export interface components {
          * @enum {string}
          */
         JenisTransaksiSimpananEnum: "SETOR" | "TARIK";
+        /**
+         * @description * `WHATSAPP` - WhatsApp
+         *     * `EMAIL` - Email
+         * @enum {string}
+         */
+        KanalNotifikasiEnum: "WHATSAPP" | "EMAIL";
         KartuSimpananAnggotaItem: {
             readonly kode: string;
             readonly nama: string;
@@ -1090,6 +1465,27 @@ export interface components {
             keputusan: components["schemas"]["KeputusanOtorisasiEnum"];
             /** @default  */
             catatan: string;
+        };
+        KirimNotifikasiInputRequest: {
+            jadwal_ids: number[];
+            kanal: components["schemas"]["KanalNotifikasiEnum"][];
+            /** @default Setiap tanggal 10 */
+            jadwal_pengiriman: string;
+            /** @default  */
+            isi_pesan: string;
+        };
+        KirimNotifikasiOutput: {
+            readonly jumlah_terkirim: number;
+            readonly kanal: components["schemas"]["KanalNotifikasiEnum"][];
+            readonly jadwal_pengiriman: string;
+            readonly pesan: string;
+            readonly pnd_10_kode: string;
+            readonly pnd_10_catatan: string;
+            readonly riwayat: components["schemas"]["NotifikasiRiwayatItem"][];
+        };
+        KonfirmasiLunasRekapInputRequest: {
+            /** @default  */
+            nomor_referensi_transfer: string;
         };
         LoginInputRequest: {
             /** @description Username pengguna atau Nomor Anggota (contoh: bendahara01 atau KKP-2026-001). */
@@ -1127,14 +1523,86 @@ export interface components {
          * @enum {string}
          */
         NamaAkadEnum: "MURABAHAH" | "IJARAH" | "HAWALAH";
+        NotifikasiPenerimaItem: {
+            readonly jadwal_id: number;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly no_hp: string;
+            readonly email_tujuan: string;
+            readonly pembiayaan_id: number;
+            readonly no_pembiayaan: string;
+            readonly jenis_akad_label: string;
+            readonly angsuran_ke: number;
+            /** Format: date */
+            readonly jatuh_tempo: string;
+            /** Format: decimal */
+            readonly jumlah_angsuran: string;
+            readonly sudah_dikirim: boolean;
+            /** Format: date-time */
+            readonly waktu_kirim_terakhir: string | null;
+            readonly kanal_terakhir: (components["schemas"]["KanalNotifikasiEnum"] | components["schemas"]["NullEnum"]) | null;
+        };
+        NotifikasiPenerimaResponse: {
+            readonly jumlah_penerima: number;
+            readonly daftar_penerima: components["schemas"]["NotifikasiPenerimaItem"][];
+            readonly kanal_opsi: components["schemas"]["OpsiPilihan"][];
+            readonly pilihan_jadwal: string[];
+            readonly template_default: string;
+            readonly pnd_10_kode: string;
+            readonly pnd_10_catatan: string;
+        };
+        NotifikasiRiwayatItem: {
+            readonly id: number;
+            /** Format: date-time */
+            readonly waktu_kirim: string;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jadwal_angsuran_id: number;
+            readonly no_pembiayaan: string;
+            readonly angsuran_ke: number;
+            readonly kanal_kirim: components["schemas"]["KanalNotifikasiEnum"];
+            readonly kanal_kirim_label: string;
+            readonly tujuan_kirim: string;
+            readonly isi_pesan: string;
+            readonly status_kirim: components["schemas"]["StatusKirimNotifikasiEnum"];
+            readonly status_kirim_label: string;
+            readonly bendahara_nama: string;
+        };
+        NotifikasiRiwayatPaginated: {
+            readonly count: number;
+            readonly next: string | null;
+            readonly previous: string | null;
+            readonly results: components["schemas"]["NotifikasiRiwayatItem"][];
+        };
         /** @enum {unknown} */
         NullEnum: null;
+        OpsiPilihan: {
+            readonly value: string;
+            readonly label: string;
+        };
         PatchedAnggotaUpdateInputRequest: {
             nama?: string;
             nik?: string;
             status_kepegawaian?: components["schemas"]["StatusKepegawaianEnum"];
             masa_dinas_tahun?: number;
             no_hp?: string;
+        };
+        PatchedUpdatePotonganTokoInputRequest: {
+            nominal_simpanan_sukarela?: string;
+        };
+        PembiayaanAngsuranOpsi: {
+            readonly id: number;
+            readonly no_pembiayaan: string;
+            readonly anggota_id: number;
+            readonly anggota_no: string;
+            readonly anggota_nama: string;
+            readonly jenis_akad_nama: components["schemas"]["NamaAkadEnum"];
+            readonly jenis_akad_label: string;
+            readonly status: components["schemas"]["StatusPembiayaanEnum"];
+            /** Format: decimal */
+            readonly total_kewajiban: string;
         };
         PembiayaanDetailOutput: {
             readonly id: number;
@@ -1456,6 +1924,10 @@ export interface components {
         PesanOutput: {
             pesan: string;
         };
+        PilihanPeriodeRekap: {
+            readonly kode: string;
+            readonly label: string;
+        };
         ProfilAnggotaRingkas: {
             readonly id: number;
             readonly no_anggota: string;
@@ -1520,6 +1992,36 @@ export interface components {
         RefreshOutput: {
             /** @description Access token JWT baru hasil penyegaran sesi. */
             access: string;
+        };
+        RekapGajiRingkasan: {
+            readonly periode_terpilih: string;
+            readonly label_periode_terpilih: string;
+            readonly pilihan_periode: components["schemas"]["PilihanPeriodeRekap"][];
+            readonly rekap_aktif: components["schemas"]["RekapPotongGajiHeader"] | null;
+            readonly daftar_rekap: components["schemas"]["RekapPotongGajiHeader"][];
+        };
+        RekapPotongGajiHeader: {
+            readonly id: number;
+            readonly kode_rekap: string;
+            readonly periode_bulan: string;
+            readonly label_periode: string;
+            /** Format: date */
+            readonly tanggal_cut_off: string;
+            /** Format: decimal */
+            readonly total_simpanan_wajib: string;
+            /** Format: decimal */
+            readonly total_angsuran: string;
+            /** Format: decimal */
+            readonly total_belanja_toko: string;
+            /** Format: decimal */
+            readonly total_tagihan: string;
+            readonly jumlah_anggota: number;
+            readonly status_rekap: components["schemas"]["StatusRekapGajiEnum"];
+            readonly status_rekap_label: string;
+            /** Format: date */
+            readonly tanggal_lunas_kolektif: string | null;
+            readonly nomor_referensi_transfer: string | null;
+            readonly bendahara_nama: string;
         };
         RincianJenisSimpananItem: {
             readonly kode: string;
@@ -1660,11 +2162,9 @@ export interface components {
         /**
          * @description * `BELUM_LUNAS` - Belum Lunas
          *     * `LUNAS` - Lunas
-         *     * `TERLAMBAT` - Terlambat
-         *     * `PRATINJAU` - Pratinjau (Menunggu Cair)
          * @enum {string}
          */
-        StatusBayarEnum: "BELUM_LUNAS" | "LUNAS" | "TERLAMBAT" | "PRATINJAU";
+        StatusBayarAngsuranEnum: "BELUM_LUNAS" | "LUNAS";
         /**
          * @description * `PNS` - PNS
          *     * `PPPK` - PPPK
@@ -1674,6 +2174,13 @@ export interface components {
          * @enum {string}
          */
         StatusKepegawaianEnum: "PNS" | "PPPK" | "HONORER" | "PENSIUNAN" | "PINDAH_TUGAS";
+        /**
+         * @description * `ANTREAN` - Dalam Antrean
+         *     * `TERKIRIM` - Terkirim
+         *     * `GAGAL` - Gagal Kirim
+         * @enum {string}
+         */
+        StatusKirimNotifikasiEnum: "ANTREAN" | "TERKIRIM" | "GAGAL";
         /**
          * @description * `BELUM_DIHITUNG` - Belum Dihitung
          *     * `HAK_PENGEMBALIAN` - Hak Pengembalian ke Anggota
@@ -1715,6 +2222,20 @@ export interface components {
          * @enum {string}
          */
         StatusPengajuanResignEnum: "MENUNGGU_VERIFIKASI" | "DISETUJUI_KELUAR" | "DITOLAK";
+        /**
+         * @description * `TERTAGIH` - Tertagih
+         *     * `TERPOTONG_LUNAS` - Terpotong Lunas
+         *     * `SELISIH_TUNGGAKAN` - Selisih / Tunggakan
+         * @enum {string}
+         */
+        StatusPotonganGajiEnum: "TERTAGIH" | "TERPOTONG_LUNAS" | "SELISIH_TUNGGAKAN";
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `DIKUNCI` - Dikunci (Siap Potong Gaji)
+         *     * `LUNAS_KOLEKTIF` - Lunas Kolektif
+         * @enum {string}
+         */
+        StatusRekapGajiEnum: "DRAFT" | "DIKUNCI" | "LUNAS_KOLEKTIF";
         /**
          * @description * `success` - success
          *     * `warning` - warning
@@ -1764,6 +2285,10 @@ export interface components {
             readonly next: string | null;
             readonly previous: string | null;
             readonly results: components["schemas"]["TransaksiSimpananItem"][];
+        };
+        UpdatePotonganTokoOutput: {
+            readonly detail: components["schemas"]["DetailRekapGajiItem"];
+            readonly rekap: components["schemas"]["RekapPotongGajiHeader"];
         };
     };
     responses: never;
@@ -2167,6 +2692,179 @@ export interface operations {
             };
         };
     };
+    angsuran_jadwal_list: {
+        parameters: {
+            query?: {
+                /** @description Filter akad: MURABAHAH, IJARAH, atau HAWALAH. */
+                akad?: string;
+                /** @description Filter opsional ID anggota. */
+                anggota_id?: number;
+                /** @description Nomor halaman. */
+                page?: number;
+                /** @description Ukuran halaman (maks 100). */
+                page_size?: number;
+                /** @description Filter opsional ID pembiayaan. */
+                pembiayaan_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JadwalAngsuranKelolaPaginated"];
+                };
+            };
+            /** @description Parameter filter tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    angsuran_jadwal_bayar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jadwal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BayarAngsuranInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BayarAngsuranInputRequest"];
+                "multipart/form-data": components["schemas"]["BayarAngsuranInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BayarAngsuranOutput"];
+                };
+            };
+            /** @description Input tidak valid atau sudah lunas. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Jadwal angsuran tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    angsuran_ringkasan: {
+        parameters: {
+            query?: {
+                /** @description Filter akad: MURABAHAH, IJARAH, atau HAWALAH. */
+                akad?: string;
+                /** @description Filter opsional ID anggota. */
+                anggota_id?: number;
+                /** @description Filter opsional ID pembiayaan. */
+                pembiayaan_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AngsuranRingkasan"];
+                };
+            };
+            /** @description Parameter filter tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
     auth_ganti_password: {
         parameters: {
             query?: never;
@@ -2364,6 +3062,140 @@ export interface operations {
                 };
             };
             /** @description Hanya Bendahara atau Ketua yang diizinkan. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    notifikasi_tagihan_kirim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KirimNotifikasiInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["KirimNotifikasiInputRequest"];
+                "multipart/form-data": components["schemas"]["KirimNotifikasiInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KirimNotifikasiOutput"];
+                };
+            };
+            /** @description Penerima atau kanal tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    notifikasi_tagihan_penerima: {
+        parameters: {
+            query?: {
+                /** @description Cari nama, no anggota, no pembiayaan, atau no HP. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifikasiPenerimaResponse"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    notifikasi_tagihan_riwayat: {
+        parameters: {
+            query?: {
+                /** @description Nomor halaman. */
+                page?: number;
+                /** @description Ukuran halaman (maks 100). */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifikasiRiwayatPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3476,6 +4308,337 @@ export interface operations {
                 };
             };
             /** @description Hanya Anggota. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    rekap_gaji_list: {
+        parameters: {
+            query?: {
+                /** @description Periode YYYY-MM (opsional). */
+                periode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RekapGajiRingkasan"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    rekap_gaji_ekspor: {
+        parameters: {
+            query?: {
+                /** @description Format berkas: 'xlsx' (bawaan) atau 'pdf'. */
+                format_file?: string;
+            };
+            header?: never;
+            path: {
+                rekap_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Format ekspor tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Rekap potong gaji tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    rekap_gaji_konfirmasi_lunas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rekap_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["KonfirmasiLunasRekapInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["KonfirmasiLunasRekapInputRequest"];
+                "multipart/form-data": components["schemas"]["KonfirmasiLunasRekapInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RekapPotongGajiHeader"];
+                };
+            };
+            /** @description Rekap sudah berstatus Lunas Kolektif. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Rekap potong gaji tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    rekap_gaji_rincian_list: {
+        parameters: {
+            query?: {
+                /** @description Nomor halaman. */
+                page?: number;
+                /** @description Ukuran halaman (maks 100). */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                rekap_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailRekapGajiPaginated"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara atau Ketua. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Rekap potong gaji tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    rekap_gaji_detail_update_toko: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                detail_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUpdatePotonganTokoInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdatePotonganTokoInputRequest"];
+                "multipart/form-data": components["schemas"]["PatchedUpdatePotonganTokoInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatePotonganTokoOutput"];
+                };
+            };
+            /** @description Nominal tidak valid atau rekap terkunci lunas. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Rincian rekap tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+        };
+    };
+    rekap_gaji_generate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GenerateRekapGajiInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GenerateRekapGajiInputRequest"];
+                "multipart/form-data": components["schemas"]["GenerateRekapGajiInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RekapPotongGajiHeader"];
+                };
+            };
+            /** @description Periode tidak valid atau sudah lunas kolektif. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Autentikasi diperlukan. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalatSeragam"];
+                };
+            };
+            /** @description Hanya Bendahara. */
             403: {
                 headers: {
                     [name: string]: unknown;
