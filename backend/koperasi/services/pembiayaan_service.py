@@ -1,5 +1,6 @@
 """
-Service Modul Pembiayaan Syariah SI-KKPRIS — Tahap 12A (Simulasi, Pengajuan, Agunan).
+Service Modul Pembiayaan Syariah SI-KKPRIS — Tahap 12A & Tahap 12B
+(Simulasi, Pengajuan, Agunan, Daftar, Detail, Persetujuan Kas Two-Man Rule, Realisasi Pencairan).
 Menjadi sumber tunggal logika bisnis untuk controller MVT lama (PembiayaanController)
 dan REST API v1 (/api/v1/pembiayaan/).
 
@@ -10,18 +11,24 @@ Aturan bisnis, presisi & konsistensi (AGENTS.md 4.E, 4.F, 4.G):
 - Hawalah memakai rumus yang sama dengan akad lain (# PENDING PND-02).
 - Limit pembiayaan per anggota belum divalidasi (# PENDING PND-04).
 - Agunan wajib jika pokok > Rp70.000.000 (# PENDING PND-05 untuk syarat agunan lain).
-- Operasi tulis pengajuan dibungkus transaction.atomic() + Anggota.objects.select_for_update().
+- Awal angsuran bulan berikutnya tanggal 24 (# PENDING PND-07).
+- Operasi tulis dibungkus transaction.atomic() + select_for_update() dengan cek status di dalam kunci.
+- Two-Man Rule: Ketua menyetujui pengeluaran kas sebelum Bendahara mencatat realisasi off-system.
 """
 
 import os
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
+from io import BytesIO
 from pathlib import Path
+import openpyxl
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.db.models import Q, Sum
 from django.http import Http404
 from django.utils import timezone
 from django.utils.text import get_valid_filename
@@ -29,13 +36,21 @@ from koperasi.models import (
     Agunan,
     Anggota,
     AuditTrailLog,
+    JadwalAngsuran,
     JenisAgunanChoices,
     JenisAkad,
+    KeputusanOtorisasiChoices,
+    MetodePencairanChoices,
     NamaAkadChoices,
+    PembayaranAngsuran,
     Pembiayaan,
     Pengguna,
     PeranPenggunaChoices,
+    PersetujuanPembiayaan,
+    RealisasiPencairan,
     StatusAnggotaChoices,
+    StatusBayarAngsuranChoices,
+    StatusPembiayaanChoices,
 )
 from koperasi.utils import bersihkan_persen, bersihkan_rupiah
 
@@ -718,3 +733,893 @@ def ambil_berkas_agunan(pengguna: Pengguna, agunan_id: int) -> tuple[Path, str]:
         raise Http404('Berkas fisik agunan tidak ditemukan di server.')
 
     return target_path, target_path.name
+
+
+# ============================================================================
+# TAHAP 12B: DAFTAR, DETAIL, VERIFIKASI, PERSETUJUAN KAS & REALISASI PENCAIRAN
+# ============================================================================
+
+# PENDING PND-07: teks catatan aturan awal angsuran sementara untuk pratinjau jadwal.
+CATATAN_AWAL_ANGSURAN_SEMENTARA = (
+    'Pratinjau jadwal memakai tanggal 24 bulan berikutnya sebagai aturan sementara (belum dikonfirmasi koperasi).'
+)
+
+PRIORITAS_STATUS_PERSETUJUAN_KAS = {
+    StatusPembiayaanChoices.MENUNGGU_PERSETUJUAN_KETUA: 0,
+    StatusPembiayaanChoices.MENUNGGU_VERIFIKASI: 1,
+    StatusPembiayaanChoices.DISETUJUI_KETUA: 2,
+    StatusPembiayaanChoices.AKTIF: 3,
+    StatusPembiayaanChoices.LUNAS: 4,
+    StatusPembiayaanChoices.DITOLAK: 5,
+}
+
+
+def rakit_baris_pembiayaan(qs_pembiayaan) -> list[dict]:
+    """Menyiapkan struktur data baris pembiayaan lengkap dengan progress cicilan, agunan & otorisasi."""
+    hasil: list[dict] = []
+    for pmb in qs_pembiayaan:
+        total_tenor = pmb.tenor_bulan or 1
+        lunas_count = JadwalAngsuran.objects.filter(
+            pembiayaan=pmb,
+            status_bayar=StatusBayarAngsuranChoices.LUNAS,
+        ).count()
+        sisa_kewajiban = (
+            JadwalAngsuran.objects.filter(
+                pembiayaan=pmb,
+                status_bayar=StatusBayarAngsuranChoices.BELUM_LUNAS,
+            ).aggregate(sisa=Sum('jumlah_angsuran'))['sisa']
+        )
+        if sisa_kewajiban is None:
+            sisa_kewajiban = (
+                pmb.total_kewajiban
+                if pmb.status not in (StatusPembiayaanChoices.LUNAS, StatusPembiayaanChoices.DITOLAK)
+                else Decimal('0.00')
+            )
+        persen_progress = int((lunas_count / total_tenor) * 100) if total_tenor > 0 else 0
+        if pmb.status == StatusPembiayaanChoices.LUNAS:
+            persen_progress = 100
+
+        rincian_angsuran = Pembiayaan.hitungRincianAngsuran(
+            harga_pokok=pmb.harga_pokok,
+            margin_persen=pmb.margin_persen,
+            tenor_bulan=total_tenor,
+        )
+        porsi_margin_bulanan = rincian_angsuran[0][1]
+        angsuran_terakhir = rincian_angsuran[-1][2]
+        agunan_utama = pmb.agunan_list.first()
+        verifikasi_bendahara_log = pmb.persetujuan_list.filter(level_persetujuan=1).first()
+        persetujuan_ketua_log = pmb.persetujuan_list.filter(level_persetujuan=2).first()
+
+        hasil.append({
+            'obj': pmb,
+            'lunas_count': lunas_count,
+            'total_tenor': total_tenor,
+            'persen_progress': persen_progress,
+            'sisa_kewajiban': sisa_kewajiban,
+            'porsi_margin_bulanan': porsi_margin_bulanan,
+            'angsuran_terakhir': angsuran_terakhir,
+            'agunan': agunan_utama,
+            'wajib_agunan': pmb.harga_pokok > pmb.jenis_akad.plafon_tanpa_agunan,
+            'verifikasi_bendahara': verifikasi_bendahara_log,
+            'persetujuan_ketua': persetujuan_ketua_log,
+        })
+    return hasil
+
+
+def ambil_ringkasan_daftar_pembiayaan() -> dict:
+    """
+    Menghitung 4 kartu statistik halaman Daftar Pembiayaan (Bendahara & Ketua):
+    Total Pembiayaan, Pembiayaan Aktif, Total Angsuran, Sisa Pembiayaan.
+    """
+    qs_all = Pembiayaan.objects.exclude(status=StatusPembiayaanChoices.DITOLAK)
+    total_pembiayaan = (
+        qs_all.aggregate(total=Sum('harga_pokok'))['total'] or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    jumlah_kontrak_total = Pembiayaan.objects.count()
+
+    qs_aktif = Pembiayaan.objects.filter(status=StatusPembiayaanChoices.AKTIF)
+    jumlah_pembiayaan_aktif = qs_aktif.count()
+    nominal_pembiayaan_aktif = (
+        qs_aktif.aggregate(total=Sum('harga_pokok'))['total'] or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    total_angsuran_masuk = (
+        PembayaranAngsuran.objects.aggregate(total=Sum('nominal_bayar'))['total']
+        or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    jumlah_cicilan_masuk = PembayaranAngsuran.objects.count()
+
+    sisa_pembiayaan = (
+        JadwalAngsuran.objects.filter(
+            pembiayaan__status=StatusPembiayaanChoices.AKTIF,
+            status_bayar=StatusBayarAngsuranChoices.BELUM_LUNAS,
+        ).aggregate(total=Sum('jumlah_angsuran'))['total']
+        or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    menunggu_tindakan_count = Pembiayaan.objects.filter(
+        status__in=[
+            StatusPembiayaanChoices.MENUNGGU_VERIFIKASI,
+            StatusPembiayaanChoices.MENUNGGU_PERSETUJUAN_KETUA,
+            StatusPembiayaanChoices.DISETUJUI_KETUA,
+        ]
+    ).count()
+
+    hari_ini = ambil_tanggal_hari_ini()
+    periode_buka = 1 <= hari_ini.day <= 20
+
+    return {
+        'total_pembiayaan': total_pembiayaan,
+        'jumlah_kontrak_total': jumlah_kontrak_total,
+        'jumlah_pembiayaan_aktif': jumlah_pembiayaan_aktif,
+        'nominal_pembiayaan_aktif': nominal_pembiayaan_aktif,
+        'total_angsuran_masuk': total_angsuran_masuk,
+        'jumlah_cicilan_masuk': jumlah_cicilan_masuk,
+        'sisa_pembiayaan': sisa_pembiayaan,
+        'menunggu_tindakan_count': menunggu_tindakan_count,
+        'tanggal_hari_ini': hari_ini,
+        'periode_buka': periode_buka,
+    }
+
+
+def ambil_queryset_pembiayaan(
+    *,
+    q: str = '',
+    akad: str = '',
+    status_filter: str = '',
+):
+    """Mengambil queryset daftar pembiayaan terfilter untuk pengurus (Bendahara & Ketua)."""
+    qs = (
+        Pembiayaan.objects.select_related('anggota', 'jenis_akad')
+        .prefetch_related('agunan_list', 'persetujuan_list')
+        .all()
+        .order_by('-tanggal_pengajuan', 'no_antrean', '-id')
+    )
+    kata = (q or '').strip()
+    akad_norm = (akad or '').strip().upper()
+    status_norm = (status_filter or '').strip().upper()
+
+    if kata:
+        qs = qs.filter(
+            Q(no_pembiayaan__icontains=kata)
+            | Q(anggota__nama__icontains=kata)
+            | Q(anggota__no_anggota__icontains=kata)
+            | Q(tujuan_pembiayaan__icontains=kata)
+        )
+    if akad_norm in NamaAkadChoices.values:
+        qs = qs.filter(jenis_akad__nama=akad_norm)
+    if status_norm in StatusPembiayaanChoices.values:
+        qs = qs.filter(status=status_norm)
+    return qs
+
+
+def ambil_ringkasan_pembiayaan_saya(pengguna: Pengguna) -> dict:
+    """Mengambil ringkasan pembiayaan pribadi untuk portal mandiri Anggota."""
+    anggota = getattr(pengguna, 'profil_anggota', None)
+    if anggota is None:
+        raise Http404('Profil keanggotaan tidak ditemukan pada akun ini.')
+
+    qs_milik = Pembiayaan.objects.filter(anggota=anggota)
+    total_pokok_anggota = (
+        qs_milik.exclude(status=StatusPembiayaanChoices.DITOLAK).aggregate(
+            total=Sum('harga_pokok')
+        )['total']
+        or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    sisa_kewajiban_anggota = Pembiayaan.hitungSisaKewajibanAnggota(anggota.id)
+    total_terbayar_anggota = (
+        PembayaranAngsuran.objects.filter(
+            jadwal_angsuran__pembiayaan__anggota=anggota
+        ).aggregate(total=Sum('nominal_bayar'))['total']
+        or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    hari_ini = ambil_tanggal_hari_ini()
+    periode_buka = 1 <= hari_ini.day <= 20
+
+    return {
+        'anggota_id': anggota.id,
+        'anggota_no': anggota.no_anggota,
+        'anggota_nama': anggota.nama,
+        'total_pokok_anggota': total_pokok_anggota,
+        'sisa_kewajiban_anggota': sisa_kewajiban_anggota,
+        'total_terbayar_anggota': total_terbayar_anggota,
+        'jumlah_kontrak': qs_milik.count(),
+        'jumlah_aktif': qs_milik.filter(status=StatusPembiayaanChoices.AKTIF).count(),
+        'jumlah_menunggu': qs_milik.filter(
+            status__in=[
+                StatusPembiayaanChoices.MENUNGGU_VERIFIKASI,
+                StatusPembiayaanChoices.MENUNGGU_PERSETUJUAN_KETUA,
+                StatusPembiayaanChoices.DISETUJUI_KETUA,
+            ]
+        ).count(),
+        'tanggal_hari_ini': hari_ini,
+        'periode_buka': periode_buka,
+    }
+
+
+def ambil_queryset_pembiayaan_saya(pengguna: Pengguna, *, status_filter: str = ''):
+    """Mengambil daftar kontrak pembiayaan pribadi milik anggota yang sedang masuk."""
+    anggota = getattr(pengguna, 'profil_anggota', None)
+    if anggota is None:
+        raise Http404('Profil keanggotaan tidak ditemukan pada akun ini.')
+
+    qs = (
+        Pembiayaan.objects.select_related('anggota', 'jenis_akad')
+        .prefetch_related('agunan_list', 'persetujuan_list')
+        .filter(anggota=anggota)
+        .order_by('-tanggal_pengajuan', '-id')
+    )
+    status_norm = (status_filter or '').strip().upper()
+    if status_norm in StatusPembiayaanChoices.values:
+        qs = qs.filter(status=status_norm)
+    return qs
+
+
+def buat_pratinjau_jadwal_angsuran(pembiayaan: Pembiayaan) -> list[dict]:
+    """
+    Menyusun pratinjau kartu jadwal angsuran sebelum pembiayaan dicairkan,
+    memakai fungsi tunggal Pembiayaan.hitungRincianAngsuran (Tahap 8B).
+    PENDING PND-07: pratinjau memakai aturan sementara (bulan berikutnya, tgl 24).
+    """
+    pratinjau_list: list[dict] = []
+    tgl_acuan = pembiayaan.tanggal_pengajuan or ambil_tanggal_hari_ini()
+    rincian_pratinjau = Pembiayaan.hitungRincianAngsuran(
+        harga_pokok=pembiayaan.harga_pokok,
+        margin_persen=pembiayaan.margin_persen,
+        tenor_bulan=pembiayaan.tenor_bulan,
+    )
+    for ke, (pokok_ke, margin_ke, jumlah_ke) in enumerate(rincian_pratinjau, start=1):
+        tahun = tgl_acuan.year + ((tgl_acuan.month - 1 + ke) // 12)
+        bulan = ((tgl_acuan.month - 1 + ke) % 12) + 1
+        pratinjau_list.append({
+            'id': None,
+            'angsuran_ke': ke,
+            'jatuh_tempo': date(tahun, bulan, 24),
+            'porsi_pokok': pokok_ke,
+            'porsi_margin': margin_ke,
+            'jumlah_angsuran': jumlah_ke,
+            'status_bayar': 'PRATINJAU',
+            'status_bayar_label': 'Pratinjau (Menunggu Cair)',
+            'get_status_bayar_display': 'Pratinjau (Menunggu Cair)',
+        })
+    return pratinjau_list
+
+
+def ambil_detail_pembiayaan(pengguna: Pengguna, pembiayaan_id: int) -> dict:
+    """
+    Mengambil detail lengkap satu kontrak pembiayaan beserta agunan, log persetujuan,
+    realisasi pencairan, stepper status 3 tahap, dan kartu/pratinjau jadwal angsuran.
+    RBAC: Bendahara & Ketua bebas; Anggota hanya boleh melihat pembiayaan miliknya sendiri.
+    """
+    try:
+        pembiayaan = (
+            Pembiayaan.objects.select_related('anggota', 'jenis_akad')
+            .prefetch_related('agunan_list', 'persetujuan_list__pejabat')
+            .get(pk=pembiayaan_id)
+        )
+    except Pembiayaan.DoesNotExist as exc:
+        raise Http404('Data pembiayaan tidak ditemukan.') from exc
+
+    if pengguna.peran == PeranPenggunaChoices.ANGGOTA:
+        anggota_login = getattr(pengguna, 'profil_anggota', None)
+        if not anggota_login or pembiayaan.anggota_id != anggota_login.id:
+            raise PermissionDenied(
+                'Akses ditolak: Anda hanya dapat melihat detail pembiayaan milik Anda sendiri.'
+            )
+
+    simulasi = Pembiayaan.hitungSimulasiMarginFlat(
+        harga_pokok=pembiayaan.harga_pokok,
+        margin_persen=pembiayaan.margin_persen,
+        tenor_bulan=pembiayaan.tenor_bulan,
+    )
+
+    qs_jadwal = JadwalAngsuran.objects.filter(pembiayaan=pembiayaan).order_by('angsuran_ke')
+    jadwal_sudah_terbit = qs_jadwal.exists()
+
+    if jadwal_sudah_terbit:
+        daftar_jadwal_db = list(qs_jadwal)
+        jadwal_items = [
+            {
+                'id': j.id,
+                'angsuran_ke': j.angsuran_ke,
+                'jatuh_tempo': j.jatuh_tempo,
+                'porsi_pokok': j.porsi_pokok,
+                'porsi_margin': j.porsi_margin,
+                'jumlah_angsuran': j.jumlah_angsuran,
+                'status_bayar': j.status_bayar,
+                'status_bayar_label': j.get_status_bayar_display(),
+            }
+            for j in daftar_jadwal_db
+        ]
+        lunas_count = sum(
+            1 for j in daftar_jadwal_db if j.status_bayar == StatusBayarAngsuranChoices.LUNAS
+        )
+        sisa_kewajiban = sum(
+            (
+                j.jumlah_angsuran
+                for j in daftar_jadwal_db
+                if j.status_bayar == StatusBayarAngsuranChoices.BELUM_LUNAS
+            ),
+            Decimal('0.00'),
+        ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        jadwal_mentah = daftar_jadwal_db
+    else:
+        pratinjau_list = buat_pratinjau_jadwal_angsuran(pembiayaan)
+        jadwal_items = [
+            {
+                'id': None,
+                'angsuran_ke': item['angsuran_ke'],
+                'jatuh_tempo': item['jatuh_tempo'],
+                'porsi_pokok': item['porsi_pokok'],
+                'porsi_margin': item['porsi_margin'],
+                'jumlah_angsuran': item['jumlah_angsuran'],
+                'status_bayar': item['status_bayar'],
+                'status_bayar_label': item['status_bayar_label'],
+            }
+            for item in pratinjau_list
+        ]
+        lunas_count = 0
+        sisa_kewajiban = (
+            pembiayaan.total_kewajiban
+            if pembiayaan.status not in (StatusPembiayaanChoices.LUNAS, StatusPembiayaanChoices.DITOLAK)
+            else Decimal('0.00')
+        )
+        jadwal_mentah = pratinjau_list
+
+    total_pokok_jadwal = sum(
+        (item['porsi_pokok'] for item in jadwal_items),
+        Decimal('0.00'),
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    total_margin_jadwal = sum(
+        (item['porsi_margin'] for item in jadwal_items),
+        Decimal('0.00'),
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    total_angsuran_jadwal = sum(
+        (item['jumlah_angsuran'] for item in jadwal_items),
+        Decimal('0.00'),
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    total_tenor = pembiayaan.tenor_bulan or 1
+    persen_progress = int((lunas_count / total_tenor) * 100) if total_tenor > 0 else 0
+    if pembiayaan.status == StatusPembiayaanChoices.LUNAS:
+        persen_progress = 100
+
+    daftar_agunan = list(Agunan.ambilAgunanPembiayaan(pembiayaan.id))
+    log_verifikasi_bendahara = pembiayaan.persetujuan_list.filter(level_persetujuan=1).first()
+    log_persetujuan_ketua = pembiayaan.persetujuan_list.filter(level_persetujuan=2).first()
+    realisasi_obj = (
+        RealisasiPencairan.objects.select_related('bendahara')
+        .filter(pembiayaan=pembiayaan)
+        .first()
+    )
+
+    step_diajukan_selesai = True
+    step_ketua_selesai = pembiayaan.status in (
+        StatusPembiayaanChoices.DISETUJUI_KETUA,
+        StatusPembiayaanChoices.AKTIF,
+        StatusPembiayaanChoices.LUNAS,
+    )
+    step_realisasi_selesai = pembiayaan.status in (
+        StatusPembiayaanChoices.AKTIF,
+        StatusPembiayaanChoices.LUNAS,
+    ) or bool(realisasi_obj)
+
+    return {
+        'pembiayaan': pembiayaan,
+        'simulasi': simulasi,
+        'jadwal_sudah_terbit': jadwal_sudah_terbit,
+        'jadwal_items': jadwal_items,
+        'jadwal_mentah': jadwal_mentah,
+        'total_pokok_jadwal': total_pokok_jadwal,
+        'total_margin_jadwal': total_margin_jadwal,
+        'total_angsuran_jadwal': total_angsuran_jadwal,
+        'lunas_count': lunas_count,
+        'sisa_kewajiban': sisa_kewajiban,
+        'persen_progress': persen_progress,
+        'daftar_agunan': daftar_agunan,
+        'log_verifikasi_bendahara': log_verifikasi_bendahara,
+        'log_persetujuan_ketua': log_persetujuan_ketua,
+        'realisasi_obj': realisasi_obj,
+        'step_diajukan_selesai': step_diajukan_selesai,
+        'step_ketua_selesai': step_ketua_selesai,
+        'step_realisasi_selesai': step_realisasi_selesai,
+        'kode_pending_jadwal': 'PND-07',
+        'catatan_jadwal': CATATAN_AWAL_ANGSURAN_SEMENTARA,
+    }
+
+
+def ambil_ringkasan_persetujuan_kas() -> dict:
+    """
+    Menghitung 3 kartu statistik halaman Persetujuan Kas (Ketua & Bendahara):
+    Pengajuan Kas, Menunggu Persetujuan, dan Disetujui.
+    """
+    qs_all = Pembiayaan.objects.all()
+    total_pengajuan_count = qs_all.count()
+    total_pengajuan_nominal = (
+        qs_all.aggregate(total=Sum('harga_pokok'))['total'] or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    qs_menunggu = qs_all.filter(
+        status__in=[
+            StatusPembiayaanChoices.MENUNGGU_VERIFIKASI,
+            StatusPembiayaanChoices.MENUNGGU_PERSETUJUAN_KETUA,
+        ]
+    )
+    menunggu_count = qs_menunggu.count()
+    menunggu_nominal = (
+        qs_menunggu.aggregate(total=Sum('harga_pokok'))['total'] or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    qs_disetujui = qs_all.filter(
+        status__in=[
+            StatusPembiayaanChoices.DISETUJUI_KETUA,
+            StatusPembiayaanChoices.AKTIF,
+            StatusPembiayaanChoices.LUNAS,
+        ]
+    )
+    disetujui_count = qs_disetujui.count()
+    disetujui_nominal = (
+        qs_disetujui.aggregate(total=Sum('harga_pokok'))['total'] or Decimal('0.00')
+    ).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    return {
+        'total_pengajuan_count': total_pengajuan_count,
+        'total_pengajuan_nominal': total_pengajuan_nominal,
+        'menunggu_count': menunggu_count,
+        'menunggu_nominal': menunggu_nominal,
+        'disetujui_count': disetujui_count,
+        'disetujui_nominal': disetujui_nominal,
+    }
+
+
+def ambil_daftar_persetujuan_kas(
+    *,
+    q: str = '',
+    status_filter: str = '',
+) -> list[Pembiayaan]:
+    """
+    Mengambil daftar pengajuan kas terurut berdasarkan prioritas aksi Ketua:
+    MENUNGGU_PERSETUJUAN_KETUA -> MENUNGGU_VERIFIKASI -> DISETUJUI_KETUA -> AKTIF -> LUNAS -> DITOLAK.
+    """
+    qs = (
+        Pembiayaan.objects.select_related('anggota', 'jenis_akad')
+        .prefetch_related('agunan_list', 'persetujuan_list__pejabat')
+        .all()
+    )
+    kata = (q or '').strip()
+    status_norm = (status_filter or '').strip().upper()
+    if kata:
+        qs = qs.filter(
+            Q(no_pembiayaan__icontains=kata)
+            | Q(anggota__nama__icontains=kata)
+            | Q(anggota__no_anggota__icontains=kata)
+            | Q(tujuan_pembiayaan__icontains=kata)
+        )
+    if status_norm in StatusPembiayaanChoices.values:
+        qs = qs.filter(status=status_norm)
+
+    daftar_semua = list(qs.order_by('-tanggal_pengajuan', 'no_antrean', '-id'))
+    daftar_semua.sort(
+        key=lambda x: (PRIORITAS_STATUS_PERSETUJUAN_KAS.get(x.status, 9), x.no_antrean, -x.id)
+    )
+    return daftar_semua
+
+
+def verifikasi_bendahara(
+    pembiayaan_id: int,
+    bendahara: Pengguna,
+    keputusan: str = KeputusanOtorisasiChoices.DISETUJUI,
+    catatan: str = '',
+    ip_address: str = '127.0.0.1',
+) -> PersetujuanPembiayaan:
+    """
+    Memproses verifikasi administrasi tahap 1 oleh Bendahara (Level 1) sebelum diteruskan
+    ke antrean Persetujuan Kas Ketua (Level 2 — Two-Man Rule).
+    """
+    if bendahara.peran != PeranPenggunaChoices.BENDAHARA:
+        raise ValidationError(
+            'Verifikasi administrasi tahap pertama hanya dapat dilakukan oleh Bendahara.'
+        )
+
+    keputusan_norm = (keputusan or KeputusanOtorisasiChoices.DISETUJUI).strip().upper()
+    if keputusan_norm not in KeputusanOtorisasiChoices.values:
+        raise ValidationError(
+            {'keputusan': ['Keputusan verifikasi harus berupa DISETUJUI atau DITOLAK.']}
+        )
+
+    catatan_bersih = (catatan or '').strip() or (
+        'Berkas pengajuan & kelayakan diverifikasi Bendahara, diteruskan ke Ketua.'
+        if keputusan_norm == KeputusanOtorisasiChoices.DISETUJUI
+        else 'Pengajuan pembiayaan ditolak pada tahap verifikasi Bendahara.'
+    )
+
+    with transaction.atomic():
+        try:
+            pembiayaan = (
+                Pembiayaan.objects.select_for_update()
+                .select_related('anggota')
+                .get(pk=pembiayaan_id)
+            )
+        except Pembiayaan.DoesNotExist as exc:
+            raise Http404('Data pembiayaan tidak ditemukan.') from exc
+
+        if pembiayaan.status != StatusPembiayaanChoices.MENUNGGU_VERIFIKASI:
+            raise ValidationError(
+                f'Pembiayaan {pembiayaan.no_pembiayaan} sudah berstatus '
+                f'{pembiayaan.get_status_display()} dan tidak dapat diverifikasi ulang.'
+            )
+
+        persetujuan = PersetujuanPembiayaan.simpanKeputusanOtorisasi(
+            pembiayaan_id=pembiayaan.id,
+            pejabat_id=bendahara.id,
+            keputusan=keputusan_norm,
+            catatan=catatan_bersih[:255],
+            level_persetujuan=1,
+        )
+        status_baru = (
+            StatusPembiayaanChoices.MENUNGGU_PERSETUJUAN_KETUA
+            if keputusan_norm == KeputusanOtorisasiChoices.DISETUJUI
+            else StatusPembiayaanChoices.DITOLAK
+        )
+        Pembiayaan.perbaruiStatusPembiayaan(pembiayaan.id, status_baru)
+
+        AuditTrailLog.catatLogAudit(
+            pengguna_id=bendahara.id,
+            aksi='VERIFIKASI_PEMBIAYAAN_BENDAHARA',
+            nama_tabel='persetujuan_pembiayaan',
+            record_id=persetujuan.id,
+            detail=(
+                f"Verifikasi Level 1 Bendahara untuk {pembiayaan.no_pembiayaan} "
+                f"({pembiayaan.anggota.nama}): {keputusan_norm} -> Status: {status_baru}."
+            ),
+            ip_address=ip_address,
+        )
+        return persetujuan
+
+
+def setujui_pengeluaran_kas(
+    pembiayaan_id: int,
+    pejabat: Pengguna,
+    keputusan: str,
+    catatan: str = '',
+    ip_address: str = '127.0.0.1',
+) -> PersetujuanPembiayaan:
+    """
+    Memproses otorisasi pengeluaran kas pembiayaan oleh Ketua Koperasi
+    (SQ-05 — UC-06/UC-09, FR-FIN-05, BR-04 Two-Man Rule).
+    Status diperiksa di dalam transaction.atomic() + select_for_update() untuk menolak aksi ganda.
+    """
+    if pejabat.peran != PeranPenggunaChoices.KETUA:
+        raise ValidationError(
+            'Otorisasi pengeluaran kas (Two-Man Rule) hanya dapat dieksekusi oleh Ketua Koperasi.'
+        )
+
+    keputusan_norm = (keputusan or '').strip().upper()
+    if keputusan_norm not in KeputusanOtorisasiChoices.values:
+        raise ValidationError(
+            {'keputusan': ['Keputusan otorisasi Ketua harus berupa DISETUJUI atau DITOLAK.']}
+        )
+
+    catatan_bersih = (catatan or '').strip() or (
+        'Pengeluaran kas pembiayaan disetujui oleh Ketua Koperasi (Two-Man Rule).'
+        if keputusan_norm == KeputusanOtorisasiChoices.DISETUJUI
+        else 'Pengajuan pengeluaran kas pembiayaan ditolak oleh Ketua Koperasi.'
+    )
+
+    with transaction.atomic():
+        try:
+            pembiayaan = (
+                Pembiayaan.objects.select_for_update()
+                .select_related('anggota')
+                .get(pk=pembiayaan_id)
+            )
+        except Pembiayaan.DoesNotExist as exc:
+            raise Http404('Data pembiayaan tidak ditemukan.') from exc
+
+        if pembiayaan.status not in (
+            StatusPembiayaanChoices.MENUNGGU_VERIFIKASI,
+            StatusPembiayaanChoices.MENUNGGU_PERSETUJUAN_KETUA,
+        ):
+            raise ValidationError(
+                f'Pembiayaan {pembiayaan.no_pembiayaan} sudah berstatus '
+                f'{pembiayaan.get_status_display()} dan tidak dapat diproses ulang.'
+            )
+
+        persetujuan = PersetujuanPembiayaan.simpanKeputusanOtorisasi(
+            pembiayaan_id=pembiayaan.id,
+            pejabat_id=pejabat.id,
+            keputusan=keputusan_norm,
+            catatan=catatan_bersih[:255],
+            level_persetujuan=2,
+        )
+        status_baru = (
+            StatusPembiayaanChoices.DISETUJUI_KETUA
+            if keputusan_norm == KeputusanOtorisasiChoices.DISETUJUI
+            else StatusPembiayaanChoices.DITOLAK
+        )
+        Pembiayaan.perbaruiStatusPembiayaan(pembiayaan.id, status_baru)
+
+        AuditTrailLog.catatLogAudit(
+            pengguna_id=pejabat.id,
+            aksi='OTORISASI_KAS_KETUA',
+            nama_tabel='persetujuan_pembiayaan',
+            record_id=persetujuan.id,
+            detail=(
+                f"Otorisasi Kas Ketua (Level 2) untuk {pembiayaan.no_pembiayaan} "
+                f"({pembiayaan.anggota.nama} - Rp{pembiayaan.harga_pokok:,.2f}): "
+                f"{keputusan_norm}. Catatan: {catatan_bersih}"
+            ),
+            ip_address=ip_address,
+        )
+        return persetujuan
+
+
+def catat_realisasi_pencairan(
+    pembiayaan_id: int,
+    bendahara: Pengguna,
+    data_realisasi: dict,
+    berkas_bukti=None,
+    ip_address: str = '127.0.0.1',
+    *,
+    validasi_ketat: bool = False,
+) -> RealisasiPencairan:
+    """
+    Mencatat realisasi pencairan dana off-system oleh Bendahara setelah disetujui Ketua,
+    mengubah status pembiayaan menjadi AKTIF, dan otomatis membangkitkan Kartu Jadwal Angsuran
+    memakai fungsi tunggal Pembiayaan.hitungRincianAngsuran (SQ-06 — UC-10, FR-FIN-06, BR-04, BR-05).
+    """
+    if bendahara.peran != PeranPenggunaChoices.BENDAHARA:
+        raise ValidationError(
+            'Pencatatan realisasi pencairan hanya dapat dilakukan oleh Bendahara.'
+        )
+
+    metode_raw = (data_realisasi.get('metode_pencairan') or '').strip().upper()
+    if not metode_raw:
+        metode_pencairan = MetodePencairanChoices.TRANSFER_BANK
+    elif metode_raw not in MetodePencairanChoices.values:
+        if validasi_ketat:
+            raise ValidationError(
+                {'metode_pencairan': ['Metode pencairan harus berupa TRANSFER_BANK atau TUNAI.']}
+            )
+        metode_pencairan = MetodePencairanChoices.TRANSFER_BANK
+    else:
+        metode_pencairan = metode_raw
+
+    tgl_raw = data_realisasi.get('tanggal_realisasi')
+    if tgl_raw in (None, ''):
+        tgl_realisasi = ambil_tanggal_hari_ini()
+    elif isinstance(tgl_raw, date):
+        tgl_realisasi = tgl_raw
+    elif isinstance(tgl_raw, str):
+        try:
+            tgl_realisasi = date.fromisoformat(tgl_raw.strip())
+        except ValueError as exc:
+            raise ValidationError(
+                {'tanggal_realisasi': ['Format tanggal realisasi harus YYYY-MM-DD.']}
+            ) from exc
+    else:
+        raise ValidationError({'tanggal_realisasi': ['Format tanggal realisasi tidak valid.']})
+
+    if berkas_bukti:
+        validasi_berkas_agunan(berkas_bukti, nama_field='bukti_transfer')
+
+    with transaction.atomic():
+        try:
+            pembiayaan = (
+                Pembiayaan.objects.select_for_update()
+                .select_related('anggota')
+                .get(pk=pembiayaan_id)
+            )
+        except Pembiayaan.DoesNotExist as exc:
+            raise Http404('Data pembiayaan tidak ditemukan.') from exc
+
+        if pembiayaan.status != StatusPembiayaanChoices.DISETUJUI_KETUA:
+            raise ValidationError(
+                'Pencairan hanya dapat direalisasikan untuk pembiayaan yang telah disetujui Ketua (Two-Man Rule).'
+            )
+        if RealisasiPencairan.objects.filter(pembiayaan=pembiayaan).exists():
+            raise ValidationError(
+                f'Realisasi pencairan untuk {pembiayaan.no_pembiayaan} sudah pernah dicatat.'
+            )
+
+        nomor_referensi = (data_realisasi.get('nomor_referensi_bank') or '').strip()
+        if not nomor_referensi:
+            nomor_referensi = f"REF-{pembiayaan.no_pembiayaan}-{ambil_tanggal_hari_ini():%Y%m%d}"
+
+        raw_nominal_cair = data_realisasi.get('nominal_cair')
+        if raw_nominal_cair not in (None, ''):
+            try:
+                nominal_cair = bersihkan_rupiah(raw_nominal_cair)
+            except ValidationError as exc:
+                pesan_list = exc.messages if hasattr(exc, 'messages') else [str(exc)]
+                raise ValidationError({'nominal_cair': pesan_list}) from exc
+            if nominal_cair <= Decimal('0.00'):
+                raise ValidationError(
+                    {'nominal_cair': ['Nominal pencairan harus lebih besar dari Rp 0.']}
+                )
+        else:
+            nominal_cair = pembiayaan.harga_pokok
+
+        if berkas_bukti:
+            bukti_url = simpan_berkas_pembiayaan(
+                berkas_bukti,
+                'pencairan',
+                pembiayaan.no_pembiayaan,
+                validasi=True,
+                nama_field='bukti_transfer',
+            )
+        elif data_realisasi.get('bukti_transfer_url'):
+            bukti_url = str(data_realisasi['bukti_transfer_url']).strip()
+        else:
+            bukti_url = f"media/pencairan/bukti_{pembiayaan.no_pembiayaan.lower()}.pdf"
+
+        realisasi = RealisasiPencairan.simpanRealisasiPencairan(
+            pembiayaan_id=pembiayaan.id,
+            data_realisasi={
+                'bendahara_id': bendahara.id,
+                'tanggal_realisasi': tgl_realisasi,
+                'metode_pencairan': metode_pencairan,
+                'nomor_referensi_bank': nomor_referensi[:100],
+                'nominal_cair': nominal_cair,
+                'bukti_transfer_url': bukti_url,
+            },
+        )
+
+        Pembiayaan.perbaruiStatusPembiayaan(
+            pembiayaan_id=pembiayaan.id,
+            status_baru=StatusPembiayaanChoices.AKTIF,
+            tanggal_cair=tgl_realisasi,
+        )
+
+        # Auto-generate Kartu Jadwal Angsuran sejumlah tenor_bulan (fungsi tunggal Tahap 8B)
+        if not JadwalAngsuran.objects.filter(pembiayaan=pembiayaan).exists():
+            JadwalAngsuran.generateJadwalAngsuran(
+                pembiayaan_id=pembiayaan.id,
+                tenor_bulan=pembiayaan.tenor_bulan,
+                harga_pokok=pembiayaan.harga_pokok,
+                margin_persen=pembiayaan.margin_persen,
+                tanggal_mulai=tgl_realisasi,
+            )
+
+        AuditTrailLog.catatLogAudit(
+            pengguna_id=bendahara.id,
+            aksi='REALISASI_PENCAIRAN_PEMBIAYAAN',
+            nama_tabel='realisasi_pencairan',
+            record_id=realisasi.id,
+            detail=(
+                f"Realisasi pencairan off-system {pembiayaan.no_pembiayaan} ({pembiayaan.anggota.nama}) "
+                f"sebesar Rp{realisasi.nominal_cair:,.2f} via {realisasi.get_metode_pencairan_display()} "
+                f"(Ref: {realisasi.nomor_referensi_bank}). Kartu angsuran {pembiayaan.tenor_bulan} bulan diterbitkan."
+            ),
+            ip_address=ip_address,
+        )
+        return realisasi
+
+
+def ambil_berkas_realisasi(pengguna: Pengguna, pembiayaan_id: int) -> tuple[Path, str]:
+    """
+    Mengambil path absolut berkas bukti transfer realisasi secara terotorisasi:
+    - Bendahara dan Ketua dapat mengakses seluruh bukti realisasi.
+    - Anggota hanya dapat mengakses bukti realisasi milik pembiayaannya sendiri.
+    """
+    try:
+        realisasi = RealisasiPencairan.objects.select_related('pembiayaan__anggota').get(
+            pembiayaan_id=pembiayaan_id
+        )
+    except RealisasiPencairan.DoesNotExist as exc:
+        raise Http404('Data realisasi pencairan tidak ditemukan.') from exc
+
+    if pengguna.peran == PeranPenggunaChoices.ANGGOTA:
+        anggota_login = getattr(pengguna, 'profil_anggota', None)
+        if not anggota_login or realisasi.pembiayaan.anggota_id != anggota_login.id:
+            raise PermissionDenied(
+                'Akses ditolak: Anda hanya dapat mengakses bukti pencairan milik Anda sendiri.'
+            )
+
+    berkas_url = (realisasi.bukti_transfer_url or '').strip()
+    if not berkas_url:
+        raise Http404('Berkas bukti pencairan belum tersedia.')
+
+    rel = berkas_url[6:] if berkas_url.startswith('media/') else berkas_url.lstrip('/')
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    target_path = (media_root / rel).resolve()
+    try:
+        target_path.relative_to(media_root)
+    except ValueError as exc:
+        raise Http404('Lokasi berkas bukti pencairan tidak valid.') from exc
+
+    if not target_path.is_file():
+        raise Http404('Berkas fisik bukti pencairan tidak ditemukan di server.')
+
+    return target_path, target_path.name
+
+
+def buat_excel_daftar_pembiayaan(
+    *,
+    q: str = '',
+    akad: str = '',
+    status_filter: str = '',
+) -> tuple[BytesIO, str]:
+    """
+    Membangkitkan berkas Excel (.xlsx) rekapitulasi daftar pembiayaan syariah
+    dengan nilai numerik presisi Decimal (tanpa float()).
+    """
+    qs = ambil_queryset_pembiayaan(q=q, akad=akad, status_filter=status_filter)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'Daftar Pembiayaan'
+
+    header_font = Font(bold=True, color='FFFFFF')
+    header_fill = PatternFill(start_color='14452F', end_color='14452F', fill_type='solid')
+    thin_border = Border(
+        left=Side(style='thin', color='CBD5E1'),
+        right=Side(style='thin', color='CBD5E1'),
+        top=Side(style='thin', color='CBD5E1'),
+        bottom=Side(style='thin', color='CBD5E1'),
+    )
+
+    hari_ini = ambil_tanggal_hari_ini()
+    ws.append(['REKAPITULASI DAFTAR PEMBIAYAAN SYARIAH — SI-KKPRIS SMKN 1 KOTA SOLOK'])
+    ws['A1'].font = Font(bold=True, size=12)
+    ws.append([f'Tanggal Unduh: {hari_ini:%d/%m/%Y}'])
+    ws.append([])
+
+    headers = [
+        'No',
+        'No. Pembiayaan',
+        'Antrean',
+        'Tanggal Pengajuan',
+        'No. Anggota',
+        'Nama Anggota',
+        'Akad Syariah',
+        'Harga Pokok (Rp)',
+        'Total Margin/Ujrah (Rp)',
+        'Total Kewajiban (Rp)',
+        'Tenor (Bln)',
+        'Angsuran/Bulan (Rp)',
+        'Status',
+        'Tujuan Pembiayaan',
+    ]
+    ws.append(headers)
+    for col_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=4, column=col_idx)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = Alignment(horizontal='center', vertical='center')
+
+    for idx, pmb in enumerate(qs, start=1):
+        row_data = [
+            idx,
+            pmb.no_pembiayaan,
+            pmb.no_antrean,
+            pmb.tanggal_pengajuan.strftime('%d/%m/%Y'),
+            pmb.anggota.no_anggota,
+            pmb.anggota.nama,
+            pmb.jenis_akad.get_nama_display(),
+            pmb.harga_pokok,
+            pmb.total_margin,
+            pmb.total_kewajiban,
+            pmb.tenor_bulan,
+            pmb.angsuran_bulanan,
+            pmb.get_status_display(),
+            pmb.tujuan_pembiayaan,
+        ]
+        ws.append(row_data)
+        curr_row = 4 + idx
+        for col_idx in range(1, len(headers) + 1):
+            c = ws.cell(row=curr_row, column=col_idx)
+            c.border = thin_border
+            if col_idx in (8, 9, 10, 12):
+                c.number_format = '#,##0.00'
+
+    for col in ws.columns:
+        max_len = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[col[0].column_letter].width = min(max(max_len + 3, 12), 40)
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    filename = f"Daftar_Pembiayaan_SI-KKPRIS_{hari_ini:%Y%m%d}.xlsx"
+    return output, filename
