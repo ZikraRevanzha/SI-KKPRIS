@@ -645,3 +645,47 @@ docs(web): perbarui log pengerjaan tahap 12b
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Tahap 12B terverifikasi & di-commit — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (63 test lulus di MySQL). Frontend: `lint` (0 error/warning), `typecheck` (lulus), `test` (11 file, 49 test lulus), `build` (`✓ built`).
 * **Rencana Berikutnya:** Lanjut **Tahap 13** (Angsuran, Rekap Potong Gaji tanggal 24, dan Notifikasi Tagihan tanggal 10) pada sesi ini.
+
+---
+
+## 📅 30 November 2026 — Tahap 13
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Tahap 13 (Backend & Frontend):** Modul **Kelola Angsuran, Rekap Potong Gaji (Tanggal 24), dan Notifikasi Tagihan (Tanggal 10)** (`UC-11`, `UC-12`, `UC-14` | `FR-ANG-01` s.d. `FR-ANG-03`, `FR-RKP-01` s.d. `FR-RKP-03`, `FR-NTF-01`) mencakup inventaris `docs/api-angsuran-rekap.md`, ekstraksi sumber tunggal `koperasi/services/rekap_notifikasi_service.py`, 12 rute REST API v1 (`/api/v1/angsuran/*`, `/api/v1/rekap-gaji/*`, `/api/v1/notifikasi-tagihan/*` beserta unduhan Excel/PDF `FileResponse`), regenerasi `backend/docs/openapi.yaml` & `web/src/api/schema.d.ts`, serta implementasi 3 halaman wireframe React (**Kelola Angsuran**, **Rekap Potong Gaji**, **Notifikasi Tagihan**) lengkap dengan pengujian backend (MySQL), frontend (Vitest), dan verifikasi E2E proxy Vite → Django.
+
+### 🛠️ Rincian Perubahan
+1. **Inventaris & Service Tunggal (`docs/api-angsuran-rekap.md`, `backend/koperasi/services/rekap_notifikasi_service.py`, `pembiayaan_controller.py`, `rekap_notifikasi_controller.py`):**
+   * Menulis pemetaan lengkap fungsi lama → service → endpoint pada `docs/api-angsuran-rekap.md` (menempatkan `cetak_kuitansi_angsuran_view` sebagai bagian MVT yang PDF API-nya masuk Tahap 14A).
+   * Mengekstrak seluruh logika kelola angsuran, pembayaran cicilan (`select_for_update` pada `JadwalAngsuran`, tolak bayar ganda, otomatis melunasi `Pembiayaan`), rekap potong gaji tanggal 24 (`generate_rekap_potong_gaji`, `perbarui_potongan_tambahan_anggota`, `konfirmasi_pelunasan_kolektif` dengan `select_for_update` pada `RekapPotongGaji`, `Anggota`, & `JadwalAngsuran`), ekspor `.xlsx` (`Decimal` murni tanpa `float()`) & `.pdf`, serta log notifikasi tagihan tanggal 10 ke `rekap_notifikasi_service.py`.
+   * Merefaktor `PembiayaanController` (`catatPembayaranAngsuran`, `konfirmasiPelunasanBatch`) dan `RekapNotifikasiController` + seluruh `*_view` MVT lama agar mendelegasikan ke service yang sama; seluruh 20 tes MVT lama tetap lulus.
+2. **REST API v1, OpenAPI & Pengujian Backend (`rekap_notifikasi_serializers.py`, `rekap_notifikasi_views.py`, `api/v1/urls.py`, `settings.py`, `backend/docs/openapi.yaml`, `test_api_rekap_notifikasi.py`):**
+   * Membuat serializer input/output terpisah dengan seluruh field nominal memakai `DecimalField(max_digits=15, decimal_places=2, coerce_to_string=True)` dan menolak input `float`/`bool`.
+   * Menambahkan 12 endpoint REST API v1 (`GET /angsuran/ringkasan/`, `GET /angsuran/jadwal/`, `POST /angsuran/jadwal/{jadwal_id}/bayar/`, `GET /rekap-gaji/`, `GET /rekap-gaji/{rekap_id}/rincian/`, `POST /rekap-gaji/generate/`, `PATCH /rekap-gaji/detail/{detail_id}/potongan-toko/`, `POST /rekap-gaji/{rekap_id}/konfirmasi-lunas/`, `GET /rekap-gaji/{rekap_id}/ekspor/?format_file=xlsx|pdf`, `GET /notifikasi-tagihan/penerima/`, `GET /notifikasi-tagihan/riwayat/`, `POST /notifikasi-tagihan/kirim/`).
+   * Memakai parameter query `format_file` pada endpoint ekspor agar tidak bentrok dengan `URL_FORMAT_OVERRIDE` (`?format=`) bawaan DRF, menambahkan 4 enum ke `SPECTACULAR_SETTINGS['ENUM_NAME_OVERRIDES']`, dan meregenerasi `backend/docs/openapi.yaml` (`--validate --fail-on-warn` 0 warning).
+   * Menambahkan 5 suite test pada `test_api_rekap_notifikasi.py` mencakup 401, 403 RBAC ketiga peran, 400 validasi, 404, ekspor Excel `Decimal` & teks PDF (`pypdf`), `AuditTrailLog`, serta seluruh 5 Skenario Uji Tahap 13. Total test backend: 68 test lulus di MySQL.
+3. **Frontend React Modul Angsuran, Rekap & Notifikasi (`web/src/api/*`, `web/src/styles/index.css`, `web/src/features/angsuran/*`, `web/src/app/routes.tsx`, `web/src/test/angsuranRekapNotifikasi.test.tsx`):**
+   * Menjalankan `npm run gen:api` untuk menyinkronkan `web/src/api/schema.d.ts`, menambahkan query keys `angsuran`, `rekapGaji`, `notifikasiTagihan` di `queryKeys.ts`, dan menambahkan gaya checkbox aksesibel `.kkpris-checkbox` & `.kkpris-checkbox-label` (`accent-color`, hit target >= 44 px) pada `index.css` sesuai `modern-web-guidance/checkbox`.
+   * Membangun `KelolaAngsuranPage` (+ `AngsuranFilterCard`, `AngsuranStatsSection`, `AngsuranTableCard`, `CatatPembayaranDialog` dengan `CurrencyInput` + penanda `PND-08` + `ConfirmDialog`, `BuktiPembayaranDetailDialog`), `RekapPotongGajiPage` (+ `RekapGajiToolbar`, `RekapGajiTableCard` dengan ringkasan Total responsif, `PotonganTokoDialog`, `KonfirmasiLunasKolektifDialog`, unduhan `.xlsx`/`.pdf` via `downloadFile`), dan `NotifikasiTagihanPage` (+ penanda `PND-10`, `DaftarPenerimaCard` dengan checkbox `"Pilih Semua"` `indeterminate`, `PengaturanPesanCard`, `RiwayatNotifikasiCard`, `ConfirmDialog`).
+   * Mengaktifkan rute `/angsuran`, `/rekap-gaji`, dan `/notifikasi` di `routes.tsx` serta menambahkan 4 unit test baru di `angsuranRekapNotifikasi.test.tsx` (total 12 file / 53 test lulus).
+
+### 💬 Pesan Commit Terkait
+```text
+docs(api): tambah inventaris API angsuran rekap notifikasi
+refactor(service): ekstrak service angsuran rekap notifikasi
+feat(api): tambah endpoint angsuran rekap dan notifikasi
+fix(api): ganti parameter ekspor rekap menjadi format_file
+test(api): tambah tes API angsuran rekap dan notifikasi
+feat(web): tambah halaman angsuran rekap gaji dan notifikasi
+test(web): tambah tes halaman angsuran rekap dan notifikasi
+docs(web): perbarui log pengerjaan tahap 13
+```
+
+### 🔎 Temuan & PENDING Baru
+* **Bentrok parameter query `?format=` di DRF:** DRF menggunakan `URL_FORMAT_OVERRIDE = 'format'` secara bawaan sehingga `/api/v1/rekap-gaji/{id}/ekspor/?format=xlsx` mengembalikan `404`; diselesaikan dengan memakai nama parameter `format_file` (`xlsx`/`pdf`).
+* **Ukuran chunk produksi `web/`:** `vite build` menghasilkan `index-*.js` sebesar `773,86 kB` (gzip `212,26 kB`); tetap dicatat sebagai kandidat *code-splitting* rute pada tahap berikutnya.
+* **Verifikasi visual browser 375/768/1280 px & keyboard:** Verifikasi E2E HTTP melalui proxy Vite (`http://127.0.0.1:5173`) → Django MySQL nyata (`127.0.0.1:8000`) untuk `bendahara01`, `ketua01`, `anggota01` (termasuk unduhan `.xlsx` & `.pdf` `200 OK`, serta penolakan `401`/`403`) telah lulus, namun inspeksi visual browser Chrome pada lebar 375/768/1280 px belum dijalankan langsung dari sesi ini.
+* Tidak ada `PND-xx` baru; perilaku `PND-08` dan `PND-10` tetap dipertahankan apa adanya dan ditandai eksplisit di kode maupun UI.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Tahap 13 selesai — Backend: `check` (0 isu), `makemigrations --check --dry-run` (bersih), `spectacular --validate --fail-on-warn` (0 warning), `test koperasi` (68 test lulus di MySQL). Frontend: `npm run gen:api` (sinkron), `lint` (0 error/warning), `typecheck` (lulus), `test` (12 file, 53 test lulus), `build` (`✓ built`), serta verifikasi E2E proxy live Vite → Django lulus.
+* **Rencana Berikutnya:** Lanjut **Tahap 14A** (Kuitansi Digital PDF, Laporan Keuangan RAT, dan Audit Trail Log) pada sesi baru.
