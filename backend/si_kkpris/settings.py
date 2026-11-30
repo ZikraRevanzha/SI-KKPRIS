@@ -280,6 +280,10 @@ SPECTACULAR_SETTINGS = {
             ('CICIL_5X', 'CICIL_5X'),
             ('BELUM_SETOR', 'BELUM_SETOR'),
         ],
+        'StatusRekapGajiEnum': 'koperasi.models.StatusRekapGajiChoices',
+        'StatusPotonganGajiEnum': 'koperasi.models.StatusPotonganGajiChoices',
+        'KanalNotifikasiEnum': 'koperasi.models.KanalNotifikasiChoices',
+        'StatusKirimNotifikasiEnum': 'koperasi.models.StatusKirimNotifikasiChoices',
     },
     'TAGS': [
         {'name': 'Autentikasi', 'description': 'Login JWT, refresh cookie, logout, profil aktif, dan ganti password.'},

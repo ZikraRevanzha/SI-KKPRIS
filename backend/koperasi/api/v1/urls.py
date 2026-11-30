@@ -44,6 +44,20 @@ from koperasi.api.v1.views.pembiayaan_views import (
     PersetujuanKasProsesAPIView,
     PersetujuanKasRingkasanAPIView,
 )
+from koperasi.api.v1.views.rekap_notifikasi_views import (
+    AngsuranBayarAPIView,
+    AngsuranJadwalListAPIView,
+    AngsuranRingkasanAPIView,
+    NotifikasiTagihanKirimAPIView,
+    NotifikasiTagihanPenerimaAPIView,
+    NotifikasiTagihanRiwayatAPIView,
+    RekapGajiDetailUpdateTokoAPIView,
+    RekapGajiEksporAPIView,
+    RekapGajiGenerateAPIView,
+    RekapGajiKonfirmasiLunasAPIView,
+    RekapGajiListAPIView,
+    RekapGajiRincianListAPIView,
+)
 from koperasi.api.v1.views.simpanan_views import (
     SimpananAnggotaSaldoAPIView,
     SimpananDetailAPIView,
@@ -189,5 +203,67 @@ urlpatterns = [
         'pembiayaan/<int:pembiayaan_id>/realisasi/bukti/',
         PembiayaanRealisasiBuktiAPIView.as_view(),
         name='api_pembiayaan_realisasi_bukti',
+    ),
+
+    # Modul Angsuran, Rekap Potong Gaji (Tgl 24) & Notifikasi Tagihan (Tgl 10) (Tahap 13)
+    path(
+        'angsuran/ringkasan/',
+        AngsuranRingkasanAPIView.as_view(),
+        name='api_angsuran_ringkasan',
+    ),
+    path(
+        'angsuran/jadwal/',
+        AngsuranJadwalListAPIView.as_view(),
+        name='api_angsuran_jadwal_list',
+    ),
+    path(
+        'angsuran/jadwal/<int:jadwal_id>/bayar/',
+        AngsuranBayarAPIView.as_view(),
+        name='api_angsuran_jadwal_bayar',
+    ),
+    path(
+        'rekap-gaji/',
+        RekapGajiListAPIView.as_view(),
+        name='api_rekap_gaji_list',
+    ),
+    path(
+        'rekap-gaji/generate/',
+        RekapGajiGenerateAPIView.as_view(),
+        name='api_rekap_gaji_generate',
+    ),
+    path(
+        'rekap-gaji/detail/<int:detail_id>/potongan-toko/',
+        RekapGajiDetailUpdateTokoAPIView.as_view(),
+        name='api_rekap_gaji_detail_update_toko',
+    ),
+    path(
+        'rekap-gaji/<int:rekap_id>/rincian/',
+        RekapGajiRincianListAPIView.as_view(),
+        name='api_rekap_gaji_rincian_list',
+    ),
+    path(
+        'rekap-gaji/<int:rekap_id>/konfirmasi-lunas/',
+        RekapGajiKonfirmasiLunasAPIView.as_view(),
+        name='api_rekap_gaji_konfirmasi_lunas',
+    ),
+    path(
+        'rekap-gaji/<int:rekap_id>/ekspor/',
+        RekapGajiEksporAPIView.as_view(),
+        name='api_rekap_gaji_ekspor',
+    ),
+    path(
+        'notifikasi-tagihan/penerima/',
+        NotifikasiTagihanPenerimaAPIView.as_view(),
+        name='api_notifikasi_tagihan_penerima',
+    ),
+    path(
+        'notifikasi-tagihan/riwayat/',
+        NotifikasiTagihanRiwayatAPIView.as_view(),
+        name='api_notifikasi_tagihan_riwayat',
+    ),
+    path(
+        'notifikasi-tagihan/kirim/',
+        NotifikasiTagihanKirimAPIView.as_view(),
+        name='api_notifikasi_tagihan_kirim',
     ),
 ]

@@ -360,6 +360,188 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Anggota yang diizinkan.
+  /api/v1/angsuran/jadwal/:
+    get:
+      operationId: angsuran_jadwal_list
+      description: Hanya Bendahara atau Ketua. Mengembalikan daftar jadwal angsuran
+        berpaginasi (20 per halaman) dengan filter opsional anggota_id, akad, dan
+        pembiayaan_id.
+      summary: Daftar jadwal angsuran pembiayaan (berpaginasi)
+      parameters:
+      - in: query
+        name: akad
+        schema:
+          type: string
+        description: 'Filter akad: MURABAHAH, IJARAH, atau HAWALAH.'
+      - in: query
+        name: anggota_id
+        schema:
+          type: integer
+        description: Filter opsional ID anggota.
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Ukuran halaman (maks 100).
+      - in: query
+        name: pembiayaan_id
+        schema:
+          type: integer
+        description: Filter opsional ID pembiayaan.
+      tags:
+      - Angsuran & Rekap
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JadwalAngsuranKelolaPaginated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Parameter filter tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/angsuran/jadwal/{jadwal_id}/bayar/:
+    post:
+      operationId: angsuran_jadwal_bayar
+      description: Hanya Bendahara. Mengunci baris JadwalAngsuran (select_for_update),
+        menolak pembayaran ulang jadwal LUNAS, dan menandai Pembiayaan menjadi LUNAS
+        bila seluruh jadwal telah terbayar. Field potongan_margin berstatus PND-08.
+      summary: Catat pembayaran satu jadwal angsuran
+      parameters:
+      - in: path
+        name: jadwal_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Angsuran & Rekap
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BayarAngsuranInputRequest'
+            examples:
+              CatatPembayaranCicilanTunai:
+                value:
+                  nominal_bayar: '1528571.43'
+                  potongan_margin: '0.00'
+                  metode_bayar: TUNAI
+                  nomor_referensi: TUNAI-KASIR-01
+                summary: Catat pembayaran cicilan tunai
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BayarAngsuranInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BayarAngsuranInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BayarAngsuranOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Input tidak valid atau sudah lunas.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Jadwal angsuran tidak ditemukan.
+  /api/v1/angsuran/ringkasan/:
+    get:
+      operationId: angsuran_ringkasan
+      description: Hanya Bendahara atau Ketua. Mengembalikan total pembiayaan, nominal
+        terbayar, nominal sisa sebagai string desimal, serta opsi anggota, akad, pembiayaan,
+        dan metode pembayaran.
+      summary: Ambil ringkasan statistik dan opsi filter kelola angsuran
+      parameters:
+      - in: query
+        name: akad
+        schema:
+          type: string
+        description: 'Filter akad: MURABAHAH, IJARAH, atau HAWALAH.'
+      - in: query
+        name: anggota_id
+        schema:
+          type: integer
+        description: Filter opsional ID anggota.
+      - in: query
+        name: pembiayaan_id
+        schema:
+          type: integer
+        description: Filter opsional ID pembiayaan.
+      tags:
+      - Angsuran & Rekap
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AngsuranRingkasan'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Parameter filter tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
   /api/v1/auth/ganti-password/:
     post:
       operationId: auth_ganti_password
@@ -539,6 +721,142 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Bendahara atau Ketua yang diizinkan.
+  /api/v1/notifikasi-tagihan/kirim/:
+    post:
+      operationId: notifikasi_tagihan_kirim
+      description: Hanya Bendahara. Mencatat log pengiriman pengingat tagihan ke NotifikasiTagihan
+        dan AuditTrailLog sesuai kanal yang sudah ada di backend (PND-10).
+      summary: Kirim dan catat log notifikasi tagihan
+      tags:
+      - Angsuran & Rekap
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KirimNotifikasiInputRequest'
+            examples:
+              KirimPengingatTanggal10(WhatsApp&Email):
+                value:
+                  jadwal_ids:
+                  - 1
+                  - 2
+                  kanal:
+                  - WHATSAPP
+                  - EMAIL
+                  jadwal_pengiriman: Setiap tanggal 10
+                  isi_pesan: Assalamu'alaikum {nama}, pengingat angsuran ke-{angsuran_ke}
+                    sebesar {nominal}.
+                summary: Kirim Pengingat Tanggal 10 (WhatsApp & Email)
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/KirimNotifikasiInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KirimNotifikasiInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KirimNotifikasiOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Penerima atau kanal tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+  /api/v1/notifikasi-tagihan/penerima/:
+    get:
+      operationId: notifikasi_tagihan_penerima
+      description: Hanya Bendahara. Mengembalikan satu jadwal angsuran belum lunas
+        paling awal per pembiayaan aktif, opsi kanal (WhatsApp/Email), jadwal, dan
+        template pesan (kanal dan jadwal berstatus PND-10).
+      summary: Ambil daftar penerima dan pengaturan notifikasi tagihan
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Cari nama, no anggota, no pembiayaan, atau no HP.
+      tags:
+      - Angsuran & Rekap
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifikasiPenerimaResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+  /api/v1/notifikasi-tagihan/riwayat/:
+    get:
+      operationId: notifikasi_tagihan_riwayat
+      description: Hanya Bendahara. Mengembalikan riwayat log notifikasi berpaginasi
+        (20 per halaman).
+      summary: Daftar riwayat log pengiriman notifikasi tagihan
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Ukuran halaman (maks 100).
+      tags:
+      - Angsuran & Rekap
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifikasiRiwayatPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
   /api/v1/pembiayaan/:
     get:
       operationId: pembiayaan_list
@@ -1585,6 +1903,326 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalatSeragam'
           description: Hanya Anggota.
+  /api/v1/rekap-gaji/:
+    get:
+      operationId: rekap_gaji_list
+      description: Hanya Bendahara atau Ketua. Mengembalikan periode terpilih, pilihan
+        periode, header rekap aktif (jika ada), serta seluruh daftar header rekap
+        potong gaji.
+      summary: Ambil ringkasan rekap potong gaji dan pilihan periode
+      parameters:
+      - in: query
+        name: periode
+        schema:
+          type: string
+        description: Periode YYYY-MM (opsional).
+      tags:
+      - Angsuran & Rekap
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RekapGajiRingkasan'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+  /api/v1/rekap-gaji/{rekap_id}/ekspor/:
+    get:
+      operationId: rekap_gaji_ekspor
+      description: Hanya Bendahara atau Ketua. Mengembalikan FileResponse berformat
+        .xlsx (presisi Decimal tanpa float) atau .pdf sesuai template resmi.
+      summary: Unduh ekspor rekap potong gaji (Excel atau PDF)
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+        description: 'Format berkas: ''xlsx'' (bawaan) atau ''pdf''.'
+      - in: path
+        name: rekap_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Angsuran & Rekap
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Format ekspor tidak valid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Rekap potong gaji tidak ditemukan.
+  /api/v1/rekap-gaji/{rekap_id}/konfirmasi-lunas/:
+    post:
+      operationId: rekap_gaji_konfirmasi_lunas
+      description: Hanya Bendahara. Membukukan setoran Simpanan Wajib dan melunasi
+        JadwalAngsuran seluruh anggota pada rekap secara atomik dengan kunci baris,
+        serta menolak konfirmasi ulang pada rekap LUNAS_KOLEKTIF.
+      summary: Konfirmasi pelunasan kolektif rekap potong gaji
+      parameters:
+      - in: path
+        name: rekap_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Angsuran & Rekap
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KonfirmasiLunasRekapInputRequest'
+            examples:
+              KonfirmasiLunasKolektif:
+                value:
+                  nomor_referensi_transfer: TRF-GAJI-202611-01
+                summary: Konfirmasi Lunas Kolektif
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/KonfirmasiLunasRekapInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KonfirmasiLunasRekapInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RekapPotongGajiHeader'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Rekap sudah berstatus Lunas Kolektif.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Rekap potong gaji tidak ditemukan.
+  /api/v1/rekap-gaji/{rekap_id}/rincian/:
+    get:
+      operationId: rekap_gaji_rincian_list
+      description: Hanya Bendahara atau Ketua. Mengembalikan rincian potongan per
+        anggota pada satu rekap.
+      summary: Daftar rincian potong gaji per anggota (berpaginasi)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: Nomor halaman.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: Ukuran halaman (maks 100).
+      - in: path
+        name: rekap_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Angsuran & Rekap
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailRekapGajiPaginated'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara atau Ketua.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Rekap potong gaji tidak ditemukan.
+  /api/v1/rekap-gaji/detail/{detail_id}/potongan-toko/:
+    patch:
+      operationId: rekap_gaji_detail_update_toko
+      description: Hanya Bendahara. Mengunci baris rincian dan header rekap, menolak
+        perubahan bila status rekap sudah LUNAS_KOLEKTIF, dan menyegarkan total tagihan
+        rekap.
+      summary: Perbarui potongan belanja toko anggota pada rekap gaji
+      parameters:
+      - in: path
+        name: detail_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Angsuran & Rekap
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdatePotonganTokoInputRequest'
+            examples:
+              UpdateBelanjaTokoAnggota:
+                value:
+                  nominal_simpanan_sukarela: '85000.00'
+                summary: Update Belanja Toko Anggota
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdatePotonganTokoInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdatePotonganTokoInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatePotonganTokoOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Nominal tidak valid atau rekap terkunci lunas.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Rincian rekap tidak ditemukan.
+  /api/v1/rekap-gaji/generate/:
+    post:
+      operationId: rekap_gaji_generate
+      description: Hanya Bendahara. Menyusun rincian potongan Simpanan Wajib (Rp150.000),
+        angsuran jatuh tempo/aktif, dan mempertahankan potongan belanja toko pada
+        periode YYYY-MM. Menolak bila rekap periode tersebut sudah berstatus LUNAS_KOLEKTIF.
+      summary: Generate rekap potong gaji tanggal 24
+      tags:
+      - Angsuran & Rekap
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRekapGajiInputRequest'
+            examples:
+              GenerateRekapPeriodeNovember2026:
+                value:
+                  periode_bulan: 2026-11
+                summary: Generate Rekap Periode November 2026
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerateRekapGajiInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerateRekapGajiInputRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RekapPotongGajiHeader'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Periode tidak valid atau sudah lunas kolektif.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Autentikasi diperlukan.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalatSeragam'
+          description: Hanya Bendahara.
   /api/v1/simpanan/:
     get:
       operationId: simpanan_list
@@ -2078,6 +2716,22 @@ components:
       - nama_tabel
       - pengguna_nama
       - pengguna_peran
+    AnggotaAngsuranOpsi:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_anggota:
+          type: string
+          readOnly: true
+        nama:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - nama
+      - no_anggota
     AnggotaCreateInputRequest:
       type: object
       properties:
@@ -2379,6 +3033,149 @@ components:
       - no_anggota_berikutnya
       - resign_menunggu_count
       - total_anggota
+    AngsuranRingkasan:
+      type: object
+      properties:
+        total_pembiayaan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        terbayar_nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        sisa_nominal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        lunas_count:
+          type: integer
+          readOnly: true
+        belum_count:
+          type: integer
+          readOnly: true
+        pembiayaan_terpilih:
+          allOf:
+          - $ref: '#/components/schemas/PembiayaanAngsuranOpsi'
+          readOnly: true
+          nullable: true
+        daftar_anggota_pembiayaan:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnggotaAngsuranOpsi'
+          readOnly: true
+        daftar_pembiayaan_opsi:
+          type: array
+          items:
+            $ref: '#/components/schemas/PembiayaanAngsuranOpsi'
+          readOnly: true
+        daftar_akad_opsi:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpsiPilihan'
+          readOnly: true
+        metode_bayar_opsi:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpsiPilihan'
+          readOnly: true
+        pnd_08_kode:
+          type: string
+          readOnly: true
+        pnd_08_catatan:
+          type: string
+          readOnly: true
+      required:
+      - belum_count
+      - daftar_akad_opsi
+      - daftar_anggota_pembiayaan
+      - daftar_pembiayaan_opsi
+      - lunas_count
+      - metode_bayar_opsi
+      - pembiayaan_terpilih
+      - pnd_08_catatan
+      - pnd_08_kode
+      - sisa_nominal
+      - terbayar_nominal
+      - total_pembiayaan
+    BayarAngsuranInputRequest:
+      type: object
+      properties:
+        nominal_bayar:
+          type: string
+          minLength: 1
+          maxLength: 40
+        potongan_margin:
+          type: string
+          default: '0.00'
+          maxLength: 40
+        metode_bayar:
+          allOf:
+          - $ref: '#/components/schemas/MetodeBayarEnum'
+          default: TUNAI
+        nomor_referensi:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - nominal_bayar
+    BayarAngsuranOutput:
+      type: object
+      properties:
+        pembayaran:
+          allOf:
+          - $ref: '#/components/schemas/BuktiPembayaranAngsuran'
+          readOnly: true
+        jadwal_id:
+          type: integer
+          readOnly: true
+        angsuran_ke:
+          type: integer
+          readOnly: true
+        pembiayaan_id:
+          type: integer
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        pembiayaan_status:
+          allOf:
+          - $ref: '#/components/schemas/StatusPembiayaanEnum'
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jenis_akad_label:
+          type: string
+          readOnly: true
+        pnd_08_kode:
+          type: string
+          readOnly: true
+        pnd_08_catatan:
+          type: string
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - angsuran_ke
+      - jadwal_id
+      - jenis_akad_label
+      - no_pembiayaan
+      - pembayaran
+      - pembiayaan_id
+      - pembiayaan_status
+      - pnd_08_catatan
+      - pnd_08_kode
     BerandaAnggotaRingkasan:
       type: object
       properties:
@@ -2413,6 +3210,53 @@ components:
       - pembiayaan_aktif
       - riwayat_terakhir
       - total_simpanan_anggota
+    BuktiPembayaranAngsuran:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_kuitansi:
+          type: string
+          readOnly: true
+        tanggal_bayar:
+          type: string
+          format: date-time
+          readOnly: true
+        nominal_bayar:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        potongan_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        metode_bayar:
+          allOf:
+          - $ref: '#/components/schemas/MetodeBayarEnum'
+          readOnly: true
+        metode_bayar_label:
+          type: string
+          readOnly: true
+        nomor_referensi:
+          type: string
+          readOnly: true
+          nullable: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+      required:
+      - bendahara_nama
+      - id
+      - metode_bayar
+      - metode_bayar_label
+      - no_kuitansi
+      - nominal_bayar
+      - nomor_referensi
+      - potongan_margin
+      - tanggal_bayar
     DashboardRingkasan:
       type: object
       properties:
@@ -2474,6 +3318,102 @@ components:
       - total_anggota_aktif
       - total_seluruh_anggota
       - total_simpanan
+    DetailRekapGajiItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        rekap_id:
+          type: integer
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jadwal_angsuran_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+          nullable: true
+        angsuran_ke:
+          type: integer
+          readOnly: true
+          nullable: true
+        nominal_simpanan_wajib:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        nominal_angsuran:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        nominal_simpanan_sukarela:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        subtotal_potongan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        status_potongan:
+          allOf:
+          - $ref: '#/components/schemas/StatusPotonganGajiEnum'
+          readOnly: true
+        status_potongan_label:
+          type: string
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - angsuran_ke
+      - id
+      - jadwal_angsuran_id
+      - no_pembiayaan
+      - nominal_angsuran
+      - nominal_simpanan_sukarela
+      - nominal_simpanan_wajib
+      - rekap_id
+      - status_potongan
+      - status_potongan_label
+      - subtotal_potongan
+    DetailRekapGajiPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetailRekapGajiItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
     DistribusiAkadItem:
       type: object
       properties:
@@ -2540,6 +3480,13 @@ components:
       - konfirmasi_password
       - password_baru
       - password_lama
+    GenerateRekapGajiInputRequest:
+      type: object
+      properties:
+        periode_bulan:
+          type: string
+          default: ''
+          maxLength: 7
     JadwalAngsuranItem:
       type: object
       properties:
@@ -2571,7 +3518,7 @@ components:
           readOnly: true
         status_bayar:
           allOf:
-          - $ref: '#/components/schemas/StatusBayarEnum'
+          - $ref: '#/components/schemas/JadwalAngsuranItemStatusBayarEnum'
           readOnly: true
         status_bayar_label:
           type: string
@@ -2585,6 +3532,139 @@ components:
       - porsi_pokok
       - status_bayar
       - status_bayar_label
+    JadwalAngsuranItemStatusBayarEnum:
+      enum:
+      - BELUM_LUNAS
+      - LUNAS
+      - TERLAMBAT
+      - PRATINJAU
+      type: string
+      description: |-
+        * `BELUM_LUNAS` - Belum Lunas
+        * `LUNAS` - Lunas
+        * `TERLAMBAT` - Terlambat
+        * `PRATINJAU` - Pratinjau (Menunggu Cair)
+    JadwalAngsuranKelolaItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        pembiayaan_id:
+          type: integer
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jenis_akad_nama:
+          allOf:
+          - $ref: '#/components/schemas/NamaAkadEnum'
+          readOnly: true
+        jenis_akad_label:
+          type: string
+          readOnly: true
+        angsuran_ke:
+          type: integer
+          readOnly: true
+        jatuh_tempo:
+          type: string
+          format: date
+          readOnly: true
+        porsi_pokok:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        porsi_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        jumlah_angsuran:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        status_bayar:
+          allOf:
+          - $ref: '#/components/schemas/StatusBayarAngsuranEnum'
+          readOnly: true
+        status_bayar_label:
+          type: string
+          readOnly: true
+        tanggal_bayar:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        cara_bayar:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/MetodeBayarEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        cara_bayar_label:
+          type: string
+          readOnly: true
+          nullable: true
+        bukti:
+          allOf:
+          - $ref: '#/components/schemas/BuktiPembayaranAngsuran'
+          readOnly: true
+          nullable: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - angsuran_ke
+      - bukti
+      - cara_bayar
+      - cara_bayar_label
+      - id
+      - jatuh_tempo
+      - jenis_akad_label
+      - jenis_akad_nama
+      - jumlah_angsuran
+      - no_pembiayaan
+      - pembiayaan_id
+      - porsi_margin
+      - porsi_pokok
+      - status_bayar
+      - status_bayar_label
+      - tanggal_bayar
+    JadwalAngsuranKelolaPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/JadwalAngsuranKelolaItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
     JenisAgunanEnum:
       enum:
       - BPKB_MOTOR
@@ -2736,6 +3816,14 @@ components:
       description: |-
         * `SETOR` - Setor Simpanan
         * `TARIK` - Tarik Simpanan
+    KanalNotifikasiEnum:
+      enum:
+      - WHATSAPP
+      - EMAIL
+      type: string
+      description: |-
+        * `WHATSAPP` - WhatsApp
+        * `EMAIL` - Email
     KartuSimpananAnggotaItem:
       type: object
       properties:
@@ -2791,6 +3879,74 @@ components:
           maxLength: 255
       required:
       - keputusan
+    KirimNotifikasiInputRequest:
+      type: object
+      properties:
+        jadwal_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          minItems: 1
+        kanal:
+          type: array
+          items:
+            $ref: '#/components/schemas/KanalNotifikasiEnum'
+          minItems: 1
+        jadwal_pengiriman:
+          type: string
+          default: Setiap tanggal 10
+          maxLength: 100
+        isi_pesan:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - jadwal_ids
+      - kanal
+    KirimNotifikasiOutput:
+      type: object
+      properties:
+        jumlah_terkirim:
+          type: integer
+          readOnly: true
+        kanal:
+          type: array
+          items:
+            $ref: '#/components/schemas/KanalNotifikasiEnum'
+          readOnly: true
+        jadwal_pengiriman:
+          type: string
+          readOnly: true
+        pesan:
+          type: string
+          readOnly: true
+        pnd_10_kode:
+          type: string
+          readOnly: true
+        pnd_10_catatan:
+          type: string
+          readOnly: true
+        riwayat:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifikasiRiwayatItem'
+          readOnly: true
+      required:
+      - jadwal_pengiriman
+      - jumlah_terkirim
+      - kanal
+      - pesan
+      - pnd_10_catatan
+      - pnd_10_kode
+      - riwayat
+    KonfirmasiLunasRekapInputRequest:
+      type: object
+      properties:
+        nomor_referensi_transfer:
+          type: string
+          default: ''
+          maxLength: 100
     LoginInputRequest:
       type: object
       properties:
@@ -2852,9 +4008,222 @@ components:
         * `MURABAHAH` - Murabahah (Jual Beli)
         * `IJARAH` - Ijarah (Sewa Jasa)
         * `HAWALAH` - Hawalah (Pengalihan Utang)
+    NotifikasiPenerimaItem:
+      type: object
+      properties:
+        jadwal_id:
+          type: integer
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        no_hp:
+          type: string
+          readOnly: true
+        email_tujuan:
+          type: string
+          readOnly: true
+        pembiayaan_id:
+          type: integer
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        jenis_akad_label:
+          type: string
+          readOnly: true
+        angsuran_ke:
+          type: integer
+          readOnly: true
+        jatuh_tempo:
+          type: string
+          format: date
+          readOnly: true
+        jumlah_angsuran:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        sudah_dikirim:
+          type: boolean
+          readOnly: true
+        waktu_kirim_terakhir:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        kanal_terakhir:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/KanalNotifikasiEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - angsuran_ke
+      - email_tujuan
+      - jadwal_id
+      - jatuh_tempo
+      - jenis_akad_label
+      - jumlah_angsuran
+      - kanal_terakhir
+      - no_hp
+      - no_pembiayaan
+      - pembiayaan_id
+      - sudah_dikirim
+      - waktu_kirim_terakhir
+    NotifikasiPenerimaResponse:
+      type: object
+      properties:
+        jumlah_penerima:
+          type: integer
+          readOnly: true
+        daftar_penerima:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifikasiPenerimaItem'
+          readOnly: true
+        kanal_opsi:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpsiPilihan'
+          readOnly: true
+        pilihan_jadwal:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        template_default:
+          type: string
+          readOnly: true
+        pnd_10_kode:
+          type: string
+          readOnly: true
+        pnd_10_catatan:
+          type: string
+          readOnly: true
+      required:
+      - daftar_penerima
+      - jumlah_penerima
+      - kanal_opsi
+      - pilihan_jadwal
+      - pnd_10_catatan
+      - pnd_10_kode
+      - template_default
+    NotifikasiRiwayatItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        waktu_kirim:
+          type: string
+          format: date-time
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jadwal_angsuran_id:
+          type: integer
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        angsuran_ke:
+          type: integer
+          readOnly: true
+        kanal_kirim:
+          allOf:
+          - $ref: '#/components/schemas/KanalNotifikasiEnum'
+          readOnly: true
+        kanal_kirim_label:
+          type: string
+          readOnly: true
+        tujuan_kirim:
+          type: string
+          readOnly: true
+        isi_pesan:
+          type: string
+          readOnly: true
+        status_kirim:
+          allOf:
+          - $ref: '#/components/schemas/StatusKirimNotifikasiEnum'
+          readOnly: true
+        status_kirim_label:
+          type: string
+          readOnly: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - angsuran_ke
+      - bendahara_nama
+      - id
+      - isi_pesan
+      - jadwal_angsuran_id
+      - kanal_kirim
+      - kanal_kirim_label
+      - no_pembiayaan
+      - status_kirim
+      - status_kirim_label
+      - tujuan_kirim
+      - waktu_kirim
+    NotifikasiRiwayatPaginated:
+      type: object
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type: string
+          readOnly: true
+          nullable: true
+        previous:
+          type: string
+          readOnly: true
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotifikasiRiwayatItem'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
     NullEnum:
       enum:
       - null
+    OpsiPilihan:
+      type: object
+      properties:
+        value:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
     PatchedAnggotaUpdateInputRequest:
       type: object
       properties:
@@ -2876,6 +4245,57 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+    PatchedUpdatePotonganTokoInputRequest:
+      type: object
+      properties:
+        nominal_simpanan_sukarela:
+          type: string
+          minLength: 1
+          maxLength: 40
+    PembiayaanAngsuranOpsi:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        no_pembiayaan:
+          type: string
+          readOnly: true
+        anggota_id:
+          type: integer
+          readOnly: true
+        anggota_no:
+          type: string
+          readOnly: true
+        anggota_nama:
+          type: string
+          readOnly: true
+        jenis_akad_nama:
+          allOf:
+          - $ref: '#/components/schemas/NamaAkadEnum'
+          readOnly: true
+        jenis_akad_label:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusPembiayaanEnum'
+          readOnly: true
+        total_kewajiban:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - anggota_id
+      - anggota_nama
+      - anggota_no
+      - id
+      - jenis_akad_label
+      - jenis_akad_nama
+      - no_pembiayaan
+      - status
+      - total_kewajiban
     PembiayaanDetailOutput:
       type: object
       properties:
@@ -3995,6 +5415,18 @@ components:
           type: string
       required:
       - pesan
+    PilihanPeriodeRekap:
+      type: object
+      properties:
+        kode:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - kode
+      - label
     ProfilAnggotaRingkas:
       type: object
       properties:
@@ -4207,6 +5639,113 @@ components:
           description: Access token JWT baru hasil penyegaran sesi.
       required:
       - access
+    RekapGajiRingkasan:
+      type: object
+      properties:
+        periode_terpilih:
+          type: string
+          readOnly: true
+        label_periode_terpilih:
+          type: string
+          readOnly: true
+        pilihan_periode:
+          type: array
+          items:
+            $ref: '#/components/schemas/PilihanPeriodeRekap'
+          readOnly: true
+        rekap_aktif:
+          allOf:
+          - $ref: '#/components/schemas/RekapPotongGajiHeader'
+          readOnly: true
+          nullable: true
+        daftar_rekap:
+          type: array
+          items:
+            $ref: '#/components/schemas/RekapPotongGajiHeader'
+          readOnly: true
+      required:
+      - daftar_rekap
+      - label_periode_terpilih
+      - periode_terpilih
+      - pilihan_periode
+      - rekap_aktif
+    RekapPotongGajiHeader:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kode_rekap:
+          type: string
+          readOnly: true
+        periode_bulan:
+          type: string
+          readOnly: true
+        label_periode:
+          type: string
+          readOnly: true
+        tanggal_cut_off:
+          type: string
+          format: date
+          readOnly: true
+        total_simpanan_wajib:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_angsuran:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_belanja_toko:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        total_tagihan:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,13}(?:\.\d{0,2})?$
+          readOnly: true
+        jumlah_anggota:
+          type: integer
+          readOnly: true
+        status_rekap:
+          allOf:
+          - $ref: '#/components/schemas/StatusRekapGajiEnum'
+          readOnly: true
+        status_rekap_label:
+          type: string
+          readOnly: true
+        tanggal_lunas_kolektif:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        nomor_referensi_transfer:
+          type: string
+          readOnly: true
+          nullable: true
+        bendahara_nama:
+          type: string
+          readOnly: true
+      required:
+      - bendahara_nama
+      - id
+      - jumlah_anggota
+      - kode_rekap
+      - label_periode
+      - nomor_referensi_transfer
+      - periode_bulan
+      - status_rekap
+      - status_rekap_label
+      - tanggal_cut_off
+      - tanggal_lunas_kolektif
+      - total_angsuran
+      - total_belanja_toko
+      - total_simpanan_wajib
+      - total_tagihan
     RincianJenisSimpananItem:
       type: object
       properties:
@@ -4644,18 +6183,14 @@ components:
         * `AKTIF` - Aktif
         * `PROSES_RESIGN` - Proses Resign
         * `NON_AKTIF_KELUAR` - Non-Aktif Keluar
-    StatusBayarEnum:
+    StatusBayarAngsuranEnum:
       enum:
       - BELUM_LUNAS
       - LUNAS
-      - TERLAMBAT
-      - PRATINJAU
       type: string
       description: |-
         * `BELUM_LUNAS` - Belum Lunas
         * `LUNAS` - Lunas
-        * `TERLAMBAT` - Terlambat
-        * `PRATINJAU` - Pratinjau (Menunggu Cair)
     StatusKepegawaianEnum:
       enum:
       - PNS
@@ -4670,6 +6205,16 @@ components:
         * `HONORER` - Honorer
         * `PENSIUNAN` - Pensiunan
         * `PINDAH_TUGAS` - Pindah Tugas
+    StatusKirimNotifikasiEnum:
+      enum:
+      - ANTREAN
+      - TERKIRIM
+      - GAGAL
+      type: string
+      description: |-
+        * `ANTREAN` - Dalam Antrean
+        * `TERKIRIM` - Terkirim
+        * `GAGAL` - Gagal Kirim
     StatusKliringResignEnum:
       enum:
       - BELUM_DIHITUNG
@@ -4764,6 +6309,26 @@ components:
         * `MENUNGGU_VERIFIKASI` - Menunggu Verifikasi Bendahara
         * `DISETUJUI_KELUAR` - Disetujui Keluar
         * `DITOLAK` - Ditolak
+    StatusPotonganGajiEnum:
+      enum:
+      - TERTAGIH
+      - TERPOTONG_LUNAS
+      - SELISIH_TUNGGAKAN
+      type: string
+      description: |-
+        * `TERTAGIH` - Tertagih
+        * `TERPOTONG_LUNAS` - Terpotong Lunas
+        * `SELISIH_TUNGGAKAN` - Selisih / Tunggakan
+    StatusRekapGajiEnum:
+      enum:
+      - DRAFT
+      - DIKUNCI
+      - LUNAS_KOLEKTIF
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `DIKUNCI` - Dikunci (Siap Potong Gaji)
+        * `LUNAS_KOLEKTIF` - Lunas Kolektif
     TipeBadgeEnum:
       enum:
       - success
@@ -4922,6 +6487,20 @@ components:
       - next
       - previous
       - results
+    UpdatePotonganTokoOutput:
+      type: object
+      properties:
+        detail:
+          allOf:
+          - $ref: '#/components/schemas/DetailRekapGajiItem'
+          readOnly: true
+        rekap:
+          allOf:
+          - $ref: '#/components/schemas/RekapPotongGajiHeader'
+          readOnly: true
+      required:
+      - detail
+      - rekap
   securitySchemes:
     jwtAuth:
       type: http
