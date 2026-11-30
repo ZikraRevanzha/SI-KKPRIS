@@ -1,163 +1,203 @@
-# 05_Implementasi — Source Code Aplikasi SI-KKPRIS
+# SI-KKPRIS — Sistem Informasi Pembiayaan & Koperasi Syariah
 
-Folder ini merupakan direktori utama tahap **Implementasi (Konstruksi Perangkat Lunak)** untuk **Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS)** pada Koperasi Guru & Karyawan (KKPRIS) SMK Negeri 1 Kota Solok.
+Aplikasi manajemen koperasi dan pembiayaan syariah untuk **Koperasi Guru & Karyawan (KKPRIS) SMK Negeri 1 Kota Solok**. Proyek ini menggunakan arsitektur **client-server satu origin (tanpa CORS)** dengan backend **Django 5.2 + Django REST Framework (JWT Cookie)** dan frontend **React + Vite + TypeScript + Tailwind CSS v4** yang disajikan melalui **WhiteNoise** pada mode produksi.
+
+> Titik kembali kode MVT lama sebelum migrasi tersimpan pada git tag `mvt-final`.
 
 ---
 
-## 🛠️ Spesifikasi Teknis Implementasi
+## 1. Spesifikasi Teknis Final
 
-| Komponen | Teknologi / Versi | Keterangan |
+| Komponen | Teknologi | Keterangan |
 | :--- | :--- | :--- |
-| **Bahasa Pemrograman** | Python 3.13.7 | Virtual Environment (`05_Implementasi/venv/`) |
-| **Web Framework** | Django 5.2.19 LTS | Arsitektur MVT (*Model-View-Template*) |
-| **Database RDBMS** | MySQL 8.4.3 (`InnoDB`) | Laragon MySQL 8.4 (`si_kkpris`, `utf8mb4_unicode_ci`) |
-| **Tipe Data Moneter** | `DECIMAL(15,2)` / `DecimalField` | Bebas *floating-point roundoff error* |
-| **Ekspor Dokumen** | `openpyxl 3.1.5`, `reportlab 5.1.0`, `xhtml2pdf 0.2.28` | Cetak Kuitansi PDF & Ekspor Rekap Gaji `.xlsx` |
+| **Backend API** | Python 3.11+ (lokal 3.13.7), Django 5.2 LTS, DRF 3.18 | Autentikasi JWT (`djangorestframework-simplejwt` + `token_blacklist`), dokumentasi OpenAPI 3 (`drf-spectacular`) |
+| **Frontend SPA** | Node.js LTS, React 19, Vite 8, TypeScript (`strict`) | Tailwind CSS v4 (`@tailwindcss/vite`), React Router, TanStack Query, React Hook Form + Zod, `openapi-typescript` + `openapi-fetch`, `lucide-react` |
+| **Database** | MySQL 8.x (`InnoDB`, `utf8mb4_unicode_ci`) | Driver `mysqlclient`; skema DDL 16 tabel 3NF di `database/02_DDL_MySQL_SI-KKPRIS.sql` |
+| **Presisi Moneter** | `DECIMAL(15,2)` / `DecimalField` | Seluruh uang di JSON dikirim sebagai string desimal; nol `float()` di backend & nol `parseFloat`/`Number()` di frontend |
+| **Dokumen & Produksi** | `openpyxl`, `xhtml2pdf`, `reportlab`, `whitenoise` | Ekspor Excel & PDF dari server; `web/dist/` disajikan langsung oleh Django + WhiteNoise |
 
 ---
 
-## 🗺️ Peta Jalan (Roadmap) 7 Tahap Konstruksi & Pemetaan 22 Layar UI
+## 2. Prasyarat & Instalasi
 
-| Tahap | Fokus Modul & Controller | Halaman UI yang Dibangun (`04_Wireframe & Desain UI/01_Wireframe_Final_PNG/`) | Status |
-| :--- | :--- | :--- | :---: |
-| **Tahap 1** | **Fondasi Proyek, Database & 16 Model (3NF)** | *(Fondasi Backend, Database MySQL 8.4 & Seeder Master Data)* | ✅ **Selesai** |
-| **Tahap 2** | **Autentikasi, RBAC & Base Dashboard UI** (`AuthController`) | **Bentuk Awal UI Utama:** `Login.png`, `Dashboard.png` (Bendahara & Ketua), `Beranda Anggota.png` | ✅ **Selesai** |
-| **Tahap 3** | **Manajemen Keanggotaan & Kliring Resign** (`AnggotaController`) | `Data Anggota.png`, `Form Anggota Baru.png`, `Ajukan Pengunduran Diri.png`, `Verifikasi Pengunduran Diri.png` | ✅ **Selesai** |
-| **Tahap 4** | **Transaksi Multi-Simpanan Anggota** (`SimpananController`) | `Kelola Simpanan.png`, `Transaksi Baru.png` | ✅ **Selesai** |
-| **Tahap 5** | **Pembiayaan Syariah, Agunan, Approval Kas & Realisasi** (`PembiayaanController`) | `Ajukan Pembiayaan — Pilih Akad.png`, `Ajukan Pembiayaan — Nominal & Tenor.png`, `Ajukan Pembiayaan — Agunan.png`, `Daftar Pembiayaan.png`, `Detail Pembiayaan.png`, `Persetujuan Kas.png`, `Konfirmasi Persetujuan.png` | ✅ **Selesai** |
-| **Tahap 6** | **Rekap Potong Gaji (Tgl 24), Angsuran & Notifikasi** (`RekapNotifikasiController`) | `Kelola Angsuran.png`, `Rekap Potong Gaji.png`, `Notifikasi Tagihan.png` | ✅ **Selesai** |
-| **Tahap 7** | **Kuitansi Digital, Laporan Keuangan (RAT) & Final QA** (`LaporanBuktiController`) | `Cetak Bukti Transaksi.png`, `Cetak Bukti Pembayaran.png`, `Laporan Keuangan.png` | ✅ **Selesai** |
+1. **Prasyarat:**
+   - Python **3.11+** (direkomendasikan 3.13)
+   - Node.js **LTS** terbaru (`node -v`, `npm -v`)
+   - MySQL **8.x** berjalan (mis. Laragon MySQL 8.4) dengan database `si_kkpris` (`utf8mb4_unicode_ci`)
 
----
-
-## 📂 Struktur Sub-Direktori `05_Implementasi/`
-
-```text
-05_Implementasi/
-├── backend/                             # Seluruh Kode Backend Django (MVT Logic, 16 Model, Test)
-│   ├── koperasi/                        # Aplikasi Inti SI-KKPRIS
-│   │   ├── controllers/
-│   │   │   ├── auth_controller.py          # AuthController, RBAC & Dashboard Views (Tahap 2)
-│   │   │   ├── anggota_controller.py       # AnggotaController & Kliring Resign Views (Tahap 3)
-│   │   │   ├── simpanan_controller.py      # SimpananController & Mutasi 5 Skema Views (Tahap 4)
-│   │   │   ├── pembiayaan_controller.py    # PembiayaanController, Agunan, Approval Kas & Realisasi (Tahap 5)
-│   │   │   ├── rekap_notifikasi_controller.py # RekapNotifikasiController, Angsuran & WA/Email Tgl 10 (Tahap 6)
-│   │   │   └── laporan_bukti_controller.py # LaporanKeuangan, LaporanBuktiController & AuditLog (Tahap 7)
-│   │   ├── management/commands/
-│   │   │   └── seed_master.py           # Seeder 5 Jenis Simpanan, 3 Akad & 3 Akun Peran
-│   │   ├── migrations/
-│   │   │   └── 0001_initial.py          # Migrasi 16 Model 3NF beserta Index & Constraint
-│   │   ├── templatetags/
-│   │   │   └── kkpris_tags.py           # Filter Format Mata Uang Rupiah Berbasis Decimal
-│   │   ├── admin.py                     # Konfigurasi Admin & Proteksi Append-Only AuditLog
-│   │   ├── models.py                    # 16 Model & Method Domain sesuai Class Diagram
-│   │   ├── tests.py                     # Unit Test Integrasi 16 Model, RBAC & Frontend
-│   │   └── urls.py                      # Routing URL Aplikasi Koperasi
-│   ├── si_kkpris/                       # Konfigurasi Proyek Utama Django
-│   │   ├── settings.py                  # Konfigurasi MySQL 8.4, RBAC, Session, Frontend & Media
-│   │   ├── urls.py                      # Routing URL Utama
-│   │   └── wsgi.py / asgi.py
-│   ├── media/                           # Direktori Unggahan Berkas (Agunan, KTP, Bukti)
-│   ├── .env.example                     # Contoh Konfigurasi Environment
-│   ├── manage.py                        # Utilitas Manajemen Django
-│   └── requirements.txt                 # Daftar Pustaka Python Terkunci
-├── database/                            # Skema Basis Data SQL
-│   └── 02_DDL_MySQL_SI-KKPRIS.sql       # Skema DDL 16 Tabel (3NF) MySQL 8.0+ InnoDB
-├── frontend/                            # Seluruh Kode Antarmuka Pengguna (Templates & Assets)
-│   ├── static/                          # Aset Statis (CSS, JS, Gambar)
-│   │   ├── css/style.css                # Design System & Stylesheet Utama
-│   │   ├── js/                          # Skrip Interaktif Frontend
-│   │   └── img/                         # Aset Gambar & Ikon UI
-│   └── templates/                       # Template Antarmuka HTML Django (22 Wireframe Final)
-│       ├── base.html
-│       ├── auth/login.html
-│       ├── anggota/                     # Data Anggota, Form Anggota Baru, & Kliring Resign (Tahap 3)
-│       ├── simpanan/                    # Kelola Simpanan, Transaksi Baru, & Simpanan Saya (Tahap 4)
-│       ├── pembiayaan/                  # Wizard 3 Step Ajukan, Daftar, Detail, & Persetujuan Kas (Tahap 5)
-│       ├── angsuran/                    # Kelola Angsuran, Cetak Bukti, Rekap Gaji Tgl 24 & Notifikasi Tgl 10 (Tahap 6)
-│       ├── laporan/                     # Laporan Keuangan (Triwulanan & RAT), PDF & Audit Trail Log (Tahap 7)
-│       └── dashboard/
-├── venv/                                # Python Virtual Environment (Lokal, tidak di-commit)
-└── README.md                            # Dokumentasi Panduan Folder Implementasi
-```
-
----
-
-## 🚀 Panduan Menjalankan Proyek Secara Lokal
-
-1. **Aktifkan Virtual Environment & Masuk ke Direktori Backend:**
+2. **Instalasi Backend (`backend/`):**
    ```powershell
-   cd "05_Implementasi"
-   .\venv\Scripts\Activate.ps1
    cd backend
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
    ```
-2. **Periksa Konfigurasi, Migrasi & Seed Master Data:**
+
+3. **Instalasi Frontend (`web/`):**
    ```powershell
-   python manage.py check
-   python manage.py migrate
-   python manage.py seed_master
-   ```
-3. **Jalankan Unit Test (Model, RBAC & Integrasi Frontend):**
-   ```powershell
-   python manage.py test -v 2
-   ```
-   *(Atau dari folder `05_Implementasi/`: `python backend\manage.py test koperasi -v 2`)*
-4. **Jalankan Server Pengembangan:**
-   ```powershell
-   python manage.py runserver
+   cd web
+   npm install
    ```
 
 ---
 
-## 🔌 REST API & Autentikasi JWT (Tahap 9A)
+## 3. Konfigurasi Environment (`backend/.env`)
 
-Backend menyediakan REST API dengan prefix `/api/v1/` menggunakan **Django REST Framework**, **SimpleJWT** (*access token* 10 menit di body + *refresh token* 30 menit berotasi di cookie `httpOnly`, `SameSite=Strict`, `Path=/api/v1/auth/`), dan **drf-spectacular** (OpenAPI 3).
+Salin `backend/.env.example` menjadi `backend/.env` dan sesuaikan nilainya (jangan pernah men-commit berkas `.env`):
 
-### Menjalankan Server API
+| Variabel | Keterangan | Nilai Contoh / Default |
+| :--- | :--- | :--- |
+| `DEBUG` | Mode pengembangan (`True`) atau produksi (`False`) | `True` (dev) / `False` (prod) |
+| `SECRET_KEY` | Kunci kriptografi Django (wajib diisi) | string acak minimal 50 karakter |
+| `ALLOWED_HOSTS` | Daftar host yang diizinkan (dipisah koma) | `127.0.0.1,localhost` |
+| `DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Koneksi MySQL 8.x | `si_kkpris`, `root`, `127.0.0.1:3306` |
+| `MARGIN_PERSEN_SEMENTARA` | Margin flat sementara per bulan (`PND-01`) | `1.00` |
+| `SEED_PASSWORD` | Kata sandi akun dummy untuk `seed_master` (wajib ada saat menjalankan `seed_master`) | — |
+| `API_DOCS_ENABLED` | Aktifkan `/api/schema/` & `/api/docs/` (`False` di produksi) | `True` (dev) / `False` (prod) |
+| `TRUSTED_PROXY` | Set `True` hanya jika di belakang reverse proxy tepercaya | `False` |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS` | Flag HTTPS produksi (cookie secure & SSL redirect otomatis aktif saat `DEBUG=False`) | Sesuaikan saat HTTPS aktif |
 
+---
+
+## 4. Menjalankan Aplikasi
+
+### A. Inisialisasi Database & Data Dummy
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
 python manage.py check
 python manage.py migrate
-python manage.py seed_master --with-demo   # pastikan SEED_PASSWORD ada di backend/.env
-python manage.py runserver
+python manage.py seed_master --with-demo   # wajib mengisi SEED_PASSWORD di backend/.env
 ```
 
-### Mengambil Token & Menggunakan Endpoint Autentikasi
-
-1. **Login** (menerima `username` atau `no_anggota`, contoh `bendahara01` atau `KKP-2026-001`):
-   ```powershell
-   curl -i -c cookies.txt -X POST http://127.0.0.1:8000/api/v1/auth/login/ `
-     -H "Content-Type: application/json" `
-     -d '{"username":"bendahara01","password":"<SEED_PASSWORD>"}'
-   ```
-   Respons `200 OK` mengembalikan `access` dan objek `pengguna`, sekaligus menyetel cookie `kkpris_refresh` (`HttpOnly; SameSite=Strict; Path=/api/v1/auth/`).
-
-2. **Ambil Profil Aktif (`/api/v1/auth/me/`):**
-   ```powershell
-   curl http://127.0.0.1:8000/api/v1/auth/me/ `
-     -H "Authorization: Bearer <ACCESS_TOKEN>"
-   ```
-
-3. **Refresh Access Token (rotasi cookie & blacklist token lama):**
-   ```powershell
-   curl -i -b cookies.txt -c cookies.txt -X POST http://127.0.0.1:8000/api/v1/auth/refresh/
-   ```
-
-4. **Ganti Password:** `POST /api/v1/auth/ganti-password/` (`password_lama`, `password_baru`, `konfirmasi_password`) dengan header `Authorization: Bearer <ACCESS_TOKEN>`.
-
-5. **Logout (blacklist refresh token & hapus cookie):**
-   ```powershell
-   curl -i -b cookies.txt -c cookies.txt -X POST http://127.0.0.1:8000/api/v1/auth/logout/
-   ```
-
-### Dokumentasi Swagger UI & Skema OpenAPI
-
-- Atur `API_DOCS_ENABLED=True` pada `backend/.env` (hanya untuk pengembangan; baku `False` di produksi).
-- **Swagger UI:** `http://127.0.0.1:8000/api/docs/`
-- **Skema OpenAPI mentah:** `http://127.0.0.1:8000/api/schema/`
-- **Regenerasi berkas skema:**
+### B. Mode Pengembangan (2 Terminal: Proxy Vite → Django)
+- **Terminal 1 (Backend Django di `:8000`):**
   ```powershell
-  python manage.py spectacular --file docs/openapi.yaml --validate
+  cd backend
+  .\.venv\Scripts\Activate.ps1
+  python manage.py runserver 127.0.0.1:8000
   ```
+- **Terminal 2 (Frontend Vite di `:5173`):**
+  ```powershell
+  cd web
+  npm run dev
+  ```
+  Buka `http://localhost:5173`. Seluruh permintaan `/api/*` otomatis diteruskan oleh proxy Vite ke `http://127.0.0.1:8000`.
+
+### C. Mode Produksi Satu Origin (Satu Perintah Menjalankan)
+Build frontend terlebih dahulu lalu sajikan langsung melalui Django + WhiteNoise tanpa CORS:
+```powershell
+cd web && npm run build && cd ..\backend && .\.venv\Scripts\python.exe manage.py collectstatic --noinput && .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
+_(Pada server produksi sesungguhnya, ganti `runserver` dengan server WSGI seperti Gunicorn/Waitress yang mengarah ke `si_kkpris.wsgi:application`, dengan `DEBUG=False` dan `API_DOCS_ENABLED=False`.)_
+
+---
+
+## 5. Pengujian, Linting & Sinkronisasi Kontrak OpenAPI
+
+1. **Backend (`backend/`, `.venv` aktif):**
+   ```powershell
+   python manage.py check
+   python manage.py makemigrations --check --dry-run
+   python manage.py spectacular --file docs/openapi.yaml --validate --fail-on-warn
+   python manage.py test koperasi
+   ```
+   Untuk audit produksi (pastikan `DEBUG=False` & `SECRET_KEY` produksi):
+   ```powershell
+   python manage.py check --deploy
+   ```
+
+2. **Frontend (`web/`):**
+   ```powershell
+   npm run gen:api     # regenerasi src/api/schema.d.ts dari backend/docs/openapi.yaml
+   npm run lint
+   npm run typecheck
+   npm run test
+   npm run build
+   ```
+
+3. **Dokumentasi & Pengujian API / UAT:**
+   - **Swagger UI (saat `API_DOCS_ENABLED=True`):** `http://127.0.0.1:8000/api/docs/`
+   - **Skema OpenAPI:** `backend/docs/openapi.yaml`
+   - **Koleksi Postman:** `docs/postman/SI-KKPRIS.postman_collection.json` & `SI-KKPRIS.local.postman_environment.json` (lihat `docs/postman/README.md`)
+   - **UAT & Paritas:** `docs/UAT.md` (`UC-01` s.d. `UC-15`) dan `docs/paritas-halaman.md` (22 wireframe PNG)
+   - **Design System:** `docs/design-system.md`
+
+---
+
+## 6. Struktur Folder Final
+
+```text
+SI-KKPRIS/
+├── backend/
+│   ├── docs/openapi.yaml                # Kontrak OpenAPI 3 hasil drf-spectacular
+│   ├── koperasi/
+│   │   ├── api/v1/                      # Serializer, views tipis, permissions, exceptions, URL
+│   │   ├── management/commands/         # seed_master.py
+│   │   ├── migrations/                  # Skema migrasi Django
+│   │   ├── services/                    # Sumber tunggal seluruh logika bisnis
+│   │   ├── templates/                   # 6 template khusus generator PDF (kuitansi, rekap, laporan)
+│   │   ├── templatetags/kkpris_tags.py  # Filter rupiah Decimal untuk template PDF
+│   │   ├── models.py                    # 16 model 3NF + custom Pengguna
+│   │   └── test_api_*.py, tests.py      # Suite pengujian backend
+│   ├── media/                           # Berkas unggahan pengguna (tidak di-commit)
+│   ├── si_kkpris/                       # settings.py, urls.py, spa.py, wsgi.py, asgi.py
+│   ├── .env.example
+│   ├── manage.py
+│   └── requirements.txt
+├── database/
+│   └── 02_DDL_MySQL_SI-KKPRIS.sql       # DDL MySQL 8.x (16 tabel)
+├── docs/
+│   ├── postman/                         # Koleksi Postman v2.1.0 & environment lokal
+│   ├── wireframe/                       # 22 berkas PNG wireframe final
+│   ├── api-*.md                         # Inventaris pemetaan API per modul
+│   ├── design-system.md                 # Token 60-30-10 & rasio kontras WCAG AA
+│   ├── paritas-halaman.md               # Paritas 22 wireframe + Audit Trail
+│   └── UAT.md                           # Skenario UAT UC-01 s.d. UC-15
+├── web/
+│   ├── src/
+│   │   ├── api/                         # client.ts, queryClient.ts, queryKeys.ts, schema.d.ts
+│   │   ├── app/                         # AuthProvider, guards, routes, providers
+│   │   ├── components/                  # ui/ & layout/ (AppShell, Sidebar, Topbar)
+│   │   ├── features/                    # auth, dashboard, anggota, simpanan, pembiayaan, angsuran, laporan, system
+│   │   ├── lib/                         # format.ts (manipulasi string rupiah & tanggal), cn.ts
+│   │   └── test/                        # Suite Vitest + Testing Library
+│   └── package.json
+├── AGENTS.md
+├── PENDING_KONFIRMASI.md
+├── ROADMAP_PENGERJAAN.md
+├── log_pengerjaan.md
+└── README.md
+```
+
+---
+
+## 7. Akun Demo (Data Dummy)
+
+> Seluruh akun seed memakai kata sandi dari variabel `SEED_PASSWORD` pada `backend/.env` (tidak ada password hardcoded di repositori).
+
+| Peran | Username | Nomor Anggota | Akses Utama |
+| :--- | :--- | :--- | :--- |
+| **Ketua** | `ketua01` | — | Dashboard, Persetujuan Kas (*Two-Man Rule*), Anggota, Simpanan (baca), Pembiayaan (baca), Rekap Gaji (baca), Laporan Keuangan, Audit Trail Log |
+| **Bendahara** | `bendahara01` | — | Dashboard, Kelola Anggota & Verifikasi Resign, Kelola Simpanan, Verifikasi & Realisasi Pembiayaan, Kelola Angsuran, Rekap Gaji Tgl 24, Notifikasi Tagihan Tgl 10, Laporan Keuangan |
+| **Anggota** | `anggota01` | `KKP-2026-001` | Beranda Anggota, Simpanan Saya, Pembiayaan Saya, Ajukan Pembiayaan, Ajukan Pengunduran Diri, Unduh Kuitansi Milik Sendiri |
+
+---
+
+## 8. Daftar Aturan `PENDING` yang Belum Terjawab
+
+Detail lengkap pertanyaan kepada narasumber ada pada [`PENDING_KONFIRMASI.md`](./PENDING_KONFIRMASI.md).
+
+| Kode | Topik | Status | Perilaku Sementara di Sistem |
+| :---: | --- | :---: | --- |
+| `PND-01` | Besaran margin & satuannya | ⏳ | Menggunakan `MARGIN_PERSEN_SEMENTARA` dari `.env`, ditandai banner *"Margin sementara (belum dikonfirmasi koperasi)"* |
+| `PND-02` | Perlakuan akad Hawalah | ⏳ | Menggunakan rumus margin flat yang sama dengan Murabahah/Ijarah, ditandai di UI & kode |
+| `PND-03` | Alur transaksi nyata Murabahah & Ijarah | ⏳ | Mengikuti isian `harga_pokok` & `tujuan_pembiayaan` |
+| `PND-04` | Limit pembiayaan per anggota | ⏳ | Belum ada validasi plafon dinamis / batas pembiayaan aktif per anggota |
+| `PND-05` | Jenis & nilai taksiran minimal agunan | ⏳ | Agunan wajib bila pokok > Rp70.000.000 (`BPKB_MOTOR`, `BPKB_MOBIL`, `SERTIFIKAT_TANAH_RUMAH`, `LAINNYA`) |
+| `PND-06` | Pembulatan nominal angsuran | ⏳ | Pembulatan 2 desimal `ROUND_HALF_UP`, selisih pembulatan diserap angsuran terakhir |
+| `PND-07` | Penentuan tanggal awal angsuran | ⏳ | Bulan berikutnya setiap tanggal 24 |
+| `PND-08` | Potongan pelunasan dipercepat (*muqashah*) | ⏳ | Kolom `potongan_margin` tersedia apa adanya tanpa rumus otomatis |
+| `PND-09` | Rumus pembagian SHU & format neraca RAT | ⏳ | Persentase contoh 40% / 25% / 20% / 15% ditandai *"Format sementara (PND-09)"* |
+| `PND-10` | Kanal & mekanisme kirim notifikasi tanggal 10 | ⏳ | Pencatatan log internal WA/Email tanpa integrasi gateway eksternal |
+| `PND-12` | Validasi kepatuhan syariah oleh pembimbing | ⏳ | Menunggu tinjauan akhir bersama dosen pembimbing |

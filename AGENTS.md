@@ -69,19 +69,18 @@ Setiap pengerjaan wajib dicatat per tanggal (`## 📅 18 November 2026`) dengan:
 ### A. Struktur Direktori (root repository = folder `SI-KKPRIS`)
 
 ```text
-backend/        Django + DRF (API only untuk fitur baru)
+backend/        Django + DRF (API only) + WhiteNoise (saji SPA produksi)
   koperasi/
     models.py
     services/        <- logika bisnis (satu-satunya tempat aturan bisnis)
     api/v1/          <- serializers, views, permissions, urls (tipis)
-    controllers/     <- LAMA (MVT), dibekukan
+    templates/       <- 6 template khusus generator PDF (kuitansi, rekap, laporan)
   docs/openapi.yaml  <- skema hasil drf-spectacular
-web/            React + Vite + TypeScript + Tailwind (aplikasi baru)
-frontend/       Template Django LAMA, dibekukan, dihapus di Tahap 14B
+web/            React + Vite + TypeScript + Tailwind (aplikasi SPA utama)
 database/       DDL MySQL
 ```
 
-Controller dan template lama **dibekukan**: tidak ada fitur baru, hanya perbaikan bug. Tes lama harus tetap lulus sampai Tahap 14B. Tag git `mvt-final` adalah titik kembali.
+Folder `frontend/` dan `koperasi/controllers/` (versi MVT lama) telah dihapus pada **Tahap 14B** setelah paritas 22 halaman disetujui pengguna. Titik kembali versi MVT lengkap tersimpan pada git tag `mvt-final`.
 
 ### B. Stack Final
 
@@ -131,21 +130,21 @@ Controller dan template lama **dibekukan**: tidak ada fitur baru, hanya perbaika
 
 Pengerjaan **vertikal per tahap**. Prompt rinci: `prompt_antigravity.md` (Tahap 8) dan `prompt_antigravity_v2.md` (Tahap 9–14). Acuan wireframe: `docs/wireframe/` (salin 22 PNG wireframe final ke folder ini).
 
-| Tahap   | Fokus                                                                                      | Halaman (22 wireframe) |     Status     |
-| :------ | :----------------------------------------------------------------------------------------- | :--------------------- | :------------: |
-| 1–7     | Versi Django MVT: 16 model, auth, anggota, simpanan, pembiayaan, rekap, laporan            | 22 halaman template    | ✅ (dibekukan) |
-| **8A**  | Tandai aturan PENDING, margin sementara ke konfigurasi, data seed dummy                    | –                      |       ⏳       |
-| **8B**  | Perbaikan teknis backend (pembulatan, parser, `float`, kunci baris, PDF, keamanan)         | –                      |       ⏳       |
-| **9A**  | Fondasi API: `Pengguna` custom, DRF, JWT cookie, Swagger, struktur `services/` & `api/v1/` | –                      |       ⏳       |
-| **9B**  | Scaffold `web/`: Vite + React + TS + Tailwind, API client, auth, router, util uang         | –                      |       ⏳       |
-| **9C**  | Design system, layout, Login, Dashboard, Beranda Anggota (+2 endpoint ringkasan)           | 1–3                    |       ⏳       |
-| **10**  | Anggota & kliring resign (service → API → React)                                           | 4–7                    |       ⏳       |
-| **11**  | Simpanan                                                                                   | 8–9                    |       ⏳       |
-| **12A** | Pembiayaan: simulasi, pengajuan, agunan                                                    | 10–12                  |       ⏳       |
-| **12B** | Pembiayaan: daftar, detail, persetujuan kas, realisasi                                     | 13–16                  |       ⏳       |
-| **13**  | Angsuran, rekap potong gaji, notifikasi                                                    | 17–19                  |       ⏳       |
-| **14A** | Kuitansi, laporan keuangan, audit trail                                                    | 20–22                  |       ⏳       |
-| **14B** | Finalisasi: build produksi, hapus MVT, Postman, UAT, README                                | –                      |       ⏳       |
+| Tahap   | Fokus                                                                                      | Halaman (22 wireframe) |       Status       |
+| :------ | :----------------------------------------------------------------------------------------- | :--------------------- | :----------------: |
+| 1–7     | Versi Django MVT: 16 model, auth, anggota, simpanan, pembiayaan, rekap, laporan            | 22 halaman template    | ✅ (digantikan 14B) |
+| **8A**  | Tandai aturan PENDING, margin sementara ke konfigurasi, data seed dummy                    | –                      |         ✅         |
+| **8B**  | Perbaikan teknis backend (pembulatan, parser, `float`, kunci baris, PDF, keamanan)         | –                      |         ✅         |
+| **9A**  | Fondasi API: `Pengguna` custom, DRF, JWT cookie, Swagger, struktur `services/` & `api/v1/` | –                      |         ✅         |
+| **9B**  | Scaffold `web/`: Vite + React + TS + Tailwind, API client, auth, router, util uang         | –                      |         ✅         |
+| **9C**  | Design system, layout, Login, Dashboard, Beranda Anggota (+2 endpoint ringkasan)           | 1–3                    |         ✅         |
+| **10**  | Anggota & kliring resign (service → API → React)                                           | 4–7                    |         ✅         |
+| **11**  | Simpanan                                                                                   | 8–9                    |         ✅         |
+| **12A** | Pembiayaan: simulasi, pengajuan, agunan                                                    | 10–12                  |         ✅         |
+| **12B** | Pembiayaan: daftar, detail, persetujuan kas, realisasi                                     | 13–16                  |         ✅         |
+| **13**  | Angsuran, rekap potong gaji, notifikasi                                                    | 17–19                  |         ✅         |
+| **14A** | Kuitansi, laporan keuangan, audit trail                                                    | 20–22                  |         ✅         |
+| **14B** | Finalisasi: build produksi, hapus MVT, Postman, UAT, README                                | –                      |         ✅         |
 
 Status: ✅ selesai · ⏳ berikutnya. **Jangan memulai tahap berikutnya sebelum seluruh kriteria selesai tahap sebelumnya terpenuhi.**
 

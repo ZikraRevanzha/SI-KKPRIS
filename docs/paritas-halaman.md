@@ -34,33 +34,23 @@ Dokumen ini memetakan seluruh **22 berkas wireframe final (`docs/wireframe/*.png
 
 ---
 
-## 2. Daftar Rencana Penghapusan MVT Lama (Tahap 14B Bagian 2 — Menunggu Persetujuan Pengguna)
+## 2. Status Penghapusan MVT Lama (Tahap 14B Bagian 2 — Selesai Dieksekusi)
 
-**Belum ada berkas MVT yang dihapus pada tahap ini.** Setelah pengguna menyetujui tabel paritas di atas, langkah bersih pada **Tahap 14B Bagian 2** adalah:
+Setelah tabel paritas di atas disetujui pengguna (30 November 2026), langkah berikut telah dijalankan:
 
-### A. Prasyarat Wajib Sebelum Menghapus `frontend/`
-Salin **6 template PDF Django** (yang masih dipakai oleh `rekap_notifikasi_service.py` dan `laporan_service.py` untuk menghasilkan `FileResponse` PDF) ke `backend/koperasi/templates/` (yang otomatis terbaca melalui `APP_DIRS=True` pada `TEMPLATES`):
-1. `frontend/templates/simpanan/_kuitansi_isi.html` → `backend/koperasi/templates/simpanan/_kuitansi_isi.html`
-2. `frontend/templates/simpanan/kuitansi_simpanan_pdf.html` → `backend/koperasi/templates/simpanan/kuitansi_simpanan_pdf.html`
-3. `frontend/templates/angsuran/_kuitansi_isi.html` → `backend/koperasi/templates/angsuran/_kuitansi_isi.html`
-4. `frontend/templates/angsuran/kuitansi_angsuran_pdf.html` → `backend/koperasi/templates/angsuran/kuitansi_angsuran_pdf.html`
-5. `frontend/templates/angsuran/rekap_potong_gaji_pdf.html` → `backend/koperasi/templates/angsuran/rekap_potong_gaji_pdf.html`
-6. `frontend/templates/laporan/laporan_keuangan_pdf.html` → `backend/koperasi/templates/laporan/laporan_keuangan_pdf.html`
+### A. Pemindahan 6 Template PDF ke `backend/koperasi/templates/`
+Keenam template PDF (yang dipakai oleh `rekap_notifikasi_service.py` dan `laporan_service.py`) telah dipindahkan ke `backend/koperasi/templates/` (`APP_DIRS=True`):
+1. `simpanan/_kuitansi_isi.html`
+2. `simpanan/kuitansi_simpanan_pdf.html`
+3. `angsuran/_kuitansi_isi.html`
+4. `angsuran/kuitansi_angsuran_pdf.html`
+5. `angsuran/rekap_potong_gaji_pdf.html`
+6. `laporan/laporan_keuangan_pdf.html`
 
-> Catatan: `templatetags/kkpris_tags.py` tetap dipertahankan karena dipakai oleh template PDF di atas.
-
-### B. Berkas yang Akan Dihapus Setelah Persetujuan Pengguna
-1. **Seluruh folder `frontend/`** (29 template layar MVT termasuk `base.html`, `login.html`, `*_print.html`, serta `frontend/static/`).
-2. **Seluruh folder `backend/koperasi/controllers/`**:
-   - `__init__.py`
-   - `auth_controller.py`
-   - `anggota_controller.py`
-   - `simpanan_controller.py`
-   - `pembiayaan_controller.py`
-   - `rekap_notifikasi_controller.py`
-   - `laporan_bukti_controller.py`
-3. **Routing MVT lama:** `backend/koperasi/urls.py` dan referensi `path('', include('koperasi.urls'))` di `backend/si_kkpris/urls.py` (diganti dengan penyajian SPA produksi `web/dist/`).
-4. **Konfigurasi MVT di `backend/si_kkpris/settings.py`:** hapus `FRONTEND_DIR` dari `TEMPLATES['DIRS']` dan `STATICFILES_DIRS` (diarahkan ke aset produksi `web/dist/`).
-5. **Tes MVT lama di `backend/koperasi/tests.py`:** tes yang menguji view HTML/redirect MVT lama (`test_04` s.d. `test_10`) akan dihapus/digantikan oleh test API & service yang sudah ada, sedangkan tes model/service murni (`test_01` s.d. `test_03`, `test_11` s.d. `test_20`) dipindahkan/dipertahankan tanpa bergantung pada `controllers/`.
+### B. Berkas MVT yang Telah Dihapus
+1. Seluruh folder `frontend/` (template layar MVT dan aset statis lama).
+2. Seluruh folder `backend/koperasi/controllers/`.
+3. `backend/koperasi/urls.py` (digantikan oleh SPA catch-all `si_kkpris/spa.py` + `WhiteNoiseMiddleware`).
+4. Tes HTML MVT lama (`test_04`–`test_10`) pada `backend/koperasi/tests.py` (digantikan oleh tes API & service + `test_04_template_pdf_dan_spa_produksi`).
 
 > **Titik kembali aman:** tag git `mvt-final` menyimpan seluruh versi MVT lengkap sebelum migrasi ke DRF + React.

@@ -739,3 +739,39 @@ docs(web): perbarui log tahap 14a dan 14b
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** **Tahap 14A selesai 100%** (Backend 74 test lulus di MySQL, Frontend 57 test + lint + typecheck + build lulus, proxy live Vite → Django terverifikasi) dan **Tahap 14B Bagian 1 (non-destruktif) selesai**.
 * **Menunggu Persetujuan Pengguna (Gerbang Tahap 14B):** Persetujuan tabel `docs/paritas-halaman.md` sebelum menghapus berkas MVT lama, serta pilihan cara penyajian build produksi `web/dist/` lewat Django (`whitenoise` vs view statis Django murni).
+
+---
+
+## 📅 30 November 2026 — Tahap 14B Bagian 2 (Finalisasi)
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Tahap 14B Bagian 2 (Finalisasi):** Setelah pengguna menyetujui tabel paritas 22 halaman dan memilih **Opsi A (WhiteNoise)**, dilaksanakan penyajian build produksi `web/dist/` dalam satu origin lewat Django + WhiteNoise, pemindahan 6 template PDF ke `backend/koperasi/templates/`, penghapusan seluruh berkas MVT lama (`frontend/`, `backend/koperasi/controllers/`, `backend/koperasi/urls.py`), migrasi tes inti `backend/koperasi/tests.py`, pembaruan `README.md` & `AGENTS.md`, serta verifikasi live single-origin dan audit keamanan akhir.
+
+### 🛠️ Rincian Perubahan
+1. **Penyajian SPA Produksi Satu Origin (`backend/requirements.txt`, `si_kkpris/settings.py`, `si_kkpris/spa.py`, `si_kkpris/urls.py`, `.env.example`):**
+   * Memasang dan mengunci `whitenoise==6.12.0` di `backend/requirements.txt`.
+   * Menambahkan `WhiteNoiseMiddleware` pada `MIDDLEWARE`, `WEB_DIST_DIR = PROJECT_ROOT / 'web' / 'dist'`, `WHITENOISE_ROOT`, `STORAGES` (`CompressedStaticFilesStorage`), serta variabel env opsional `SECURE_HSTS_SECONDS` (default `0`, didokumentasikan di `.env.example`).
+   * Membuat `backend/si_kkpris/spa.py` (`spa_index_view`) dan mendaftarkan catch-all `re_path(r'^(?!api/|admin/|static/|media/).*$', spa_index_view)` pada `si_kkpris/urls.py`.
+2. **Pemindahan Template PDF & Penghapusan MVT (`backend/koperasi/templates/`, penghapusan `frontend/`, `controllers/`, `koperasi/urls.py`):**
+   * Memindahkan 6 template PDF (`simpanan/_kuitansi_isi.html`, `simpanan/kuitansi_simpanan_pdf.html`, `angsuran/_kuitansi_isi.html`, `angsuran/kuitansi_angsuran_pdf.html`, `angsuran/rekap_potong_gaji_pdf.html`, `laporan/laporan_keuangan_pdf.html`) ke `backend/koperasi/templates/`.
+   * Menghapus seluruh folder `frontend/`, `backend/koperasi/controllers/`, dan `backend/koperasi/urls.py` (titik kembali aman tetap pada git tag `mvt-final`).
+3. **Migrasi Suite Tes Inti (`backend/koperasi/tests.py`):**
+   * Menghapus tes HTML MVT lama (`test_04`–`test_10` yang telah digantikan penuh oleh `test_api_*.py`), menambahkan `test_04_template_pdf_dan_spa_produksi`, serta memigrasikan `test_11`, `test_13`–`test_17`, dan `test_20` untuk memanggil langsung `services/` (total 68 tes backend lulus di MySQL).
+4. **Dokumentasi Akhir (`README.md`, `AGENTS.md`, `docs/paritas-halaman.md`, `log_pengerjaan.md`):**
+   * Memperbarui `README.md` secara lengkap (arsitektur final, prasyarat, instalasi, `.env`, cara menjalankan dev & produksi satu perintah, pengujian, struktur folder final, akun demo dummy, daftar `PENDING`).
+   * Memperbarui status seluruh tahap (8A s.d. 14B) menjadi ✅ pada `AGENTS.md` Bagian 5 dan menandai penghapusan MVT selesai di `AGENTS.md` 4.A serta `docs/paritas-halaman.md`.
+
+### 💬 Pesan Commit Terkait
+```text
+chore(config): tambah whitenoise dan saji SPA
+refactor(pdf): pindah template PDF dan hapus MVT
+test(service): migrasi tes inti ke service dan SPA
+docs(config): perbarui README AGENTS dan log 14b
+```
+
+### 🔎 Temuan & PENDING Baru
+* Tidak ada `PND-xx` baru; seluruh aturan bisnis (`PND-01` s.d. `PND-12`) tetap dipertahankan apa adanya tanpa tebakan.
+* `npm audit` bersih (0 kerentanan), `check --deploy` dengan `DEBUG=False` bersih dari isu kritis/cookie (hanya `security.W004` bila `SECURE_HSTS_SECONDS=0` pada uji lokal tanpa HTTPS).
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** **Tahap 14B (Finalisasi) selesai 100%** — seluruh konstruksi SI-KKPRIS (Tahap 8A s.d. Tahap 14B) tuntas, terverifikasi pada MySQL dan SPA single-origin Django + WhiteNoise, siap untuk UAT bersama mitra dan push ke GitHub bila diminta pengguna.
