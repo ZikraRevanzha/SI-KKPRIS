@@ -1947,7 +1947,7 @@ paths:
       summary: Unduh ekspor rekap potong gaji (Excel atau PDF)
       parameters:
       - in: query
-        name: format
+        name: format_file
         schema:
           type: string
         description: 'Format berkas: ''xlsx'' (bawaan) atau ''pdf''.'

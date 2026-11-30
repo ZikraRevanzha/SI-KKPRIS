@@ -579,7 +579,7 @@ class RekapGajiEksporAPIView(APIView):
             '(presisi Decimal tanpa float) atau .pdf sesuai template resmi.'
         ),
         parameters=[
-            OpenApiParameter('format', OpenApiTypes.STR, description="Format berkas: 'xlsx' (bawaan) atau 'pdf'."),
+            OpenApiParameter('format_file', OpenApiTypes.STR, description="Format berkas: 'xlsx' (bawaan) atau 'pdf'."),
         ],
         responses={
             200: OpenApiTypes.BINARY,
@@ -590,7 +590,7 @@ class RekapGajiEksporAPIView(APIView):
         },
     )
     def get(self, request, rekap_id: int):
-        fmt = request.query_params.get('format', 'xlsx')
+        fmt = request.query_params.get('format_file', 'xlsx')
         buffer, filename, content_type = rekap_notifikasi_service.buat_dokumen_rekap_gaji(
             rekap_id=rekap_id,
             format_file=fmt,

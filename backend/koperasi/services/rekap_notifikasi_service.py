@@ -723,7 +723,7 @@ def buat_dokumen_rekap_gaji(
     """
     fmt = (format_file or 'xlsx').strip().lower()
     if ketat_format and fmt not in ('xlsx', 'pdf'):
-        raise ValidationError({'format': ["Format ekspor harus 'xlsx' atau 'pdf'."]})
+        raise ValidationError({'format_file': ["Format ekspor harus 'xlsx' atau 'pdf'."]})
 
     rekap = get_object_or_404(
         RekapPotongGaji.objects.select_related('bendahara').prefetch_related(
