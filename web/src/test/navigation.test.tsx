@@ -76,9 +76,10 @@ describe('Navigasi sesuai peran', () => {
       'Laporan Keuangan',
     ]);
     expect(labels).not.toContain('Persetujuan Kas');
+    expect(labels).not.toContain('Audit Trail Log');
   });
 
-  it('menghasilkan 7 menu untuk KETUA termasuk Persetujuan Kas, tanpa Angsuran & Notifikasi', () => {
+  it('menghasilkan 8 menu untuk KETUA termasuk Persetujuan Kas & Audit Trail Log, tanpa Angsuran & Notifikasi', () => {
     const labels = getNavigationByRole('KETUA').map((item) => item.label);
     expect(labels).toEqual([
       'Dashboard',
@@ -88,6 +89,7 @@ describe('Navigasi sesuai peran', () => {
       'Pembiayaan',
       'Rekap Potong Gaji',
       'Laporan Keuangan',
+      'Audit Trail Log',
     ]);
     expect(labels).not.toContain('Notifikasi Tagihan');
   });
