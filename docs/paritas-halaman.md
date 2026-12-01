@@ -1,6 +1,8 @@
 # Paritas 22 Halaman Wireframe & Rencana Penghapusan MVT (Tahap 14B)
 
-Dokumen ini memetakan seluruh **22 berkas wireframe final (`docs/wireframe/*.png`)** ditambah halaman pengawasan **Audit Trail Log (Ketua)** ke aplikasi React (`web/`) dan endpoint REST API v1 (`/api/v1/`).
+Dokumen ini memetakan seluruh **22 berkas wireframe final** ditambah halaman pengawasan **Audit Trail Log (Ketua)** ke aplikasi React (`web/`) dan endpoint REST API v1 (`/api/v1/`).
+
+> **Catatan Pembersihan:** Setelah seluruh 22 halaman terbukti berparitas penuh pada Tahap 14B, folder berkas gambar `docs/wireframe/` dihapus dari *working tree* agar repositori ringkas (arsip 22 PNG tetap tersimpan pada riwayat Git sebelum pembersihan dan tag `mvt-final`).
 
 ## 1. Tabel Paritas 22 Halaman Wireframe + Audit Trail Log
 

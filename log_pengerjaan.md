@@ -809,3 +809,36 @@ docs(laporan): tambah panduan uji manual dan laporan 50%
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Kedua dokumen selesai dibuat dan dicatat di `log_pengerjaan.md`.
 * **Rencana Berikutnya:** Pelaksanaan pengujian manual oleh pengguna sesuai `docs/panduan-pengujian-manual.md`, pengisian 4 placeholder pada `docs/laporan-progres-50.md` beserta tangkapan layar, serta konfirmasi aturan `PND-01` s.d. `PND-12` bersama mitra dan pembimbing.
+
+
+---
+
+## 📅 1 Desember 2026 — Pembersihan Wireframe & Berkas Tidak Terpakai
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Pembersihan Repositori Pasca-Finalisasi:** Menghapus 22 berkas gambar wireframe (`docs/wireframe/`) yang seluruh halamannya telah berparitas penuh pada Tahap 14B, serta membersihkan 6 berkas sampah/yatim hasil *audit dead code* di `web/` dan `backend/`.
+
+### 🛠️ Rincian Perubahan
+1. **Penghapusan Wireframe Selesai (`docs/wireframe/`):**
+   * Menghapus seluruh **22 berkas PNG** pada `docs/wireframe/` (`0,96 MB`); arsip gambar tetap tersedia pada riwayat Git dan tag `mvt-final`.
+2. **Penghapusan 6 Berkas Sampah / Yatim:**
+   * `web/src/features/system/pages/ModulTerjadwalPage.tsx` (halaman placeholder sementara Tahap 9C tanpa referensi).
+   * `web/public/favicon.svg` beserta direktori kosong `web/public/` (logo bawaan `create-vite` yang tidak dipakai di `web/index.html`).
+   * `web/src/components/layout/.gitkeep` dan `web/src/components/ui/.gitkeep` (sisa scaffold Tahap 9B).
+   * `backend/koperasi/views.py` (boilerplate kosong bawaan `startapp` tanpa referensi).
+   * `backend/koperasi/__pycache__/urls.cpython-313.pyc` (cache bytecode `.pyc` yatim sisa `koperasi/urls.py`).
+3. **Pembaruan Referensi Dokumentasi (`README.md`, `docs/paritas-halaman.md`):**
+   * Menghapus entri `wireframe/` dari pohon struktur folder dan memperbarui daftar dokumen uji di `README.md`.
+   * Menambahkan catatan arsip riwayat Git pada `docs/paritas-halaman.md`.
+
+### 💬 Pesan Commit Terkait
+```text
+chore(config): hapus wireframe dan berkas tak terpakai
+```
+
+### 🔎 Temuan & PENDING Baru
+* Dokumen kerja historis Kelompok 3 (`docs/prompt_antigravity.md`, `docs/prompt_antigravity_v2.md`, dan `docs/api-*.md`) serta `backend/media/.gitkeep` tetap dipertahankan sesuai pilihan pengguna.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Pembersihan selesai; seluruh pemeriksaan frontend (`lint`, `typecheck`, `test`, `build`) dan `manage.py check` lulus setelah penghapusan.
+* **Rencana Berikutnya:** Siap untuk pengujian manual, UAT mitra, atau commit/push ke GitHub bila diminta pengguna.

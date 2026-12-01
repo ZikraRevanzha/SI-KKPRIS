@@ -130,7 +130,7 @@ _(Pada server produksi sesungguhnya, ganti `runserver` dengan server WSGI sepert
    - **Swagger UI (saat `API_DOCS_ENABLED=True`):** `http://127.0.0.1:8000/api/docs/`
    - **Skema OpenAPI:** `backend/docs/openapi.yaml`
    - **Koleksi Postman:** `docs/postman/SI-KKPRIS.postman_collection.json` & `SI-KKPRIS.local.postman_environment.json` (lihat `docs/postman/README.md`)
-   - **UAT & Paritas:** `docs/UAT.md` (`UC-01` s.d. `UC-15`) dan `docs/paritas-halaman.md` (22 wireframe PNG)
+   - **UAT, Panduan Uji & Paritas:** `docs/UAT.md` (`UC-01` s.d. `UC-15`), `docs/panduan-pengujian-manual.md`, dan `docs/paritas-halaman.md` (arsip 22 wireframe PNG tersimpan di riwayat Git)
    - **Design System:** `docs/design-system.md`
 
 ---
@@ -159,9 +159,10 @@ SI-KKPRIS/
 │   └── 02_DDL_MySQL_SI-KKPRIS.sql       # DDL MySQL 8.x (16 tabel)
 ├── docs/
 │   ├── postman/                         # Koleksi Postman v2.1.0 & environment lokal
-│   ├── wireframe/                       # 22 berkas PNG wireframe final
 │   ├── api-*.md                         # Inventaris pemetaan API per modul
 │   ├── design-system.md                 # Token 60-30-10 & rasio kontras WCAG AA
+│   ├── laporan-progres-50.md            # Laporan progres proyek fase 50%
+│   ├── panduan-pengujian-manual.md      # Panduan pengujian manual rinci (UI & API)
 │   ├── paritas-halaman.md               # Paritas 22 wireframe + Audit Trail
 │   └── UAT.md                           # Skenario UAT UC-01 s.d. UC-15
 ├── web/
