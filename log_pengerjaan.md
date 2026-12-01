@@ -775,3 +775,37 @@ docs(config): perbarui README AGENTS dan log 14b
 
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** **Tahap 14B (Finalisasi) selesai 100%** — seluruh konstruksi SI-KKPRIS (Tahap 8A s.d. Tahap 14B) tuntas, terverifikasi pada MySQL dan SPA single-origin Django + WhiteNoise, siap untuk UAT bersama mitra dan push ke GitHub bila diminta pengguna.
+
+
+---
+
+## 📅 30 November 2026 — Dokumentasi Pengujian Manual & Laporan Progres 50%
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Penyusunan Dokumentasi Uji & Pelaporan Akademik:** Membuat panduan pengujian manual menyeluruh ([`docs/panduan-pengujian-manual.md`](./docs/panduan-pengujian-manual.md)) dan laporan progres proyek fase 50% ([`docs/laporan-progres-50.md`](./docs/laporan-progres-50.md)) tanpa mengubah kode program maupun konfigurasi `.env`.
+
+### 🛠️ Rincian Perubahan
+1. **Panduan Pengujian Manual Menyeluruh (`docs/panduan-pengujian-manual.md`):**
+   * Menuliskan prosedur persiapan lingkungan, database MySQL & `seed_master --with-demo`, dua mode jalankan aplikasi (Dev proxy Vite → Django & Produksi satu origin WhiteNoise), serta daftar akun & data demo bawaan (`ketua01`, `bendahara01`, `anggota01`–`anggota03`, `PMB-2026-001`–`003`, `RKP-202611`).
+   * Menyertakan matriks lengkap rute & hak akses 3 peran sesuai `web/src/app/routes.tsx` dan `navigation.ts`.
+   * Menyusun **30 skenario pengujian manual rinci (`PM-01` s.d. `PM-30`)** mencakup jalur positif dan negatif untuk seluruh **22 halaman wireframe + Audit Trail Log** (Auth/JWT cookie, RBAC, 4 keadaan UI, Dashboard/Beranda, Anggota & Kliring Resign, Multi-Simpanan & `BR-08`, Pembiayaan & Agunan > Rp70 juta + aturan tgl 1–20, *Two-Man Rule* Persetujuan Kas & Realisasi, Angsuran, Rekap Gaji Tgl 24, Notifikasi Tgl 10, Kuitansi PDF, Laporan Keuangan RAT, dan Audit Trail Log).
+   * Menambahkan daftar periksa responsif (`375 / 768 / 1280 px`), navigasi keyboard & `prefers-reduced-motion`, uji REST API via **Swagger UI** & **Postman** (`API-01` s.d. `API-07`), serta format rekap hasil uji dan laporan bug.
+2. **Laporan Progres Proyek 50% (`docs/laporan-progres-50.md`):**
+   * Menyusun laporan berstruktur akademik D4 TRPL dengan batas potong fase milestone 50% pada penutupan **Tahap 11 (Simpanan)** (**52% bobot proyek**: 100% fondasi DB 16 tabel 3NF, pengerasan presisi moneter, REST API JWT, Design System 60-30-10, serta 9/22 layar wireframe dan 24 endpoint API v1), dan memosisikan Tahap 12A–14B + UAT mitra sebagai rencana 48% berikutnya.
+   * Menyertakan bukti hasil verifikasi terukur hingga Tahap 11 (52 tes backend MySQL lulus, 9 file / 41 tes frontend Vitest lulus, `lint`, `typecheck`, `build`, OpenAPI valid), daftar lampiran tangkapan layar yang disarankan, kendala & mitigasi, serta ringkasan aturan `PND-01` s.d. `PND-12`.
+3. **Perapian Format Tabel (`README.md`):**
+   * Merapikan perataan tabel Markdown pada `README.md` tanpa mengubah isi teknis.
+
+### 💬 Pesan Commit Terkait
+```text
+style(config): rapikan format tabel README
+docs(laporan): tambah panduan uji manual dan laporan 50%
+```
+
+### 🔎 Temuan & PENDING Baru
+* Tidak ada `PND-xx` baru.
+* Pada `docs/laporan-progres-50.md`, terdapat 4 placeholder identitas (`[Isi Nama Mata Kuliah]`, `[Isi Nama Dosen Pengampu / Pembimbing]`, `[Isi Kelas / Kelompok]`, `[Isi Tanggal Laporan]`) yang disiapkan untuk diisi mahasiswa sebelum ekspor/cetak.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Kedua dokumen selesai dibuat dan dicatat di `log_pengerjaan.md`.
+* **Rencana Berikutnya:** Pelaksanaan pengujian manual oleh pengguna sesuai `docs/panduan-pengujian-manual.md`, pengisian 4 placeholder pada `docs/laporan-progres-50.md` beserta tangkapan layar, serta konfirmasi aturan `PND-01` s.d. `PND-12` bersama mitra dan pembimbing.
