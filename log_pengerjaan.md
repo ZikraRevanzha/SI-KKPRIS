@@ -842,3 +842,145 @@ chore(config): hapus wireframe dan berkas tak terpakai
 ### 📌 Status & Rencana Selanjutnya
 * **Status:** Pembersihan selesai; seluruh pemeriksaan frontend (`lint`, `typecheck`, `test`, `build`) dan `manage.py check` lulus setelah penghapusan.
 * **Rencana Berikutnya:** Siap untuk pengujian manual, UAT mitra, atau commit/push ke GitHub bila diminta pengguna.
+
+
+---
+
+## 📅 1 Desember 2026 — Rename Folder `web` ke `frontend` & Perbaikan Redirect `403` Pasca-Logout
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Penyelarasan Struktur Direktori (`web/` → `frontend/`):** Mengubah nama folder aplikasi React SPA dari `web/` menjadi `frontend/` dan memperbarui seluruh referensi aktif di backend, konfigurasi paket, serta dokumentasi.
+* **Perbaikan Bug Autentikasi & Routing (`auth`, `navigation`, `AppShell`):** Mengatasi munculnya halaman `403 — Akses Ditolak` saat pengguna keluar (*logout*) lalu masuk kembali menggunakan akun dengan peran berbeda (`BENDAHARA` / `KETUA` / `ANGGOTA`).
+
+### 🛠️ Rincian Perubahan
+1. **Rename Direktori & Pembaruan Referensi Aktif:**
+   * Memindahkan `web/` menjadi `frontend/` melalui `git mv web frontend`.
+   * Memperbarui jalur build produksi pada `backend/si_kkpris/settings.py` (`WEB_DIST_DIR = PROJECT_ROOT / 'frontend' / 'dist'`) dan pesan/docstring `backend/si_kkpris/spa.py`.
+   * Menyelaraskan nama paket di `frontend/package.json` & `frontend/package-lock.json` (`"name": "frontend"`), serta memperbarui referensi path pada `frontend/README.md`, `README.md`, `AGENTS.md`, `docs/design-system.md`, `docs/panduan-pengujian-manual.md`, `docs/paritas-halaman.md`, dan `docs/UAT.md` (dokumen dan entri log historis dipertahankan apa adanya).
+2. **Perbaikan Redirect `403` Saat Logout & Login Ulang Beda Peran:**
+   * `frontend/src/components/layout/navigation.ts`: menambahkan `ATURAN_AKSES_RUTE` (dengan `/pembiayaan/ajukan` sebelum `/pembiayaan/:pembiayaanId`) serta fungsi `apakahRuteDiizinkanUntukPeran` dan `tentukanTujuanSetelahLogin` berbasis `matchPath` (`react-router`) agar redirect `location.state.from` hanya diteruskan bila rute tujuan diizinkan untuk peran yang baru login.
+   * `frontend/src/app/AuthProvider.tsx`: memperbarui `logout` dan `setSessionExpiredHandler` agar memanggil `navigate('/login', { replace: true, state: null })` lalu membungkus `setUser(null)` di dalam `React.startTransition` sehingga perpindahan rute dan penghapusan sesi terjadi pada *transition lane* yang sama dengan React Router tanpa memicu `ProtectedRoute` membawa `state.from` halaman akun lama.
+   * `frontend/src/components/layout/AppShell.tsx`: memastikan `handleLogout` juga menavigasi dengan `state: null`.
+   * `frontend/src/features/auth/pages/LoginPage.tsx`: menggunakan `tentukanTujuanSetelahLogin` pada blok redirect awal maupun setelah submit login berhasil.
+3. **Penambahan Pengujian Otomatis (`frontend/src/test/navigation.test.tsx`, `frontend/src/test/login.test.tsx`):**
+   * Menambahkan unit test validasi rute lintas peran untuk `apakahRuteDiizinkanUntukPeran` dan `tentukanTujuanSetelahLogin`.
+   * Menambahkan test `LoginPage` untuk skenario `location.state.from` lintas peran serta test integrasi alur keluar dari `/angsuran` (`BENDAHARA`) lalu login ulang sebagai `ANGGOTA` langsung ke `/beranda` tanpa `403`.
+
+### 💬 Pesan Commit Terkait *(saran, belum di-commit/push)*
+```text
+chore(config): ubah nama folder web ke frontend
+fix(auth): cegah redirect 403 saat ganti peran
+```
+
+### 🔎 Temuan & PENDING Baru
+* Tidak ada aturan bisnis `PENDING` baru; seluruh perbaikan berada di lapisan konfigurasi direktori dan navigasi autentikasi frontend.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Seluruh verifikasi frontend (`lint`, `typecheck`, `62` tes pada `13` berkas, `build`) dan backend (`check`, `makemigrations --check --dry-run`, `68` tes `koperasi`) lulus.
+* **Rencana Berikutnya:** Melaksanakan sesi tanya jawab perbaikan frontend bersama pengguna.
+
+
+---
+
+## 📅 1 Desember 2026 — Perombakan UI/UX Frontend (Inspirasi BankDash + Palet 60-30-10 + Motion)
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Design System & Shell (`styles`, `layout`, `ui`):** Penyelarasan gaya layout & komponen **BankDash** dengan palet 60-30-10 SI-KKPRIS (`#F6F2EA`, `#14452F`, `#D99A1E`), penambahan `motion` (`motion/react` + `<MotionConfig reducedMotion="user">`), Sidebar putih bersih yang dapat diciutkan (*collapsible* + simpan di `localStorage`), Topbar fungsional dengan pintasan peran, serta peningkatan komponen UI dasar (`Card`, `Table`, `Button`, `Input`, `Select`, `Textarea`, `CurrencyInput`, `Dialog` `sm/md/lg/xl` dengan animasi top-layer).
+* **Halaman Inti, Dialog, & Wizard (`dashboard`, `laporan`, `auth`, `pembiayaan`, `anggota`, `simpanan`, `angsuran`):** Peningkatan `StatCard`, grafik batang membulat (*pill bars*) + SVG donut chart murni di Dashboard Pengurus, Kartu Ringkasan Simpanan ala *My Cards* di Beranda Anggota, grafik triwulan RAT, halaman Login modern, pembesaran 9 dialog form/detail (`size="lg"`), dan pembaruan `WizardStepper` + transisi langkah pengajuan pembiayaan.
+
+### 🛠️ Rincian Perubahan
+1. **Konfigurasi & Utilitas Animasi:**
+   * Memasang paket `motion` di `frontend/package.json`, membungkus `AppProviders` dengan `<MotionConfig reducedMotion="user">`, menambahkan `frontend/src/lib/motion.ts`, serta memperbarui `AGENTS.md` (Bagian 4.B & 7.B) dan `docs/design-system.md`.
+2. **Design System & Shell (`frontend/src/styles/index.css`, `components/layout/`):**
+   * Menambahkan token `--color-border-soft`, `--radius-xl`, `--radius-2xl`, `--shadow-card-hover`, styling `.kkpris-sidebar-tooltip`, animasi top-layer `.kkpris-modal` (`@starting-style` + `transition-behavior: allow-discrete` + ukuran `data-size`), serta perapian kartu tabel bertumpuk mobile `< 40rem`.
+   * Merombak `SidebarNav` menjadi permukaan putih bersih dengan indikator aktif aksen emas + sorotan tint hijau lembut, rel ikon collapsible di desktop (`lg`), dan `Topbar` dengan toggle collapse, judul modul (`getPageTitleByPath`), tanggal singkat, pintasan peran, serta menghapus duplikasi tombol Keluar di Topbar.
+3. **Komponen UI Dasar & Dialog (`frontend/src/components/ui/`):**
+   * Memperbarui `Card` (`rounded-2xl`), `Table` (header `bg-brand-tint/45 text-brand`), `Button`, `Input`, `Select`, `Textarea`, `CurrencyInput`, `PageHeader`, `EmptyState`, `ErrorState`, `ConfirmDialog`, dan `Dialog` (`size?: 'sm' | 'md' | 'lg' | 'xl'`, header/footer sticky, body scrollable, dan `closeTopLayerDialog`).
+4. **Halaman Inti, Dialog Besar, & Wizard:**
+   * Memecah visualisasi grafik Dashboard ke `frontend/src/features/dashboard/components/DashboardCharts.tsx` (`TrenSimpananChartCard` & `DistribusiAkadCard` SVG donut chart) dan memperbarui `StatCard`, `DashboardPanels`, `DashboardSkeleton`, `BerandaAnggotaPage`, `StatusPembiayaanCard`, `LaporanVisualRatCard`, `LoginPage`, dan `LoginIdentitasPanel`.
+   * Memperbesar 9 dialog form/detail padat ke `size="lg"`, memperbarui `WizardStepper` + transisi langkah pada `AjukanPembiayaanPage`, dan menyelaraskan tombol `Link` ke `rounded-xl`.
+5. **Pengujian Otomatis (`frontend/src/test/navigation.test.tsx`, `frontend/src/test/button.test.tsx`):**
+   * Menambahkan tes toggle collapse sidebar + persistensi `localStorage` + tombol keluar tunggal, serta tes atribut `data-size` pada `Dialog`.
+
+### 💬 Pesan Commit Terkait *(saran, belum di-commit/push)*
+```text
+chore(config): pasang motion dan perbarui aturan design system
+style(ui): terapkan tata letak bankdash pada shell dan komponen ui
+feat(dashboard): tambah visualisasi svg donut dan kartu ringkasan anggota
+style(pembiayaan): perbesar dialog form dan perbarui stepper wizard
+```
+
+### 🔎 Temuan & PENDING Baru
+* Tidak ada aturan bisnis `PENDING` baru.
+* Pembuatan **Landing Page** ditunda ke fase tersendiri setelah pengguna menyediakan template Figma-nya.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Seluruh verifikasi frontend (`lint`, `typecheck`, `64` tes pada `13` berkas, `build`) lulus 100%.
+* **Rencana Berikutnya:** Menunggu peninjauan visual pengguna di browser (lebar `375px`, `768px`, `1280px`) dan template Figma untuk Landing Page.
+
+---
+
+## 📅 2 Desember 2026 — Perbaikan Menyeluruh UI/UX Frontend (Identitas Hijau Dominan, Geometri Tajam, Gridlines & Infinite Scroll Tabel)
+
+### 🎯 Fokus / Modul yang Dikerjakan
+* **Identitas Warna 60-30-10 & Geometri Tajam (`styles`, `layout`, `ui`):** Mengembalikan dominasi warna hijau tua koperasi (`#14452F`) pada Sidebar (tetap *collapsible* `248px ↔ 72px`), Drawer mobile, dan Header Tabel (`sticky top-0`), Topbar putih bersih dengan breadcrumb konteks modul, serta menyelaraskan skala sudut ala `STREAMLYTICS-AI` (`4/6/8/12 px`) dan bayangan tipis `0 1px 3px`.
+* **Perbaikan Layout Tombol, `StatCard`, & Tabel Keuangan (`ui`, `dashboard`, seluruh 12 daftar terpaginasi):** Memperbaiki bug ikon menumpuk di `Button.tsx`, merombak `StatCard.tsx` menjadi tata letak vertikal lega, menambahkan `SearchInput.tsx`, menambahkan garis pemisah penuh (gridlines) & kolom anti-patah (`whitespace-nowrap`/`flex-nowrap`), serta mengganti tombol `Sebelumnya`/`Berikutnya` di seluruh tabel menjadi kontainer scroll mandiri dengan *infinite scroll* (`useInfiniteQuery` + tombol cadangan `"Muat lainnya"`).
+
+### 🛠️ Rincian Perubahan
+1. **Token CSS, Shell Navigasi, & Komponen Dasar UI:**
+   * `frontend/src/styles/index.css`: menambahkan `--color-brand-divider: #245B41`, skala radius baru (`--radius-sm: 0.25rem`, `--radius-md: 0.375rem`, `--radius-lg: 0.5rem`, `--radius-xl: 0.75rem`), `--shadow-card: 0 1px 3px rgba(31, 42, 36, 0.06)`, mengembalikan `.kkpris-drawer-panel` ke hijau tua `#14452F`, `.kkpris-modal` radius `12 px`, serta `.kkpris-table-scroll` (`max-block-size: min(34rem, 62dvh)`, `overscroll-behavior: contain`, scrollbar tipis) dan reset `border-right: 0` pada mode kartu `@container`.
+   * `AppShell.tsx`, `SidebarNav.tsx`, `Topbar.tsx`: mengembalikan sidebar & drawer hijau tua solid `#14452F` dengan indikator aktif emas `#D99A1E`, mempertahankan mode *collapsible* desktop + tooltip + `localStorage`, serta mengubah Topbar kiri menjadi *breadcrumb* konteks (`SI-KKPRIS / <Judul Modul>`) agar `<h1>` `PageHeader` menjadi fokus tunggal.
+   * `Button.tsx`: menghapus `<span>` pembungkus `children` non-flex agar ikon SVG + teks pada `children` selalu sejajar 1 baris horizontal, serta menambahkan `whitespace-nowrap` dan radius `rounded-lg`.
+   * `Card.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`, `CurrencyInput.tsx`, `Badge.tsx`, `Dialog.tsx`, `EmptyState.tsx`, `ErrorState.tsx`, `PageHeader.tsx`, & komponen baru `SearchInput.tsx`: diselaraskan ke skala radius `12/8/6 px` dan standar aksesibilitas.
+2. **Tabel Scroll Mandiri, Gridlines Penuh, & Infinite Scroll (`lib/pagination.ts`, `Table.tsx`, 12 modul):**
+   * `Table.tsx` & `frontend/src/lib/pagination.ts`: header hijau tua solid Title Case `sticky top-0`, gridlines vertikal & horizontal penuh, zebra striping lembut, `IntersectionObserver` di kontainer scroll tabel, ringkasan `"Menampilkan X dari Y …"`, dan tombol aksesibel `"Muat lainnya"`.
+   * Memigrasikan seluruh 12 tabel terpaginasi (`useAnggotaList`, `usePengunduranDiriList`, `useSimpananList`, `useSimpananSayaList`, `usePembiayaanList`, `usePembiayaanSayaList`, `usePersetujuanKasList`, `useAngsuranJadwalList`, `useRekapGajiRincianList`, `useNotifikasiRiwayat`, `useLaporanKeuanganJurnal`, `useAuditTrailList`) ke `useInfiniteQuery` serta menghapus kontrol `Sebelumnya`/`Berikutnya` pada seluruh komponen tabel termasuk `JadwalAngsuranCard.tsx`.
+   * Memastikan kolom kode/tanggal/nominal dan kolom aksi (`inline-flex flex-nowrap`, tombol aksi `36 px` di desktop & `44 px` di mobile) tetap satu baris rapi.
+3. **`StatCard`, Filter Bar, Chart, Dokumentasi, & Pengujian:**
+   * `StatCard.tsx`, `SimpananStatsSection.tsx`, `DaftarPembiayaanStats.tsx`, `PembiayaanSayaPage.tsx`, `PersetujuanKasPage.tsx`, `LaporanStatsSection.tsx`: menyelaraskan kartu statistik vertikal tanpa efek gerak hover statis; bar chart di `DashboardCharts.tsx` & `LaporanVisualRatCard.tsx` memakai `rounded-t-md`; filter bar memakai `SearchInput`.
+   * Menyelaraskan `AGENTS.md` (Bagian 7.B `30% kedua`) dan `docs/design-system.md`.
+   * Menambahkan tes di `frontend/src/test/button.test.tsx` (render ikon + teks langsung di `Button`, perilaku `Table` tanpa `Sebelumnya`/`Berikutnya` + tombol `Muat lainnya`) dan `frontend/src/test/anggota.test.tsx` (infinite scroll `DataAnggotaPage`).
+
+### 💬 Pesan Commit Terkait *(saran, belum di-commit/push)*
+```text
+style(ui): kembalikan identitas hijau dan rapikan geometri komponen
+feat(ui): ganti paginasi tabel menjadi scroll internal infinite scroll
+test(ui): tambah pengujian layout tombol dan infinite scroll tabel
+docs(design): selaraskan design system dan aturan palet 60-30-10
+```
+
+### 🔎 Temuan & PENDING Baru
+* Tidak ada aturan bisnis `PENDING` baru maupun perubahan kontrak API backend.
+* Audit browser otomatis melalui MCP `chrome_devtools` terhambat karena Chrome remote debugging (`DevToolsActivePort`) belum aktif di mesin lokal; peninjauan visual langsung pada `http://localhost:5173` perlu dilakukan setelah Chrome remote debugging diaktifkan atau langsung oleh pengguna.
+
+### 📌 Status & Rencana Selanjutnya
+* **Status:** Seluruh verifikasi kode frontend (`npm run lint`, `npm run typecheck`, `npm run test` — 67 tes pada 13 berkas, dan `npm run build`) lulus 100%.
+* **Rencana Berikutnya:** Preview visual langsung pada `1280px`, `768px`, dan `375px` di browser pengguna, lalu pengerjaan Landing Page setelah template Figma tersedia.
+
+---
+
+### 🔄 Pembaruan Lanjutan (2 Desember 2026 — Unified Split Card Login & Micro-Animations)
+1. **Perbaikan Halaman Login (`LoginPage.tsx`, `LoginIdentitasPanel.tsx`):**
+   * Menggabungkan kedua kartu menjadi satu **Unified Split Card** (`max-w-5xl rounded-xl border bg-surface`) agar panel hijau tua kiri dan formulir masuk putih kanan memiliki tinggi atas-bawah yang 100% sejajar tanpa celah canggung.
+   * Menyederhanakan teks agar tidak ada kalimat ganda maupun duplikasi logo/nama instansi di layar desktop, menata 3 pilar sebagai daftar vertikal lega (`space-y-3`), serta menambahkan ikon `User` & `Lock` pada input login dan animasi *orchestrated reveal* ringan.
+2. **Penambahan Micro-Animations (`lib/motion.ts`, `AppShell.tsx`, `SidebarNav.tsx`, `BackToTopButton.tsx`, `LaporanTabsBar.tsx`, `ToastProvider.tsx`, `Field.tsx`, `AjukanPembiayaanPage.tsx`):**
+   * Transisi perpindahan halaman *crossfade out-in* (`FrozenOutlet` + `AnimatePresence mode="wait" initial={false}`, `110ms` keluar / `160ms` masuk).
+   * Indikator aktif emas meluncur halus (`layoutId`) pada `SidebarNav` desktop (`layoutIdPrefix="desktop"`, terpisah dari mobile drawer) dan garis bawah tab pada `LaporanTabsBar`.
+   * Animasi masuk/keluar `ToastProvider`, pesan validasi `Field` & alert login, transisi antar-langkah wizard `AjukanPembiayaanPage`, transisi label saat sidebar diciutkan/diperluas, serta tombol `BackToTopButton` berbasis `IntersectionObserver` (`scroll-position-aware-elements`).
+3. **Dokumentasi & Pengujian:**
+   * Memperbarui `docs/design-system.md` (Bagian 4 & 5), `frontend/src/test/login.test.tsx`, `frontend/src/test/navigation.test.tsx`, dan `frontend/src/test/pembiayaanPengajuan.test.tsx` (seluruh `69` tes pada `13` berkas, `lint`, `typecheck`, dan `build` lulus 100%).
+4. **Pembersihan Dead Code (`frontend/src/api/queryKeys.ts`):**
+   * Menghapus properti usang `page?: number` pada 12 antarmuka parameter daftar (`*ListParams` / `*RincianParams` / `*JurnalParams`) yang sudah digantikan oleh `useInfiniteQuery`.
+
+### Daftar Pesan Commit Final
+```text
+chore(config): ubah nama folder web ke frontend
+fix(auth): cegah redirect 403 saat ganti peran
+chore(design): pasang motion dan perbarui aturan desain
+style(ui): perbarui shell hijau dan komponen ui
+feat(ui): tambah grafik svg dashboard dan statcard baru
+feat(web): terapkan infinite scroll tabel dan dialog besar
+style(auth): ubah halaman login menjadi kartu sejajar
+test(web): tambah tes ui, login, navigasi, dan scroll
+docs(config): catat log pengerjaan perbaikan frontend
+```
