@@ -45,20 +45,20 @@ export function StatusPembiayaanCard({ pembiayaan }: { pembiayaan: StatusPembiay
         {pembiayaan ? (
           <div className="space-y-5">
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-md bg-surface-subtle p-3.5">
+              <div className="rounded-lg border border-border bg-surface-subtle/70 p-4">
                 <dt className="text-xs font-medium text-ink-muted">Akad</dt>
                 <dd className="mt-1 text-sm font-semibold text-ink">
                   {pembiayaan.jenis_akad_label}{' '}
                   <span className="text-ink-secondary">({pembiayaan.no_pembiayaan})</span>
                 </dd>
               </div>
-              <div className="rounded-md bg-surface-subtle p-3.5">
+              <div className="rounded-lg border border-border bg-surface-subtle/70 p-4">
                 <dt className="text-xs font-medium text-ink-muted">Sisa Pembiayaan</dt>
                 <dd className="uang-tabular mt-1 text-base font-bold text-ink">
                   {formatRupiah(pembiayaan.sisa_kewajiban)}
                 </dd>
               </div>
-              <div className="rounded-md bg-surface-subtle p-3.5">
+              <div className="rounded-lg border border-border bg-surface-subtle/70 p-4">
                 <dt className="text-xs font-medium text-ink-muted">Angsuran / Bulan</dt>
                 <dd className="uang-tabular mt-1 text-base font-bold text-ink">
                   {formatRupiah(pembiayaan.angsuran_bulanan)}
@@ -80,7 +80,7 @@ export function StatusPembiayaanCard({ pembiayaan }: { pembiayaan: StatusPembiay
             action={
               <Link
                 to="/pembiayaan/ajukan"
-                className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-hover"
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-hover"
               >
                 Ajukan Pembiayaan
               </Link>

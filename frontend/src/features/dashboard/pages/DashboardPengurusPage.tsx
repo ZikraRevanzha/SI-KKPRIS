@@ -21,7 +21,7 @@ export function DashboardPengurusPage() {
     <>
       <Link
         to="/laporan"
-        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
+        className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
       >
         <Download className="h-4 w-4" aria-hidden="true" />
         <span>Ekspor</span>
@@ -29,7 +29,7 @@ export function DashboardPengurusPage() {
       {adalahKetua ? (
         <Link
           to="/persetujuan-kas"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-hover"
+          className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-hover"
         >
           <CheckSquare className="h-4 w-4" aria-hidden="true" />
           <span>Persetujuan Kas ({data?.menunggu_approval_ketua ?? 0})</span>
@@ -37,7 +37,7 @@ export function DashboardPengurusPage() {
       ) : (
         <Link
           to="/simpanan"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-hover"
+          className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-hover"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Transaksi</span>
@@ -78,13 +78,15 @@ export function DashboardPengurusPage() {
           label="Total Anggota"
           value={`${data.total_anggota_aktif} Anggota`}
           meta={`Aktif dari ${data.total_seluruh_anggota} terdaftar`}
-          icon={<Users className="h-5 w-5" />}
+          icon={<Users className="h-5 w-5 sm:h-6 sm:w-6" />}
+          tone="info"
         />
         <StatCard
           label="Total Simpanan"
           value={formatRupiah(data.total_simpanan)}
           meta="Akumulasi 5 skema simpanan"
-          icon={<Wallet className="h-5 w-5" />}
+          icon={<Wallet className="h-5 w-5 sm:h-6 sm:w-6" />}
+          tone="accent"
           highlight
           numeric
         />
@@ -92,14 +94,16 @@ export function DashboardPengurusPage() {
           label="Pembiayaan Aktif"
           value={formatRupiah(data.sisa_tagihan_aktif)}
           meta={`${data.jumlah_pembiayaan_aktif} akad berjalan · ${data.menunggu_approval_ketua} antrean`}
-          icon={<HandCoins className="h-5 w-5" />}
+          icon={<HandCoins className="h-5 w-5 sm:h-6 sm:w-6" />}
+          tone="brand"
           numeric
         />
         <StatCard
           label="Kas Hari Ini"
           value={formatRupiah(data.kas_hari_ini)}
           meta={`Penerimaan ${formatTanggal(data.hari_ini, { gaya: 'pendek' })}`}
-          icon={<Banknote className="h-5 w-5" />}
+          icon={<Banknote className="h-5 w-5 sm:h-6 sm:w-6" />}
+          tone="success"
           numeric
         />
       </div>

@@ -1,4 +1,4 @@
-import { Activity } from 'lucide-react';
+import { Activity, AlertCircle, ArrowLeftRight, CheckCircle2 } from 'lucide-react';
 import {
   Badge,
   Card,
@@ -6,12 +6,12 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  ProgressBar,
   type BadgeVariant,
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { formatRupiah, formatTanggal } from '@/lib/format';
+import { formatTanggal } from '@/lib/format';
 import type { DashboardRingkasan } from '../hooks/useDashboardRingkasan';
+import { DistribusiAkadCard, TrenSimpananChartCard } from './DashboardCharts';
 
 function varianBadgeAksi(aksi: string): BadgeVariant {
   if (aksi.includes('GAGAL') || aksi.includes('DITOLAK') || aksi.includes('HAPUS')) {
@@ -23,96 +23,31 @@ function varianBadgeAksi(aksi: string): BadgeVariant {
   return 'success';
 }
 
+function ikonAktivitas(aksi: string) {
+  const varian = varianBadgeAksi(aksi);
+  if (varian === 'danger') {
+    return {
+      bg: 'bg-status-danger-bg text-status-danger',
+      Icon: AlertCircle,
+    };
+  }
+  if (varian === 'warning') {
+    return {
+      bg: 'bg-status-warning-bg text-status-warning',
+      Icon: ArrowLeftRight,
+    };
+  }
+  return {
+    bg: 'bg-status-success-bg text-status-success',
+    Icon: CheckCircle2,
+  };
+}
+
 export function DashboardVisualPanels({ data }: { data: DashboardRingkasan }) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <Card className="lg:col-span-7">
-        <CardHeader action={<Badge variant="brand">5 Skema Simpanan</Badge>}>
-          <CardTitle>Tren Simpanan</CardTitle>
-        </CardHeader>
-        <CardBody>
-          {data.rincian_jenis_simpanan.length === 0 ? (
-            <EmptyState
-              title="Belum ada skema simpanan"
-              description="Master jenis simpanan belum tersedia pada sistem."
-            />
-          ) : (
-            <>
-              <div className="grid grid-cols-5 items-end gap-2 pt-4 sm:gap-4">
-                {data.rincian_jenis_simpanan.map((item) => (
-                  <div key={item.kode} className="flex min-w-0 flex-col items-center gap-2">
-                    <span
-                      className="uang-tabular w-full truncate text-center text-[0.7rem] font-semibold text-ink-secondary sm:text-xs"
-                      title={`${item.nama}: ${formatRupiah(item.saldo)}`}
-                    >
-                      {formatRupiah(item.saldo)}
-                    </span>
-                    <div className="flex h-40 w-full items-end justify-center rounded-md bg-surface-subtle p-1.5">
-                      <div
-                        aria-label={`${item.nama} sebesar ${formatRupiah(item.saldo)}`}
-                        className={cn(
-                          'w-full max-w-12 rounded-sm transition-[height] duration-200',
-                          item.dapat_ditarik ? 'bg-accent' : 'bg-brand',
-                        )}
-                        style={{ height: `${Math.max(8, Math.min(100, item.tinggi_persen))}%` }}
-                      />
-                    </div>
-                    <span className="text-xs font-semibold text-ink">{item.kode}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-ink-muted">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-xs bg-brand" aria-hidden="true" />
-                  Terkunci (Pokok, Wajib, Khusus)
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-xs bg-accent" aria-hidden="true" />
-                  Sukarela (Hari Raya, Berencana)
-                </span>
-              </div>
-            </>
-          )}
-        </CardBody>
-      </Card>
-
-      <Card className="lg:col-span-5">
-        <CardHeader action={<Badge variant="neutral">Margin Flat</Badge>}>
-          <CardTitle>Distribusi Akad</CardTitle>
-        </CardHeader>
-        <CardBody className="flex flex-col justify-between gap-5">
-          {data.distribusi_akad.length === 0 ? (
-            <EmptyState
-              title="Belum ada data akad"
-              description="Belum ada pengajuan pembiayaan syariah yang tercatat."
-            />
-          ) : (
-            <div className="space-y-4">
-              {data.distribusi_akad.map((akad) => (
-                <div key={akad.kode} className="space-y-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                    <span className="font-medium text-ink">{akad.label}</span>
-                    <span className="uang-tabular text-xs font-medium text-ink-secondary">
-                      {akad.jumlah} akad · {formatRupiah(akad.nominal)}
-                    </span>
-                  </div>
-                  <ProgressBar
-                    value={akad.persen}
-                    label={`Porsi ${akad.label}`}
-                    showPercent={false}
-                    tone="brand"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-
-          <p className="border-t border-border pt-3 text-xs text-ink-muted">
-            Batas pokok tanpa agunan: <strong className="text-ink">Rp 70.000.000</strong> · Tenor
-            maksimal: <strong className="text-ink">72 bulan</strong>
-          </p>
-        </CardBody>
-      </Card>
+      <TrenSimpananChartCard rincian={data.rincian_jenis_simpanan} />
+      <DistribusiAkadCard distribusi={data.distribusi_akad} />
     </div>
   );
 }
@@ -129,7 +64,7 @@ export function AktivitasTerbaruCard({
       </CardHeader>
       <CardBody className="p-0">
         {aktivitas.length === 0 ? (
-          <div className="p-4 sm:p-5">
+          <div className="p-5 sm:p-6">
             <EmptyState
               icon={<Activity className="h-5 w-5" />}
               title="Belum ada aktivitas tercatat"
@@ -138,27 +73,41 @@ export function AktivitasTerbaruCard({
           </div>
         ) : (
           <ul className="divide-y divide-border">
-            {aktivitas.map((log) => (
-              <li
-                key={log.id}
-                className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-ink">{log.detail_perubahan}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    Oleh <strong className="text-ink-secondary">{log.pengguna_nama}</strong> (
-                    {log.pengguna_peran}) · Tabel{' '}
-                    <code className="rounded-xs bg-surface-subtle px-1 py-0.5 text-ink-secondary">
-                      {log.nama_tabel}
-                    </code>{' '}
-                    · {formatTanggal(log.created_at, { denganWaktu: true, gaya: 'pendek' })}
-                  </p>
-                </div>
-                <div className="shrink-0">
-                  <Badge variant={varianBadgeAksi(log.aksi)}>{log.aksi}</Badge>
-                </div>
-              </li>
-            ))}
+            {aktivitas.map((log) => {
+              const { bg, Icon } = ikonAktivitas(log.aksi);
+              return (
+                <li
+                  key={log.id}
+                  className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle/60 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-soft',
+                        bg,
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink">{log.detail_perubahan}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        Oleh <strong className="text-ink-secondary">{log.pengguna_nama}</strong> (
+                        {log.pengguna_peran}) · Tabel{' '}
+                        <code className="rounded bg-surface-subtle px-1.5 py-0.5 text-ink-secondary">
+                          {log.nama_tabel}
+                        </code>{' '}
+                        · {formatTanggal(log.created_at, { denganWaktu: true, gaya: 'pendek' })}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="shrink-0 pl-13 sm:pl-0">
+                    <Badge variant={varianBadgeAksi(log.aksi)}>{log.aksi}</Badge>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </CardBody>
