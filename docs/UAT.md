@@ -2,7 +2,7 @@
 
 **Nama Sistem:** Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS)  
 **Mitra:** Koperasi Syariah KKPRIS SMK Negeri 1 Kota Solok  
-**Arsitektur:** Django REST Framework (`/api/v1/`) + React SPA (`web/`) + MySQL 8.x  
+**Arsitektur:** Django REST Framework (`/api/v1/`) + React SPA (`frontend/`) + MySQL 8.x  
 **Tanggal Pengujian:** `____ / ____ / 2026`
 
 ---

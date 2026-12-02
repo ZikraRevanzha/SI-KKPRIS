@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 BASE_DIR = BACKEND_DIR
 PROJECT_ROOT = BACKEND_DIR.parent
-WEB_DIST_DIR = PROJECT_ROOT / 'web' / 'dist'
+WEB_DIST_DIR = PROJECT_ROOT / 'frontend' / 'dist'
 
 # Load environment variables from .env (utamakan backend/.env, fallback ke root implementasi)
 _env_path = BACKEND_DIR / '.env'

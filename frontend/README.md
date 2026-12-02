@@ -1,4 +1,4 @@
-# SI-KKPRIS Web (React + Vite + TypeScript + Tailwind CSS v4)
+# SI-KKPRIS Frontend (React + Vite + TypeScript + Tailwind CSS v4)
 
 Aplikasi frontend SPA untuk **Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS)** — Koperasi KKPRIS SMK Negeri 1 Kota Solok.
 
@@ -10,7 +10,7 @@ Aplikasi frontend SPA untuk **Sistem Informasi Pembiayaan dan Koperasi Syariah (
 ## Instalasi
 
 ```powershell
-cd web
+cd frontend
 npm install
 ```
 
@@ -26,7 +26,7 @@ Buka dua terminal di root repository `SI-KKPRIS`:
    ```
 2. **Terminal 2 — Frontend Vite (`http://localhost:5173`):**
    ```powershell
-   cd web
+   cd frontend
    npm run dev
    ```
 
@@ -37,14 +37,14 @@ Seluruh permintaan ke `/api/*` diteruskan oleh proxy dev Vite (`vite.config.ts`)
 | Skrip | Perintah | Fungsi |
 | :--- | :--- | :--- |
 | `npm run dev` | `vite` | Menjalankan server pengembangan dengan proxy `/api` |
-| `npm run build` | `vite build` | Membuild bundel produksi ke `web/dist/` |
+| `npm run build` | `vite build` | Membuild bundel produksi ke `frontend/dist/` |
 | `npm run preview` | `vite preview` | Pratinjau hasil build produksi secara lokal |
 | `npm run lint` | `eslint .` | Pemeriksaan linting TypeScript & React Hooks |
 | `npm run typecheck` | `tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json` | Pemeriksaan tipe TypeScript (`strict`) |
 | `npm run test` | `vitest run` | Menjalankan suite pengujian unit Vitest + Testing Library |
 | `npm run gen:api` | `openapi-typescript ../backend/docs/openapi.yaml -o src/api/schema.d.ts` | Menghasilkan tipe TypeScript dari skema OpenAPI backend |
 
-## Struktur Folder `web/src/`
+## Struktur Folder `frontend/src/`
 
 ```text
 src/

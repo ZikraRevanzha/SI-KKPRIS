@@ -2,7 +2,7 @@
 
 **Nama Sistem:** Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS)  
 **Mitra Studi Kasus:** Koperasi Guru & Karyawan (KKPRIS) SMK Negeri 1 Kota Solok  
-**Arsitektur:** Backend Django 5.2 + DRF (`/api/v1/`, JWT Cookie) · Frontend React 19 + Vite + TypeScript + Tailwind CSS v4 (`web/`) · MySQL 8.x  
+**Arsitektur:** Backend Django 5.2 + DRF (`/api/v1/`, JWT Cookie) · Frontend React 19 + Vite + TypeScript + Tailwind CSS v4 (`frontend/`) · MySQL 8.x  
 **Lingkup Dokumen:** Panduan langkah demi langkah pengujian manual fungsional (*positive & negative testing*) untuk seluruh **22 halaman wireframe + Audit Trail Log**, verifikasi unduhan **PDF/Excel**, uji responsif (**375 / 768 / 1280 px**) & aksesibilitas keyboard, serta pengujian kontrak REST API melalui **Swagger UI** dan **Postman**.
 
 > **Dokumen Terkait:**
@@ -19,7 +19,7 @@
 ### 1.1 Prasyarat
 
 1. **Python 3.11+** (lingkungan proyek memakai 3.13.7) dengan virtual environment aktif di `backend/.venv`.
-2. **Node.js LTS** (`node -v`, `npm -v`) dan dependensi di `web/node_modules/` terpasang (`npm install`).
+2. **Node.js LTS** (`node -v`, `npm -v`) dan dependensi di `frontend/node_modules/` terpasang (`npm install`).
 3. **MySQL 8.x** berjalan (mis. Laragon MySQL 8.4) dengan database `si_kkpris` (`utf8mb4_unicode_ci`).
 4. Berkas **`backend/.env`** sudah ada (disalin dari `backend/.env.example`) dan minimal memuat:
    - `DEBUG=True` (untuk mode pengembangan)
@@ -56,14 +56,14 @@ Terdapat dua mode yang keduanya wajib dipastikan berjalan baik:
   ```
 - **Terminal 2 (Frontend Vite di `:5173`):**
   ```powershell
-  cd web
+  cd frontend
   npm run dev
   ```
 - Buka aplikasi pada **`http://localhost:5173`** (permintaan `/api/*` dan `/media/*` otomatis diteruskan oleh proxy Vite tanpa CORS).
 
 #### B. Mode Produksi Satu Origin (Django + WhiteNoise, 1 Server)
 ```powershell
-cd web
+cd frontend
 npm run build
 cd ..\backend
 .\.venv\Scripts\python.exe manage.py collectstatic --noinput
@@ -97,7 +97,7 @@ Seluruh akun memakai kata sandi yang Anda tetapkan di `SEED_PASSWORD` pada `back
 
 ## 2. Matriks Rute & Hak Akses 3 Peran
 
-Acuan kode: `web/src/app/routes.tsx` dan `web/src/components/layout/navigation.ts`.
+Acuan kode: `frontend/src/app/routes.tsx` dan `frontend/src/components/layout/navigation.ts`.
 
 | Rute React | Halaman / Fungsi | `BENDAHARA` | `KETUA` | `ANGGOTA` |
 | :--- | :--- | :---: | :---: | :---: |

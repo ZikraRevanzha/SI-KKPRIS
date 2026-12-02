@@ -1,12 +1,12 @@
 # Paritas 22 Halaman Wireframe & Rencana Penghapusan MVT (Tahap 14B)
 
-Dokumen ini memetakan seluruh **22 berkas wireframe final** ditambah halaman pengawasan **Audit Trail Log (Ketua)** ke aplikasi React (`web/`) dan endpoint REST API v1 (`/api/v1/`).
+Dokumen ini memetakan seluruh **22 berkas wireframe final** ditambah halaman pengawasan **Audit Trail Log (Ketua)** ke aplikasi React (`frontend/`) dan endpoint REST API v1 (`/api/v1/`).
 
 > **Catatan Pembersihan:** Setelah seluruh 22 halaman terbukti berparitas penuh pada Tahap 14B, folder berkas gambar `docs/wireframe/` dihapus dari *working tree* agar repositori ringkas (arsip 22 PNG tetap tersimpan pada riwayat Git sebelum pembersihan dan tag `mvt-final`).
 
 ## 1. Tabel Paritas 22 Halaman Wireframe + Audit Trail Log
 
-| No | Wireframe (`docs/wireframe/`) | Halaman / Dialog React (`web/`) | Rute React | Peran | Endpoint REST API v1 | Status |
+| No | Wireframe (`docs/wireframe/`) | Halaman / Dialog React (`frontend/`) | Rute React | Peran | Endpoint REST API v1 | Status |
 | :---: | --- | --- | --- | --- | --- | :---: |
 | 1 | `Login.png` | `LoginPage` (`features/auth/pages/LoginPage.tsx`) | `/login` | Publik (Belum login) | `POST /api/v1/auth/login/`, `POST /api/v1/auth/refresh/`, `POST /api/v1/auth/logout/`, `GET /api/v1/auth/me/` | ✅ Terpenuhi |
 | 2 | `Dashboard.png` | `DashboardPengurusPage` (`features/dashboard/pages/DashboardPengurusPage.tsx`) | `/dashboard` | Bendahara, Ketua | `GET /api/v1/dashboard/ringkasan/` | ✅ Terpenuhi |

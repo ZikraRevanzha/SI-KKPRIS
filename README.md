@@ -14,7 +14,7 @@ Aplikasi manajemen koperasi dan pembiayaan syariah untuk **Koperasi Guru & Karya
 | **Frontend SPA**       | Node.js LTS, React 19, Vite 8, TypeScript (`strict`)  | Tailwind CSS v4 (`@tailwindcss/vite`), React Router, TanStack Query, React Hook Form + Zod, `openapi-typescript` + `openapi-fetch`, `lucide-react` |
 | **Database**           | MySQL 8.x (`InnoDB`, `utf8mb4_unicode_ci`)            | Driver `mysqlclient`; skema DDL 16 tabel 3NF di `database/02_DDL_MySQL_SI-KKPRIS.sql`                                                              |
 | **Presisi Moneter**    | `DECIMAL(15,2)` / `DecimalField`                      | Seluruh uang di JSON dikirim sebagai string desimal; nol `float()` di backend & nol `parseFloat`/`Number()` di frontend                            |
-| **Dokumen & Produksi** | `openpyxl`, `xhtml2pdf`, `reportlab`, `whitenoise`    | Ekspor Excel & PDF dari server; `web/dist/` disajikan langsung oleh Django + WhiteNoise                                                            |
+| **Dokumen & Produksi** | `openpyxl`, `xhtml2pdf`, `reportlab`, `whitenoise`    | Ekspor Excel & PDF dari server; `frontend/dist/` disajikan langsung oleh Django + WhiteNoise                                                            |
 
 ---
 
@@ -34,9 +34,9 @@ Aplikasi manajemen koperasi dan pembiayaan syariah untuk **Koperasi Guru & Karya
    pip install -r requirements.txt
    ```
 
-3. **Instalasi Frontend (`web/`):**
+3. **Instalasi Frontend (`frontend/`):**
    ```powershell
-   cd web
+   cd frontend
    npm install
    ```
 
@@ -82,7 +82,7 @@ python manage.py seed_master --with-demo   # wajib mengisi SEED_PASSWORD di back
   ```
 - **Terminal 2 (Frontend Vite di `:5173`):**
   ```powershell
-  cd web
+  cd frontend
   npm run dev
   ```
   Buka `http://localhost:5173`. Seluruh permintaan `/api/*` otomatis diteruskan oleh proxy Vite ke `http://127.0.0.1:8000`.
@@ -92,7 +92,7 @@ python manage.py seed_master --with-demo   # wajib mengisi SEED_PASSWORD di back
 Build frontend terlebih dahulu lalu sajikan langsung melalui Django + WhiteNoise tanpa CORS:
 
 ```powershell
-cd web && npm run build && cd ..\backend && .\.venv\Scripts\python.exe manage.py collectstatic --noinput && .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+cd frontend && npm run build && cd ..\backend && .\.venv\Scripts\python.exe manage.py collectstatic --noinput && .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
 _(Pada server produksi sesungguhnya, ganti `runserver` dengan server WSGI seperti Gunicorn/Waitress yang mengarah ke `si_kkpris.wsgi:application`, dengan `DEBUG=False` dan `API_DOCS_ENABLED=False`.)_
@@ -116,7 +116,7 @@ _(Pada server produksi sesungguhnya, ganti `runserver` dengan server WSGI sepert
    python manage.py check --deploy
    ```
 
-2. **Frontend (`web/`):**
+2. **Frontend (`frontend/`):**
 
    ```powershell
    npm run gen:api     # regenerasi src/api/schema.d.ts dari backend/docs/openapi.yaml
@@ -165,7 +165,7 @@ SI-KKPRIS/
 │   ├── panduan-pengujian-manual.md      # Panduan pengujian manual rinci (UI & API)
 │   ├── paritas-halaman.md               # Paritas 22 wireframe + Audit Trail
 │   └── UAT.md                           # Skenario UAT UC-01 s.d. UC-15
-├── web/
+├── frontend/
 │   ├── src/
 │   │   ├── api/                         # client.ts, queryClient.ts, queryKeys.ts, schema.d.ts
 │   │   ├── app/                         # AuthProvider, guards, routes, providers
