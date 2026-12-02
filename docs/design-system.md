@@ -1,8 +1,8 @@
 # Design System — SI-KKPRIS
 
-Standar visual, token desain, komponen UI, animasi loading, dan aturan responsif aplikasi frontend React (`web/`) untuk **Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS)** — Koperasi KKPRIS SMK Negeri 1 Kota Solok.
+Standar visual, token desain, komponen UI, animasi loading, dan aturan responsif aplikasi frontend React (`frontend/`) untuk **Sistem Informasi Pembiayaan dan Koperasi Syariah (SI-KKPRIS)** — Koperasi KKPRIS SMK Negeri 1 Kota Solok.
 
-Dokumen ini menjadi acuan tunggal bersama [`web/src/styles/index.css`](../web/src/styles/index.css) (Tailwind CSS v4 via `@theme`, tanpa `tailwind.config.js`).
+Dokumen ini menjadi acuan tunggal bersama [`frontend/src/styles/index.css`](../frontend/src/styles/index.css) (Tailwind CSS v4 via `@theme`, tanpa `tailwind.config.js`).
 
 ---
 
@@ -18,6 +18,7 @@ Seluruh rasio kontras di bawah dihitung secara matematis mengikuti rumus luminan
 | `--color-surface` | `#FFFFFF` | Permukaan kartu, tabel, formulir, dialog |
 | `--color-surface-subtle` | `#FBF9F4` | Latar baris ringan, input nonaktif, pembatas halus |
 | `--color-border` | `#E3DCCD` | Garis pembatas kartu dan bagian |
+| `--color-border-soft` | `#ECE6D9` | Garis pemisah internal kartu dan baris tabel |
 | `--color-border-strong` | `#C8BFA8` | Garis penegas sekunder |
 | `--color-border-input` | `#8B8372` | Garis batas kontrol formulir (`input`, `select`, `textarea`) |
 | `--color-ink` | `#1F2A24` | Teks utama dan judul |
@@ -28,10 +29,11 @@ Seluruh rasio kontras di bawah dihitung secara matematis mengikuti rumus luminan
 
 | Token CSS | Hex | Peran |
 | --- | --- | --- |
-| `--color-brand` | `#14452F` | Sidebar, tombol utama, header tabel, tautan, fokus ring |
-| `--color-brand-hover` | `#0F3825` | Status *hover* tombol/item navigasi |
-| `--color-brand-active` | `#0B2A1C` | Status aktif / ditekan |
-| `--color-brand-tint` | `#E3EFE8` | Latar sorotan halus (badge merek, ikon kartu) |
+| `--color-brand` | `#14452F` | Sidebar & drawer navigasi, header tabel, tombol utama, kartu sorotan anggota, tautan, fokus ring |
+| `--color-brand-hover` | `#0F3825` | Status *hover* tombol utama dan item sidebar nonaktif |
+| `--color-brand-active` | `#0B2A1C` | Status aktif / ditekan tombol utama dan item sidebar aktif |
+| `--color-brand-divider` | `#245B41` | Garis pemisah vertikal kolom pada header tabel hijau tua solid |
+| `--color-brand-tint` | `#E3EFE8` | Latar sorotan halus (badge merek, kotak ikon kartu, hover baris tabel) |
 | `--color-brand-ink` | `#FFFFFF` | Teks utama di atas `--color-brand` |
 | `--color-brand-muted` | `#C2D8CC` | Teks pendamping di atas `--color-brand` (sidebar) |
 
@@ -90,7 +92,7 @@ Setiap status **wajib** menampilkan **ikon `lucide-react` + teks** (tidak pernah
 ## 2. Tipografi
 
 - **Keluarga Font:** `IBM Plex Sans` (`400`, `500`, `600`, `700`) dibundel lokal melalui `@fontsource/ibm-plex-sans` (tanpa CDN).
-- **Ukuran Teks OS:** `<meta name="text-scale" content="scale" />` aktif di `web/index.html`; stylesheet **tidak** menetapkan `font-size` pada `:root`/`html` sehingga seluruh ukuran `rem` mengikuti preferensi OS.
+- **Ukuran Teks OS:** `<meta name="text-scale" content="scale" />` aktif di `frontend/index.html`; stylesheet **tidak** menetapkan `font-size` pada `:root`/`html` sehingga seluruh ukuran `rem` mengikuti preferensi OS.
 - **Angka Rupiah:** wajib memakai kelas `.uang-tabular` (`font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;`) dan rata kanan pada tabel, serta diformat hanya melalui `formatRupiah(value: string)`.
 
 | Peran | Ukuran (`rem`) | Bobot | Line-Height | Penggunaan |
@@ -103,25 +105,32 @@ Setiap status **wajib** menampilkan **ikon `lucide-react` + teks** (tidak pernah
 
 ---
 
-## 3. Daftar Komponen UI (`web/src/components/ui/`)
+## 3. Daftar Komponen UI (`frontend/src/components/ui/`)
 
 | Komponen | Peran & Catatan Utama |
 | --- | --- |
-| `Button` | Varian `primary`, `secondary`, `ghost`, `danger`; tinggi min. 44 px (`md`); prop `loading` + `loadingText` otomatis menonaktifkan tombol (`disabled`, `aria-busy`) dan menampilkan `Spinner` kecil. |
-| `Field`, `Input`, `Select`, `Textarea` | Label terikat `htmlFor`/`id` (`useId`), `hint`, galat `role="alert"` via `aria-describedby`, `aria-invalid`, teks min. 16 px, tinggi min. 44 px. |
-| `Card` | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardBody`, `CardFooter` dengan border 1 px `--color-border` dan bayangan tunggal `--shadow-card`. |
-| `Badge` | Varian `neutral`, `brand`, `accent`, `success`, `warning`, `danger`, `info`; varian status otomatis menyertakan ikon `lucide-react` + teks. |
-| `Table` | Tabel semantik (`<table>`) dengan `role="region"` & `tabIndex={0}`. Pada kontainer `< 40rem` (`@container`), otomatis menjadi kartu bertumpuk dengan label kolom (`data-label`). Kolom angka rata kanan + `.uang-tabular`. |
-| `Dialog` & `ConfirmDialog` | Memakai `<dialog>` native (`showModal()`, `aria-labelledby`, tanpa `role="dialog"`/`aria-modal` redundant), `closedby="any"` + fallback klik-luar berbasis koordinat pointer, tombol tutup eksplisit. `ConfirmDialog` menempatkan `autoFocus` pada tombol aman (`Batal`) untuk aksi bahaya. |
+| `Button` | Varian `primary`, `secondary`, `ghost`, `danger`; sudut `rounded-lg` (8 px), tinggi min. 44 px di mobile / 40 px di desktop (`md`), `whitespace-nowrap`, serta merender `children` langsung di dalam tombol `inline-flex` sehingga ikon + label selalu sejajar 1 baris; prop `loading` + `loadingText` otomatis menonaktifkan tombol (`disabled`, `aria-busy`) dan menampilkan `Spinner` kecil. |
+| `Field`, `Input`, `SearchInput`, `Select`, `Textarea` | Label terikat `htmlFor`/`id` (`useId`), `hint`, galat `role="alert"` via `aria-describedby`, `aria-invalid`, sudut `rounded-lg` (8 px), teks min. 16 px di mobile, tinggi min. 44 px di mobile; `SearchInput` menyediakan ikon `Search` di kiri dan tombol hapus `X` opsional. |
+| `Card` | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardBody`, `CardFooter` dengan sudut `rounded-xl` (12 px), border 1 px `--color-border` (`#E3DCCD`), dan bayangan tunggal tipis `--shadow-card` (`0 1px 3px rgba(31, 42, 36, 0.06)`). |
+| `Badge` | Sudut `rounded-md` (6 px); varian `neutral`, `brand`, `accent`, `success`, `warning`, `danger`, `info`; varian status otomatis menyertakan ikon `lucide-react` + teks. |
+| `Table` | Tabel semantik (`<table>`) dengan header hijau tua solid `sticky top-0` (`bg-brand text-brand-ink`, Title Case), gridlines penuh tegas antar-kolom & antar-baris (`border-r` + `border-b`), zebra striping lembut, kontainer scroll internal mandiri (`max-block-size: min(34rem, 62dvh)`, `overscroll-behavior: contain`), `role="region"` & `tabIndex={0}`. Mendukung *infinite scroll* (`useInfiniteQuery` + `IntersectionObserver`) dengan ringkasan `"Menampilkan X dari Y …"` dan tombol cadangan `"Muat lainnya"` untuk keyboard (tanpa tombol `Sebelumnya`/`Berikutnya`). Pada kontainer `< 40rem` (`@container`), otomatis menjadi kartu bertumpuk (`rounded-xl`) dengan label kolom (`data-label`). Kolom kode/nominal/aksi wajib 1 baris (`whitespace-nowrap` / `flex-nowrap`). |
+| `Dialog` & `ConfirmDialog` | Memakai `<dialog>` native (`showModal()`, `aria-labelledby`), sudut `rounded-xl` (12 px), ukuran fleksibel `size: 'sm' \| 'md' \| 'lg' \| 'xl'`, header & footer sticky, animasi top-layer (`@starting-style` + `allow-discrete` + fallback `data-closing`), `closedby="any"` + fallback klik-luar berbasis koordinat pointer. `ConfirmDialog` menempatkan `autoFocus` pada tombol aman (`Batal`) untuk aksi bahaya. |
 | `Toast` & `ToastProvider` | Region notifikasi non-intrusif (`role="region" aria-label="Notifikasi"`, `aria-live="polite"`, tombol tutup keyboard-focusable, jeda timer saat fokus di dalam toast). |
 | `Skeleton`, `Spinner`, `TopProgress`, `ProgressBar` | Komponen loading CSS murni mengikuti Bagian 4 di bawah. |
-| `EmptyState`, `ErrorState`, `PageHeader` | Keadaan kosong terarah, keadaan galat dengan tombol `"Coba lagi"`, dan header halaman responsif. |
+| `EmptyState`, `ErrorState`, `PageHeader` | Keadaan kosong terarah (`rounded-xl`), keadaan galat dengan tombol `"Coba lagi"`, dan header halaman responsif (`<h1>` fokus tunggal). |
+| `StatCard` | Tata letak vertikal rapi: label di kiri atas, kotak ikon 36×36 px (`rounded-lg`) di kanan atas, angka `.uang-tabular` penuh lebar di tengah, dan meta di bawah; garis aksen emas 3 px di sisi atas hanya untuk kartu kunci. |
 
 ---
 
-## 4. Aturan Animasi Loading (`AGENTS.md` Bagian 7.D)
+## 4. Aturan Animasi Loading & Transisi (`AGENTS.md` Bagian 4.B & 7.D)
 
-Seluruh animasi ditulis dengan **CSS murni** dan hanya menganimasikan `transform` dan `opacity`.
+- **Animasi loading** ditulis dengan **CSS murni** dan hanya menganimasikan `transform` dan `opacity`:
+  - `Skeleton` (Shimmer #5), `TopProgress` (Indeterminate Bar #4), `Button` + `Spinner` (Spinner Arc #1), `ProgressBar` (Percent Bar #16).
+- **Transisi UI & navigasi** menggunakan pustaka **`motion` (`motion/react`)** yang disetujui pengguna dan dibungkus `<MotionConfig reducedMotion="user">` pada akar aplikasi (`src/app/providers.tsx`), serta preset terpusat di `src/lib/motion.ts` (durasi 110–220 ms tanpa efek memantul, hanya `transform` & `opacity`):
+  - **Perpindahan halaman (`AppShell`):** *crossfade out-in* (`FrozenOutlet` + `AnimatePresence mode="wait" initial={false}`, `pageOutInVariants`: keluar 110 ms, masuk 160 ms).
+  - **Indikator aktif meluncur (`layoutId`):** garis aksen emas pada `SidebarNav` desktop (`layoutIdPrefix="desktop"`, terpisah dari drawer mobile) dan garis bawah tab pada `LaporanTabsBar`.
+  - **Notifikasi & validasi (`ToastProvider`, `Field`, alert `LoginPage`):** `AnimatePresence` + transisi geser/pudar halus (`toastMotionProps`, `alertMotionProps`).
+  - **Wizard & Login (`AjukanPembiayaanPage`, `LoginPage`):** perpindahan langkah wizard via `AnimatePresence mode="wait"`, serta *orchestrated reveal* ringan pada kartu belah Login.
 
 | Situasi | Komponen | Animasi | Pemetaan TanStack Query |
 | --- | --- | --- | --- |
@@ -142,7 +151,10 @@ Seluruh animasi ditulis dengan **CSS murni** dan hanya menganimasikan `transform
 
 - **Breakpoint:** mobile-first (dasar 375 px → `sm` 640 px → `md` 768 px → `lg` 1024 px → `xl` 1280 px).
 - **Navigasi (`AppShell`):**
-  - `< lg` (mobile & tablet): sidebar menjadi **Navigation Drawer** native menggunakan `<dialog>` (`showModal()`), dipicu tombol 44×44 px di `Topbar`, tertutup dengan `Esc`, klik di luar panel, tombol tutup, atau perpindahan rute.
-  - `≥ lg` (desktop): sidebar hijau tua tetap tampil di kiri dengan lebar tetap, indikator menu aktif beraksen emas di sisi kiri tautan aktif.
+  - `< lg` (mobile & tablet): sidebar hijau tua solid (`#14452F`) menjadi **Navigation Drawer** native menggunakan `<dialog>` (`showModal()`), dipicu tombol 44×44 px di `Topbar`, tertutup dengan `Esc`, klik di luar panel, tombol tutup, atau perpindahan rute.
+  - `≥ lg` (desktop): sidebar hijau tua solid (`#14452F`) yang dapat diciutkan (*collapsible* dari `248 px` ke rel ikon `72 px` dengan tooltip hover/fokus, status tersimpan di `localStorage`) dan indikator menu aktif beraksen emas (`#D99A1E`) + latar `#0B2A1C`.
+  - `Topbar`: putih bersih berisi toggle collapse/drawer (`rounded-lg`) + *breadcrumb* konteks modul aktif (`SI-KKPRIS / <Judul Modul>`) di kiri, serta tanggal singkat (`rounded-lg`), pintasan cepat berbasis peran, dan blok profil di kanan (tombol keluar berada di bagian bawah Sidebar/Drawer).
+  - `BackToTopButton`: tombol *Kembali ke atas* berbasis `IntersectionObserver` (`scroll-position-aware-elements`) yang muncul saat halaman digulir melewati batas atas.
+  - **Halaman Login (`/login`):** menggunakan *Unified Split Card* (panel identitas hijau tua `#14452F` dengan 3 pilar vertikal di kiri dan formulir masuk putih `#FFFFFF` dengan ikon input di kanan dalam satu bingkai sejajar).
   - Tautan *"Lompat ke konten utama"* (`#konten-utama`) tersedia di urutan fokus paling awal.
 - **Area sentuh & formulir:** tombol & kontrol input minimal `44×44 px` (`min-h-11`), ukuran teks input minimal `16 px` (`text-base`), tanpa gulir horizontal pada lebar `375`, `768`, dan `1280 px`.

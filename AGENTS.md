@@ -36,11 +36,11 @@ Setiap pengerjaan wajib dicatat per tanggal (`## 📅 18 November 2026`) dengan:
 
 ## 3. Mengakhiri Pekerjaan Harian (Push ke GitHub)
 
-- **Remote:** `https://github.com/ZikraRevanzha/SI-KKPRIS.git` (isi repository: `backend/`, `frontend/`, `web/`, `database/` (DDL SQL), `docs/`, `AGENTS.md`, `ROADMAP_PENGERJAAN.md`, `PENDING_KONFIRMASI.md`, `log_pengerjaan.md`, `README.md`).
+- **Remote:** `https://github.com/ZikraRevanzha/SI-KKPRIS.git` (isi repository: `backend/`, `frontend/`, `database/` (DDL SQL), `docs/`, `AGENTS.md`, `ROADMAP_PENGERJAAN.md`, `PENDING_KONFIRMASI.md`, `log_pengerjaan.md`, `README.md`).
 - **Pemicu:** pengguna menyatakan mengakhiri pekerjaan ("selesai untuk hari ini", "push ke GitHub"). Jalankan berurutan; bila ada yang gagal, **jangan commit/push**, laporkan:
   1. Pastikan seluruh perubahan hari itu tercatat di log.
   2. Backend (`backend/`, virtualenv `backend/.venv` aktif): `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `python manage.py test koperasi`.
-  3. Frontend (`web/`), bila ada perubahan: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`. Jika skema API berubah: `npm run gen:api` tidak boleh menghasilkan selisih yang belum di-commit.
+  3. Frontend (`frontend/`), bila ada perubahan: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`. Jika skema API berubah: `npm run gen:api` tidak boleh menghasilkan selisih yang belum di-commit.
   4. `git status`: pastikan tidak ada `.env*`, `.venv/`, `venv/`, `node_modules/`, `dist/`, `media/*` (kecuali `.gitkeep`), `*.zip`, `*.sqlite3`, `__pycache__/`, `staticfiles/` yang ter-stage.
   5. `git add`, `git commit` (Bagian 1), `git push origin main`. **Dilarang `--force`.**
   6. Laporkan hasil commit dan push.
@@ -76,18 +76,18 @@ backend/        Django + DRF (API only) + WhiteNoise (saji SPA produksi)
     api/v1/          <- serializers, views, permissions, urls (tipis)
     templates/       <- 6 template khusus generator PDF (kuitansi, rekap, laporan)
   docs/openapi.yaml  <- skema hasil drf-spectacular
-web/            React + Vite + TypeScript + Tailwind (aplikasi SPA utama)
+frontend/       React + Vite + TypeScript + Tailwind (aplikasi SPA utama)
 database/       DDL MySQL
 ```
 
-Folder `frontend/` dan `koperasi/controllers/` (versi MVT lama) telah dihapus pada **Tahap 14B** setelah paritas 22 halaman disetujui pengguna. Titik kembali versi MVT lengkap tersimpan pada git tag `mvt-final`.
+Folder `frontend/` dan `koperasi/controllers/` (versi MVT lama) telah dihapus pada **Tahap 14B** setelah paritas 22 halaman disetujui pengguna, dan folder `web/` (SPA React) kemudian diubah namanya menjadi `frontend/` untuk menyelaraskan penamaan proyek. Titik kembali versi MVT lengkap tersimpan pada git tag `mvt-final`.
 
 ### B. Stack Final
 
 - **Backend:** Python 3.11+ (lokal 3.13.7), Django 5.2 LTS, Django REST Framework, `djangorestframework-simplejwt` (+ `token_blacklist`), `drf-spectacular`, MySQL 8.x (`InnoDB`, `utf8mb4_unicode_ci`), satu driver: `mysqlclient`.
-- **Frontend:** Node.js LTS terbaru, React, Vite, TypeScript (`strict`), **Tailwind CSS v4 lewat plugin `@tailwindcss/vite`** (tanpa `tailwind.config.js` dan `postcss.config.js`; token di CSS dengan `@theme`; `@import "tailwindcss";` di berkas CSS utama), React Router, TanStack Query, React Hook Form + Zod, `openapi-typescript` + `openapi-fetch`, `lucide-react` (ikon), Vitest + Testing Library, ESLint + Prettier.
+- **Frontend:** Node.js LTS terbaru, React, Vite, TypeScript (`strict`), **Tailwind CSS v4 lewat plugin `@tailwindcss/vite`** (tanpa `tailwind.config.js` dan `postcss.config.js`; token di CSS dengan `@theme`; `@import "tailwindcss";` di berkas CSS utama), React Router, TanStack Query, React Hook Form + Zod, `openapi-typescript` + `openapi-fetch`, `lucide-react` (ikon), `motion` (`motion/react` dengan `<MotionConfig reducedMotion="user">`, disetujui pengguna), Vitest + Testing Library, ESLint + Prettier.
 - Gunakan versi stabil terbaru yang kompatibel, dan **cek dokumentasi resmi** sebelum menulis konfigurasi; jangan mengandalkan ingatan untuk sintaks instalasi.
-- **Dilarang** menambah pustaka UI besar (MUI, Ant, Chakra, Bootstrap), pustaka animasi, atau pustaka state global tanpa persetujuan pengguna.
+- **Dilarang** menambah pustaka UI besar (MUI, Ant, Chakra, Bootstrap), pustaka animasi tambahan di luar `motion` yang disetujui, atau pustaka state global tanpa persetujuan pengguna.
 
 ### C. Aturan API
 
@@ -136,7 +136,7 @@ Pengerjaan **vertikal per tahap**. Prompt rinci: `prompt_antigravity.md` (Tahap 
 | **8A**  | Tandai aturan PENDING, margin sementara ke konfigurasi, data seed dummy                    | –                      |         ✅         |
 | **8B**  | Perbaikan teknis backend (pembulatan, parser, `float`, kunci baris, PDF, keamanan)         | –                      |         ✅         |
 | **9A**  | Fondasi API: `Pengguna` custom, DRF, JWT cookie, Swagger, struktur `services/` & `api/v1/` | –                      |         ✅         |
-| **9B**  | Scaffold `web/`: Vite + React + TS + Tailwind, API client, auth, router, util uang         | –                      |         ✅         |
+| **9B**  | Scaffold `web/` (kini `frontend/`): Vite + React + TS + Tailwind, API client, auth, router, util uang | –                      |         ✅         |
 | **9C**  | Design system, layout, Login, Dashboard, Beranda Anggota (+2 endpoint ringkasan)           | 1–3                    |         ✅         |
 | **10**  | Anggota & kliring resign (service → API → React)                                           | 4–7                    |         ✅         |
 | **11**  | Simpanan                                                                                   | 8–9                    |         ✅         |
@@ -152,7 +152,7 @@ Status: ✅ selesai · ⏳ berikutnya. **Jangan memulai tahap berikutnya sebelum
 
 ## 6. Aturan Frontend React
 
-1. **Struktur `web/src/`:** `api/` (klien, `schema.d.ts` hasil generate, query keys), `app/` (router, provider, guard), `components/ui/` (komponen dasar), `components/layout/`, `features/<modul>/` (pages, components, schemas, hooks), `lib/` (`format.ts`, `cn.ts`), `styles/index.css`.
+1. **Struktur `frontend/src/`:** `api/` (klien, `schema.d.ts` hasil generate, query keys), `app/` (router, provider, guard), `components/ui/` (komponen dasar), `components/layout/`, `features/<modul>/` (pages, components, schemas, hooks), `lib/` (`format.ts`, `cn.ts`), `styles/index.css`.
 2. **State server** hanya lewat TanStack Query (query keys terpusat; invalidasi setelah mutasi). State lokal lewat `useState`/`useReducer`. Tidak ada state global lain.
 3. **Formulir:** React Hook Form + Zod; pesan galat Bahasa Indonesia; galat validasi server dipetakan ke field.
 4. **Rute:** guard autentikasi dan guard peran; menu dibangun dari konfigurasi per peran. Menyembunyikan menu bukan pengganti otorisasi server.
@@ -176,7 +176,7 @@ Status: ✅ selesai · ⏳ berikutnya. **Jangan memulai tahap berikutnya sebelum
 | Porsi         | Peran                                                                                 | Arah warna (titik awal, sesuaikan agar kontras lulus)                             |
 | :------------ | :------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
 | **60% utama** | Latar halaman dan permukaan                                                           | Krem hangat `#F6F2EA`, permukaan putih `#FFFFFF`, garis `#E3DCCD`, teks `#1F2A24` |
-| **30% kedua** | Sidebar, header, tabel header, tombol utama, tautan                                   | Hijau tua `#14452F`, hover `#0F3825`, tint `#E3EFE8`                              |
+| **30% kedua** | Sidebar hijau tua solid, header tabel hijau tua solid, tombol utama, kartu sorotan, tautan | Hijau tua `#14452F`, hover `#0F3825`, tint `#E3EFE8` |
 | **10% aksen** | Penanda: indikator menu aktif, angka kunci dashboard, pilihan terpilih, badge penting | Emas/amber `#D99A1E`; **teks di atas aksen selalu gelap**                         |
 
 - Aksen dipakai hemat (kira-kira 10% luas layar), **bukan** untuk blok besar atau dekorasi.
@@ -219,7 +219,7 @@ Aturan wajib:
 
 Kontras AA, fokus keyboard terlihat, semua fungsi bisa tanpa mouse, galat formulir diumumkan ke pembaca layar, hormati ukuran teks OS. Periksa di lebar 375, 768, dan 1280 px sebelum menandai halaman selesai.
 
-### F. Responsif / mobile (aplikasi `web/`)
+### F. Responsif / mobile (aplikasi `frontend/`)
 
 1. **Mobile-first:** gaya dasar untuk layar kecil, lalu perlebar dengan breakpoint Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). Tanpa `max-width` kustom di komponen.
 2. `index.html` wajib `<meta name="viewport" content="width=device-width, initial-scale=1">`. Dilarang menonaktifkan zoom (`user-scalable=no`, `maximum-scale`).
