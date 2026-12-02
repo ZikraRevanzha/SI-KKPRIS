@@ -14,7 +14,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       ref={ref}
       aria-invalid={hasError || undefined}
       className={cn(
-        'min-h-11 w-full rounded-md border bg-surface px-3.5 py-2 text-base text-ink',
+        'min-h-11 sm:min-h-10 w-full rounded-lg border bg-surface px-3.5 py-2 text-base sm:text-sm text-ink',
         'placeholder:text-ink-muted transition-colors duration-150',
         'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted',
         hasError

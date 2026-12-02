@@ -10,16 +10,18 @@
   --color-surface: #FFFFFF;
   --color-surface-subtle: #FBF9F4;
   --color-border: #E3DCCD;
+  --color-border-soft: #ECE6D9;
   --color-border-strong: #C8BFA8;
   --color-border-input: #8B8372;
   --color-ink: #1F2A24;
   --color-ink-secondary: #49574F;
   --color-ink-muted: #5C6B62;
 
-  /* 30% Kedua — Hijau tua koperasi (sidebar, header, tombol utama, tautan) */
+  /* 30% Kedua — Hijau tua koperasi (sidebar, header tabel, tombol utama, tautan) */
   --color-brand: #14452F;
   --color-brand-hover: #0F3825;
   --color-brand-active: #0B2A1C;
+  --color-brand-divider: #245B41;
   --color-brand-tint: #E3EFE8;
   --color-brand-ink: #FFFFFF;
   --color-brand-muted: #C2D8CC;
@@ -51,14 +53,16 @@
   /* Tipografi — IBM Plex Sans via @fontsource (tanpa CDN) */
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  /* Radius terbatas & konsisten */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  /* Radius tegas & konsisten ala STREAMLYTICS-AI (4px / 6px / 8px / 12px) */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
 
-  /* Bayangan tunggal tipis (dilarang bayangan berlapis) */
-  --shadow-card: 0 1px 2px rgba(31, 42, 36, 0.06);
-  --shadow-dialog: 0 8px 24px rgba(31, 42, 36, 0.16);
+  /* Bayangan tunggal sangat tipis (dilarang bayangan berlapis) */
+  --shadow-card: 0 1px 3px rgba(31, 42, 36, 0.06);
+  --shadow-card-hover: 0 4px 12px rgba(31, 42, 36, 0.08);
+  --shadow-dialog: 0 16px 40px rgba(31, 42, 36, 0.16);
 }
 
 /* ============================================================================
@@ -213,16 +217,49 @@
 }
 
 .kkpris-drawer-panel {
-  width: min(18rem, 84dvw);
+  width: min(17.5rem, 84dvw);
   height: 100dvh;
   max-height: 100dvh;
   background-color: var(--color-brand);
   color: var(--color-brand-ink);
+  border-right: 1px solid var(--color-brand-hover);
   box-shadow: var(--shadow-dialog);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Tooltip visual saat sidebar desktop diciutkan */
+.kkpris-sidebar-tooltip {
+  position: absolute;
+  left: calc(100% + 0.625rem);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  z-index: 40;
+  white-space: nowrap;
+  border-radius: var(--radius-md);
+  background-color: var(--color-ink);
+  color: var(--color-surface);
+  padding: 0.375rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-card-hover);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.group:hover .kkpris-sidebar-tooltip,
+.group:focus-visible .kkpris-sidebar-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kkpris-sidebar-tooltip {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -243,20 +280,48 @@
 }
 
 /* ============================================================================
-   Dialog Modal Native (<dialog>) — Responsif Mobile-First (AGENTS.md 7.F)
+   Dialog Modal Native (<dialog>) — Ukuran Fleksibel & Animasi Top-Layer
+   (AGENTS.md 7.F & modern-web-guidance/animate-to-from-top-layer)
    ============================================================================ */
 .kkpris-modal {
   margin: auto;
   padding: 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background-color: var(--color-surface);
   color: var(--color-ink);
   box-shadow: var(--shadow-dialog);
   width: calc(100dvw - 1.5rem);
-  max-width: 32rem;
+  max-width: 36rem;
   max-height: calc(100dvh - 2rem);
-  overflow: auto;
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.kkpris-modal[data-size="sm"] {
+  max-width: 28rem;
+}
+
+.kkpris-modal[data-size="md"] {
+  max-width: 36rem;
+}
+
+.kkpris-modal[data-size="lg"] {
+  max-width: 46rem;
+}
+
+.kkpris-modal[data-size="xl"] {
+  max-width: 56rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kkpris-modal {
+    transform: scale(0.96) translateY(6px);
+  }
 }
 
 .kkpris-modal[open] {
@@ -264,10 +329,52 @@
   flex-direction: column;
 }
 
+:is(dialog.kkpris-modal[open]):where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1) translateY(0);
+
+    @starting-style {
+      transform: scale(0.96) translateY(6px);
+    }
+  }
+}
+
+dialog.kkpris-modal::backdrop {
+  background-color: rgba(31, 42, 36, 0);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog.kkpris-modal[open]):where(:not([data-closing]))::backdrop {
+  background-color: rgba(31, 42, 36, 0.45);
+
+  @starting-style {
+    background-color: rgba(31, 42, 36, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kkpris-modal,
+  dialog.kkpris-modal::backdrop {
+    transition-duration: 0.1s;
+  }
+}
+
 @media (max-width: 639px) {
   .kkpris-modal {
     margin: auto auto 0.75rem auto;
     width: calc(100dvw - 1rem);
+    max-height: calc(100dvh - 1.5rem);
   }
 }
 
@@ -304,12 +411,38 @@
 }
 
 /* ============================================================================
-   Tabel Responsif Berbasis @container (AGENTS.md 7.F & responsive-table)
+   Tabel Responsif Berbasis @container & Scroll Mandiri (AGENTS.md 7.F & responsive-table)
    ============================================================================ */
 .kkpris-table-container {
   container-type: inline-size;
   max-inline-size: 100%;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.kkpris-table-scroll {
+  max-block-size: min(34rem, 62dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.kkpris-table-container::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.kkpris-table-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kkpris-table-container::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 9999px;
+}
+
+.kkpris-table-container::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-muted);
 }
 
 .kkpris-table {
@@ -320,6 +453,11 @@
 }
 
 @container (width < 40rem) {
+  .kkpris-table-scroll {
+    max-block-size: min(40rem, 68dvh);
+    padding: 0.75rem;
+  }
+
   .kkpris-table-stacked,
   .kkpris-table-stacked tbody,
   .kkpris-table-stacked tr,
@@ -334,10 +472,11 @@
 
   .kkpris-table-stacked tr {
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-xl);
     background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
     margin-block-end: 0.75rem;
-    padding: 0.75rem 1rem;
+    padding: 0.875rem 1rem;
   }
 
   .kkpris-table-stacked tr:last-child {
@@ -346,17 +485,20 @@
 
   .kkpris-table-stacked td {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.375rem 0;
-    border-bottom: 1px solid var(--color-surface-subtle);
+    padding: 0.5rem 0;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--color-border-soft);
     text-align: right;
   }
 
   .kkpris-table-stacked td:last-child {
     border-bottom: 0;
+    padding-top: 0.625rem;
     padding-bottom: 0;
+    flex-wrap: wrap;
   }
 
   .kkpris-table-stacked td::before {
@@ -536,9 +678,11 @@
   color: var(--color-brand);
 }
 
-.kkpris-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  border-block-end: 3px solid var(--color-accent);
+@media (forced-colors: active) {
+  .kkpris-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid Highlight;
+  }
 }

@@ -39,6 +39,7 @@ export function ConfirmDialog({
       onClose={loading ? () => undefined : onClose}
       title={title}
       description={description}
+      size="sm"
       lightDismiss={!loading}
       footer={
         <>

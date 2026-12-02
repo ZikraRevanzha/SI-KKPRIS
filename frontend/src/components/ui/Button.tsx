@@ -26,8 +26,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-10 px-3 text-sm gap-1.5',
-  md: 'min-h-11 px-4 text-sm sm:text-base gap-2',
+  sm: 'min-h-10 sm:min-h-9 px-3 text-sm gap-1.5',
+  md: 'min-h-11 sm:min-h-10 px-4 text-sm gap-2',
   lg: 'min-h-12 px-5 text-base gap-2',
 };
 
@@ -54,8 +54,8 @@ export function Button({
       aria-busy={loading || undefined}
       onClick={isDisabled ? undefined : onClick}
       className={cn(
-        'inline-flex items-center justify-center rounded-md font-medium transition-colors duration-150',
-        'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.99]',
+        'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         fullWidth && 'w-full',
@@ -70,8 +70,12 @@ export function Button({
         </>
       ) : (
         <>
-          {leftIcon && <span aria-hidden="true" className="inline-flex shrink-0">{leftIcon}</span>}
-          <span>{children}</span>
+          {leftIcon && (
+            <span aria-hidden="true" className="inline-flex shrink-0 items-center">
+              {leftIcon}
+            </span>
+          )}
+          {children}
         </>
       )}
     </button>

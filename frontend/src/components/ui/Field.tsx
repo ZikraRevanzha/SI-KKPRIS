@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/lib/cn';
+import { alertMotionProps } from '@/lib/motion';
 
 export interface FieldProps {
   id: string;
@@ -39,11 +41,19 @@ export function Field({
           {hint}
         </p>
       )}
-      {error && (
-        <p id={errorId} role="alert" className="text-sm font-medium text-status-danger">
-          {error}
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.p
+            key="field-error"
+            id={errorId}
+            role="alert"
+            {...alertMotionProps}
+            className="text-sm font-medium text-status-danger"
+          >
+            {error}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

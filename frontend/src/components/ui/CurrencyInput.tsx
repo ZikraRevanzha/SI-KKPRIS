@@ -39,7 +39,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     return (
       <div
         className={cn(
-          'flex min-h-11 w-full items-center rounded-md border bg-surface transition-colors duration-150',
+          'flex min-h-11 sm:min-h-10 w-full items-center rounded-lg border bg-surface transition-colors duration-150',
           'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand',
           disabled && 'cursor-not-allowed bg-surface-subtle text-ink-muted',
           hasError

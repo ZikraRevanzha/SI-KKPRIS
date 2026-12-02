@@ -12,16 +12,18 @@ export function PageHeader({ title, description, actions, className }: PageHeade
   return (
     <header
       className={cn(
-        'mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between',
+        'mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between',
         className,
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold leading-tight text-ink sm:text-[1.75rem]">{title}</h1>
-        {description && <p className="mt-1 text-sm text-ink-secondary sm:text-base">{description}</p>}
+        <h1 className="text-xl font-bold tracking-tight leading-tight text-ink sm:text-2xl">
+          {title}
+        </h1>
+        {description && <p className="mt-1 text-sm text-ink-secondary">{description}</p>}
       </div>
       {actions && (
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>
+        <div className="flex w-full flex-wrap items-center gap-2 shrink-0 sm:w-auto">{actions}</div>
       )}
     </header>
   );

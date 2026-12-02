@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]',
+        'rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]',
         className,
       )}
       {...props}
@@ -50,7 +50,7 @@ export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle px-4 py-3 sm:px-5',
+        'flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-border bg-surface-subtle/70 px-4 py-3 sm:px-5',
         className,
       )}
       {...props}

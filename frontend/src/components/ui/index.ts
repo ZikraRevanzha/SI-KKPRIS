@@ -11,13 +11,14 @@ export {
 } from './Card';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { CurrencyInput, type CurrencyInputProps } from './CurrencyInput';
-export { Dialog, type DialogProps } from './Dialog';
+export { Dialog, type DialogProps, type DialogSize } from './Dialog';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { Field, type FieldProps } from './Field';
 export { Input, type InputProps } from './Input';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
+export { SearchInput, type SearchInputProps } from './SearchInput';
 export { Select, type SelectProps } from './Select';
 export { Skeleton, SkeletonGroup, type SkeletonGroupProps, type SkeletonProps } from './Skeleton';
 export { Spinner, type SpinnerProps } from './Spinner';

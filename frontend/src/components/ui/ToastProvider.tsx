@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/lib/cn';
+import { toastMotionProps } from '@/lib/motion';
 import {
   ToastContext,
   type ToastInput,
@@ -47,7 +49,9 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   }, [toast.id, toast.durationMs, dijeda, onDismiss]);
 
   return (
-    <div
+    <motion.div
+      layout
+      {...toastMotionProps}
       role="status"
       onFocus={() => setDijeda(true)}
       onBlur={() => setDijeda(false)}
@@ -71,7 +75,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
-    </div>
+    </motion.div>
   );
 }
 
@@ -114,17 +118,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {pengumuman}
       </div>
-      {toasts.length > 0 && (
-        <div
-          role="region"
-          aria-label="Notifikasi"
-          className="kkpris-toast-region"
-        >
+      <div
+        role="region"
+        aria-label="Notifikasi"
+        className="kkpris-toast-region"
+      >
+        <AnimatePresence initial={false}>
           {toasts.map((toast) => (
             <ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
           ))}
-        </div>
-      )}
+        </AnimatePresence>
+      </div>
     </ToastContext.Provider>
   );
 }

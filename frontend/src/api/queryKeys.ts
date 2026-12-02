@@ -2,13 +2,11 @@ export interface AnggotaListParams {
   q?: string;
   status?: string;
   jenis_simpanan?: string;
-  page?: number;
   page_size?: number;
 }
 
 export interface PengunduranDiriListParams {
   status_pengajuan?: string;
-  page?: number;
   page_size?: number;
 }
 
@@ -17,14 +15,12 @@ export interface SimpananListParams {
   jenis_simpanan?: string;
   jenis_transaksi?: string;
   anggota_id?: number;
-  page?: number;
   page_size?: number;
 }
 
 export interface SimpananSayaListParams {
   jenis_simpanan?: string;
   jenis_transaksi?: string;
-  page?: number;
   page_size?: number;
 }
 
@@ -38,20 +34,17 @@ export interface PembiayaanListParams {
   q?: string;
   akad?: string;
   status?: string;
-  page?: number;
   page_size?: number;
 }
 
 export interface PembiayaanSayaListParams {
   status?: string;
-  page?: number;
   page_size?: number;
 }
 
 export interface PersetujuanKasListParams {
   q?: string;
   status?: string;
-  page?: number;
   page_size?: number;
 }
 
@@ -62,18 +55,15 @@ export interface AngsuranFilterParams {
 }
 
 export interface AngsuranJadwalListParams extends AngsuranFilterParams {
-  page?: number;
   page_size?: number;
 }
 
 export interface RekapGajiRincianParams {
   rekap_id: number;
-  page?: number;
   page_size?: number;
 }
 
 export interface NotifikasiRiwayatParams {
-  page?: number;
   page_size?: number;
 }
 
@@ -84,7 +74,6 @@ export interface LaporanKeuanganParams {
 }
 
 export interface LaporanKeuanganJurnalParams extends LaporanKeuanganParams {
-  page?: number;
   page_size?: number;
 }
 
@@ -95,7 +84,6 @@ export interface AuditTrailListParams {
   aksi?: string;
   tanggal_mulai?: string;
   tanggal_selesai?: string;
-  page?: number;
   page_size?: number;
 }
 
