@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import {
@@ -48,9 +48,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSessionExpiredHandler(() => {
-      setUser(null);
       queryClient.clear();
-      void navigate('/login', { replace: true });
+      void navigate('/login', { replace: true, state: null });
+      startTransition(() => {
+        setUser(null);
+      });
     });
 
     return () => {
@@ -102,10 +104,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiClient.POST('/api/v1/auth/logout/');
     } finally {
       clearAccessToken();
-      setUser(null);
       queryClient.clear();
+      void navigate('/login', { replace: true, state: null });
+      startTransition(() => {
+        setUser(null);
+      });
     }
-  }, [queryClient]);
+  }, [navigate, queryClient]);
 
   const refreshUser = useCallback(async (): Promise<PenggunaMe | null> => {
     let hasil;
