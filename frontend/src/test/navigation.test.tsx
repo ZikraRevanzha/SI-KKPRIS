@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, type AuthContextValue, type PenggunaMe, type Peran } from '@/app/authContext';
 import { AppShell } from '@/components/layout/AppShell';
-import { getNavigationByRole } from '@/components/layout/navigation';
+import {
+  apakahRuteDiizinkanUntukPeran,
+  getNavigationByRole,
+  tentukanTujuanSetelahLogin,
+} from '@/components/layout/navigation';
 import { ToastProvider } from '@/components/ui';
 
 function buatPengguna(peran: Peran): PenggunaMe {
@@ -59,8 +63,13 @@ function renderAppShellDenganPeran(peran: Peran, path: string) {
 }
 
 describe('Navigasi sesuai peran', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
   });
 
   it('menghasilkan 8 menu untuk BENDAHARA termasuk Angsuran & Notifikasi, tanpa Persetujuan Kas', () => {
@@ -121,5 +130,77 @@ describe('Navigasi sesuai peran', () => {
     expect(within(navDesktop).getByRole('link', { name: 'Beranda' })).toBeInTheDocument();
     expect(within(navDesktop).getByRole('link', { name: 'Ajukan Pembiayaan' })).toBeInTheDocument();
     expect(within(navDesktop).queryByRole('link', { name: 'Data Anggota' })).not.toBeInTheDocument();
+  });
+
+  it('memvalidasi rute yang diizinkan per peran dan mengabaikan rute tidak berizin setelah login', () => {
+    expect(apakahRuteDiizinkanUntukPeran('/pembiayaan/ajukan', 'ANGGOTA')).toBe(true);
+    expect(apakahRuteDiizinkanUntukPeran('/pembiayaan/ajukan', 'BENDAHARA')).toBe(false);
+    expect(apakahRuteDiizinkanUntukPeran('/pembiayaan/42', 'KETUA')).toBe(true);
+
+    expect(tentukanTujuanSetelahLogin('ANGGOTA', '/dashboard')).toBe('/beranda');
+    expect(tentukanTujuanSetelahLogin('KETUA', '/angsuran')).toBe('/dashboard');
+    expect(tentukanTujuanSetelahLogin('BENDAHARA', '/persetujuan-kas')).toBe('/dashboard');
+    expect(tentukanTujuanSetelahLogin('BENDAHARA', '/pembiayaan/ajukan')).toBe('/dashboard');
+    expect(tentukanTujuanSetelahLogin('KETUA', '/pembiayaan/42')).toBe('/pembiayaan/42');
+    expect(tentukanTujuanSetelahLogin('BENDAHARA', '/anggota')).toBe('/anggota');
+    expect(tentukanTujuanSetelahLogin('ANGGOTA', '/403')).toBe('/beranda');
+    expect(tentukanTujuanSetelahLogin('BENDAHARA', '/login')).toBe('/dashboard');
+    expect(tentukanTujuanSetelahLogin('KETUA', '/')).toBe('/dashboard');
+    expect(tentukanTujuanSetelahLogin('ANGGOTA', undefined)).toBe('/beranda');
+  });
+
+  it('mendukung collapse/expand sidebar di desktop, menyimpan status ke localStorage, dan menjaga tombol keluar tunggal', () => {
+    renderAppShellDenganPeran('BENDAHARA', '/simpanan');
+
+    const tombolCollapse = screen.getByRole('button', { name: 'Ciutkan sidebar navigasi' });
+    expect(tombolCollapse).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('button', { name: 'Keluar dari sistem' })).toHaveLength(1);
+
+    fireEvent.click(tombolCollapse);
+
+    const tombolExpand = screen.getByRole('button', { name: 'Perluas sidebar navigasi' });
+    expect(tombolExpand).toHaveAttribute('aria-expanded', 'false');
+    expect(window.localStorage.getItem('kkpris.sidebar.collapsed')).toBe('true');
+
+    const navDesktop = screen.getAllByRole('navigation', { name: 'Navigasi utama' })[0];
+    expect(within(navDesktop).getByRole('link', { name: 'Simpanan' })).toBeInTheDocument();
+  });
+
+  it('menjalankan transisi lintas rute di AppShell melalui AnimatePresence dan outlet yang terpisah dari sidebar drawer', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const ctx: AuthContextValue = {
+      user: buatPengguna('BENDAHARA'),
+      isAuthenticated: true,
+      isInitializing: false,
+      login: vi.fn(),
+      logout: vi.fn().mockResolvedValue(undefined),
+      refreshUser: vi.fn(),
+    };
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <AuthContext.Provider value={ctx}>
+            <MemoryRouter initialEntries={['/dashboard']}>
+              <Routes>
+                <Route element={<AppShell />}>
+                  <Route path="/dashboard" element={<p>Konten Halaman Dashboard</p>} />
+                  <Route path="/anggota" element={<p>Konten Halaman Anggota</p>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Konten Halaman Dashboard')).toBeInTheDocument();
+
+    const navDesktop = screen.getAllByRole('navigation', { name: 'Navigasi utama' })[0];
+    fireEvent.click(within(navDesktop).getByRole('link', { name: 'Data Anggota' }));
+
+    expect(await screen.findByText('Konten Halaman Anggota')).toBeInTheDocument();
   });
 });

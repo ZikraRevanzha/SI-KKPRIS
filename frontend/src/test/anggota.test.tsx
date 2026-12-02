@@ -201,6 +201,57 @@ describe('Modul Anggota & Kliring Pengunduran Diri (Tahap 10)', () => {
     expect(await screen.findByText(/belum ada data anggota/i)).toBeInTheDocument();
   });
 
+  it('DataAnggotaPage mendukung infinite scroll dan tombol Muat lainnya tanpa Sebelumnya/Berikutnya', async () => {
+    mockGet.mockImplementation((path: string, options?: { params?: { query?: { page?: number } } }) => {
+      if (path === '/api/v1/anggota/ringkasan/') {
+        return Promise.resolve({ data: SAMPLE_RINGKASAN, response: { status: 200 } });
+      }
+      if (path === '/api/v1/anggota/') {
+        const halaman = options?.params?.query?.page ?? 1;
+        if (halaman === 1) {
+          return Promise.resolve({
+            data: {
+              ...SAMPLE_LIST,
+              count: 2,
+              next: 'http://localhost/api/v1/anggota/?page=2',
+            },
+            response: { status: 200 },
+          });
+        }
+        return Promise.resolve({
+          data: {
+            count: 2,
+            next: null,
+            previous: 'http://localhost/api/v1/anggota/?page=1',
+            results: [
+              {
+                ...SAMPLE_LIST.results[0],
+                id: 2,
+                no_anggota: 'KKP-2026-002',
+                nama: 'Anggota Dummy Dua',
+              },
+            ],
+          },
+          response: { status: 200 },
+        });
+      }
+      return Promise.resolve({ data: null, error: { pesan: 'Tidak dikenal' }, response: { status: 404 } });
+    });
+
+    renderWithApp(<DataAnggotaPage />, USER_BENDAHARA);
+
+    expect(await screen.findByText('KKP-2026-001')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /sebelumnya/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /berikutnya/i })).not.toBeInTheDocument();
+
+    const tombolMuat = screen.getByRole('button', { name: /muat lainnya/i });
+    fireEvent.click(tombolMuat);
+
+    expect(await screen.findByText('KKP-2026-002')).toBeInTheDocument();
+    expect(screen.getByText('KKP-2026-001')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /muat lainnya/i })).not.toBeInTheDocument();
+  });
+
   it('FormAnggotaBaruDialog memvalidasi input, memetakan galat server ke field, dan mengirim FormData', async () => {
     const onClose = vi.fn();
 

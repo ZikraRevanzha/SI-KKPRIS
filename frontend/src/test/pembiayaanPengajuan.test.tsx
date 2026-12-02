@@ -286,7 +286,7 @@ describe('Modul Pembiayaan Pengajuan (Tahap 12A)', () => {
 
     // 4. Uji Kembali ke Langkah 1 lalu Lanjut lagi -> isian tidak hilang
     fireEvent.click(screen.getByRole('button', { name: /kembali/i }));
-    expect(screen.getByRole('radio', { name: /pilih hawalah/i })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: /pilih hawalah/i })).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: /lanjut/i }));
     expect(await screen.findByLabelText(/tujuan \/ keperluan pembiayaan/i)).toHaveValue(
       'Pelunasan kewajiban pihak ketiga',
