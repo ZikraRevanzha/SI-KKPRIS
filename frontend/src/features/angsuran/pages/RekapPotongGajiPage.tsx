@@ -22,6 +22,7 @@ import {
   useRekapGajiRincianList,
   type DetailRekapGajiItem,
 } from '../hooks/useAngsuran';
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 export function RekapPotongGajiPage() {
   const { user } = useAuth();
@@ -29,7 +30,6 @@ export function RekapPotongGajiPage() {
   const bolehKelola = user?.peran === 'BENDAHARA';
 
   const [periodeDipilih, setPeriodeDipilih] = useState<string>('');
-  const [page, setPage] = useState(1);
   const [detailEdit, setDetailEdit] = useState<DetailRekapGajiItem | null>(null);
   const [bukaLunasDialog, setBukaLunasDialog] = useState(false);
   const [bukaConfirmRegenerate, setBukaConfirmRegenerate] = useState(false);
@@ -41,19 +41,18 @@ export function RekapPotongGajiPage() {
   const labelPeriode = ringkasanQuery.data?.label_periode_terpilih ?? periodeAktif;
 
   const rincianQuery = useRekapGajiRincianList(
-    rekapAktif ? { rekap_id: rekapAktif.id, page, page_size: 20 } : null,
+    rekapAktif ? { rekap_id: rekapAktif.id, page_size: DEFAULT_INFINITE_PAGE_SIZE } : null,
   );
 
   const generateMutation = useGenerateRekapGajiMutation();
 
   const showTopProgress = useDelayedLoading(
     (ringkasanQuery.isFetching && !ringkasanQuery.isPending) ||
-      (rincianQuery.isFetching && !rincianQuery.isPending),
+      (rincianQuery.isFetching && !rincianQuery.isPending && !rincianQuery.isFetchingNextPage),
   );
 
   const handlePeriodeChange = (periodeBaru: string) => {
     setPeriodeDipilih(periodeBaru);
-    setPage(1);
   };
 
   const jalankanGenerate = async () => {
@@ -63,7 +62,6 @@ export function RekapPotongGajiPage() {
         periode_bulan: periodeAktif,
       });
       setPeriodeDipilih(hasil.periode_bulan);
-      setPage(1);
       showToast({
         variant: 'success',
         title: 'Rekap potong gaji dibuat',
@@ -110,6 +108,7 @@ export function RekapPotongGajiPage() {
   };
 
   const errorObj = ringkasanQuery.error ?? (rekapAktif ? rincianQuery.error : null);
+  const { items: daftarRincian, totalCount } = gabungkanHalamanInfinite(rincianQuery.data?.pages);
 
   return (
     <div className="space-y-6">
@@ -180,17 +179,17 @@ export function RekapPotongGajiPage() {
 
           <RekapGajiTableCard
             rekapAktif={rekapAktif}
-            rows={rincianQuery.data?.results ?? []}
-            count={rincianQuery.data?.count ?? 0}
-            page={page}
-            hasNext={Boolean(rincianQuery.data?.next)}
-            hasPrevious={Boolean(rincianQuery.data?.previous)}
+            rows={daftarRincian}
+            count={totalCount}
+            hasNextPage={Boolean(rincianQuery.hasNextPage)}
+            isFetchingNextPage={rincianQuery.isFetchingNextPage}
             isLoading={
-              ringkasanQuery.isPending || (Boolean(rekapAktif) && rincianQuery.isPending)
+              ringkasanQuery.isPending ||
+              (Boolean(rekapAktif) && rincianQuery.isPending && !rincianQuery.data)
             }
             bolehEditToko={bolehKelola}
             labelPeriode={labelPeriode}
-            onPageChange={setPage}
+            onLoadMore={() => void rincianQuery.fetchNextPage()}
             onEditBelanjaToko={setDetailEdit}
             onGenerateRekap={handleKlikGenerate}
           />

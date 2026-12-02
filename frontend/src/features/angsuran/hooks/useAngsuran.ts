@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, ApiError, downloadFile, normalizeApiError } from '@/api/client';
 import {
   queryKeys,
@@ -8,6 +8,7 @@ import {
   type RekapGajiRincianParams,
 } from '@/api/queryKeys';
 import type { components } from '@/api/schema';
+import { DEFAULT_INFINITE_PAGE_SIZE, hitungHalamanBerikutnya } from '@/lib/pagination';
 
 export type AngsuranRingkasanData = components['schemas']['AngsuranRingkasan'];
 export type JadwalAngsuranKelolaItem = components['schemas']['JadwalAngsuranKelolaItem'];
@@ -84,19 +85,21 @@ export function useAngsuranRingkasan(params: AngsuranFilterParams) {
   });
 }
 
-export function useAngsuranJadwalList(params: AngsuranJadwalListParams) {
-  return useQuery<JadwalAngsuranKelolaPaginatedData, ApiError>({
-    queryKey: queryKeys.angsuran.jadwalList(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function useAngsuranJadwalList(params: Omit<AngsuranJadwalListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<JadwalAngsuranKelolaPaginatedData, ApiError>({
+    queryKey: queryKeys.angsuran.jadwalList({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/angsuran/jadwal/', {
         params: {
           query: {
             anggota_id: params.anggota_id || undefined,
             akad: params.akad || undefined,
             pembiayaan_id: params.pembiayaan_id || undefined,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });
@@ -149,21 +152,25 @@ export function useRekapGajiRingkasan(periode?: string) {
   });
 }
 
-export function useRekapGajiRincianList(params: RekapGajiRincianParams | null) {
-  return useQuery<DetailRekapGajiPaginatedData, ApiError>({
-    queryKey: queryKeys.rekapGaji.rincian(params ?? { rekap_id: 0 }),
+export function useRekapGajiRincianList(params: Omit<RekapGajiRincianParams, 'page'> | null) {
+  const pageSize = params?.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<DetailRekapGajiPaginatedData, ApiError>({
+    queryKey: queryKeys.rekapGaji.rincian(
+      params ? { rekap_id: params.rekap_id, page_size: pageSize } : { rekap_id: 0 },
+    ),
     enabled: params !== null && params.rekap_id > 0,
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const target = params as RekapGajiRincianParams;
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
+      const target = params as Omit<RekapGajiRincianParams, 'page'>;
       const { data, error, response } = await apiClient.GET(
         '/api/v1/rekap-gaji/{rekap_id}/rincian/',
         {
           params: {
             path: { rekap_id: target.rekap_id },
             query: {
-              page: target.page,
-              page_size: target.page_size,
+              page: pageParam as number,
+              page_size: pageSize,
             },
           },
         },
@@ -273,18 +280,20 @@ export function useNotifikasiPenerima(q?: string) {
   });
 }
 
-export function useNotifikasiRiwayat(params: NotifikasiRiwayatParams) {
-  return useQuery<NotifikasiRiwayatPaginatedData, ApiError>({
-    queryKey: queryKeys.notifikasiTagihan.riwayat(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function useNotifikasiRiwayat(params: Omit<NotifikasiRiwayatParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<NotifikasiRiwayatPaginatedData, ApiError>({
+    queryKey: queryKeys.notifikasiTagihan.riwayat({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET(
         '/api/v1/notifikasi-tagihan/riwayat/',
         {
           params: {
             query: {
-              page: params.page,
-              page_size: params.page_size,
+              page: pageParam as number,
+              page_size: pageSize,
             },
           },
         },

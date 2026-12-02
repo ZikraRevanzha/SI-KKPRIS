@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiClient, normalizeApiError, uploadFormData } from '@/api/client';
 import { queryKeys, type AnggotaListParams } from '@/api/queryKeys';
 import type { components } from '@/api/schema';
+import { DEFAULT_INFINITE_PAGE_SIZE, hitungHalamanBerikutnya } from '@/lib/pagination';
 import type { AnggotaBaruFormValues, AnggotaEditFormValues } from '../schemas/anggotaSchemas';
 
 export type AnggotaRingkasan = components['schemas']['AnggotaRingkasan'];
@@ -27,10 +28,13 @@ export function useAnggotaRingkasan() {
   });
 }
 
-export function useAnggotaList(params: AnggotaListParams) {
-  return useQuery<AnggotaPaginated, ApiError>({
-    queryKey: queryKeys.anggota.list(params),
-    queryFn: async () => {
+export function useAnggotaList(params: Omit<AnggotaListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<AnggotaPaginated, ApiError>({
+    queryKey: queryKeys.anggota.list({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       let hasil;
       try {
         hasil = await apiClient.GET('/api/v1/anggota/', {
@@ -39,8 +43,8 @@ export function useAnggotaList(params: AnggotaListParams) {
               q: params.q || undefined,
               status: params.status || undefined,
               jenis_simpanan: params.jenis_simpanan || undefined,
-              page: params.page ?? 1,
-              page_size: params.page_size ?? 20,
+              page: pageParam as number,
+              page_size: pageSize,
             },
           },
         });

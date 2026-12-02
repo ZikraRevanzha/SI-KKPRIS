@@ -11,17 +11,19 @@ import {
   type TableColumn,
 } from '@/components/ui';
 import { apakahNominalPositif, formatRupiah } from '@/lib/format';
-import type { AnggotaItem, AnggotaPaginated } from '../hooks/useAnggota';
+import type { AnggotaItem } from '../hooks/useAnggota';
 import { StatusAnggotaBadge } from './AnggotaStatusBadge';
 
 export interface AnggotaTableCardProps {
-  data?: AnggotaPaginated;
+  items: readonly AnggotaItem[];
+  totalCount: number;
+  hasData: boolean;
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
   isFetching: boolean;
-  page: number;
-  pageSize: number;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   adaFilterAktif: boolean;
   adalahBendahara: boolean;
   labelKolomSimpanan: string;
@@ -31,17 +33,19 @@ export interface AnggotaTableCardProps {
   onDetail: (anggotaId: number) => void;
   onEdit: (anggota: AnggotaItem) => void;
   onNonaktifkan: (anggota: AnggotaItem) => void;
-  onPageChange: (page: number) => void;
+  onLoadMore: () => void;
 }
 
 export function AnggotaTableCard({
-  data,
+  items,
+  totalCount,
+  hasData,
   isPending,
   isError,
   errorMessage,
   isFetching,
-  page,
-  pageSize,
+  hasNextPage,
+  isFetchingNextPage,
   adaFilterAktif,
   adalahBendahara,
   labelKolomSimpanan,
@@ -51,13 +55,18 @@ export function AnggotaTableCard({
   onDetail,
   onEdit,
   onNonaktifkan,
-  onPageChange,
+  onLoadMore,
 }: AnggotaTableCardProps) {
   const columns: TableColumn<AnggotaItem>[] = [
     {
       key: 'no_anggota',
       header: 'No. Anggota',
-      render: (row) => <span className="font-semibold text-ink">{row.no_anggota}</span>,
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <span className="uang-tabular whitespace-nowrap font-semibold text-ink">
+          {row.no_anggota}
+        </span>
+      ),
     },
     {
       key: 'anggota',
@@ -66,7 +75,7 @@ export function AnggotaTableCard({
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-semibold text-brand sm:inline-flex"
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-xs font-bold text-brand sm:inline-flex"
           >
             {row.nama.slice(0, 1).toUpperCase()}
           </span>
@@ -83,6 +92,7 @@ export function AnggotaTableCard({
     {
       key: 'status',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (row) => <StatusAnggotaBadge status={row.status} label={row.status_label} />,
     },
     {
@@ -108,15 +118,15 @@ export function AnggotaTableCard({
     {
       key: 'aksi',
       header: 'Aksi',
-      className: 'text-right',
+      className: 'whitespace-nowrap text-right',
       render: (row) => (
-        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+        <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
           <button
             type="button"
             onClick={() => onDetail(row.id)}
             aria-label={`Lihat detail ${row.nama}`}
             title="Lihat Detail Anggota"
-            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+            className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             <Eye className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -126,7 +136,7 @@ export function AnggotaTableCard({
               onClick={() => onEdit(row)}
               aria-label={`Edit profil ${row.nama}`}
               title="Edit Profil Anggota"
-              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -137,7 +147,7 @@ export function AnggotaTableCard({
               onClick={() => onNonaktifkan(row)}
               aria-label={`Nonaktifkan ${row.nama}`}
               title="Nonaktifkan Anggota"
-              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-status-danger transition-colors hover:bg-status-danger-bg"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-status-danger transition-colors hover:bg-status-danger-bg"
             >
               <UserX className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -146,7 +156,7 @@ export function AnggotaTableCard({
             to="/anggota/verifikasi-resign"
             aria-label={`Verifikasi pengunduran diri terkait ${row.nama}`}
             title="Verifikasi Pengunduran Diri"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+            className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -155,7 +165,7 @@ export function AnggotaTableCard({
     },
   ];
 
-  if (isPending) {
+  if (isPending && !hasData) {
     return (
       <Card>
         <CardBody className="space-y-3" aria-busy="true">
@@ -168,7 +178,7 @@ export function AnggotaTableCard({
     );
   }
 
-  if (isError || !data) {
+  if (isError && !hasData) {
     return (
       <Card>
         <CardBody>
@@ -183,7 +193,7 @@ export function AnggotaTableCard({
     );
   }
 
-  if (data.results.length === 0) {
+  if (items.length === 0) {
     return (
       <Card>
         <CardBody>
@@ -212,43 +222,19 @@ export function AnggotaTableCard({
     );
   }
 
-  const totalHalaman = Math.max(1, Math.ceil(data.count / pageSize));
-
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <Table
         caption="Daftar master anggota Koperasi KKPRIS SMKN 1 Kota Solok"
         columns={columns}
-        rows={data.results}
+        rows={items}
         rowKey={(row) => row.id}
+        totalCount={totalCount}
+        itemLabel="anggota"
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
       />
-      <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-5 py-3.5 sm:flex-row">
-        <p className="text-xs text-ink-secondary">
-          Menampilkan halaman <strong className="text-ink">{page}</strong> dari{' '}
-          <strong className="text-ink">{totalHalaman}</strong> (Total{' '}
-          <strong className="text-ink">{data.count}</strong> anggota)
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={!data.previous || page <= 1}
-            onClick={() => onPageChange(Math.max(1, page - 1))}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={!data.next}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </div>
     </Card>
   );
 }

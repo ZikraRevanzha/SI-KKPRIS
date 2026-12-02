@@ -15,14 +15,16 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  Input,
   PageHeader,
+  SearchInput,
   Select,
   Skeleton,
   Table,
   type TableColumn,
 } from '@/components/ui';
+import { StatCard } from '@/features/dashboard/components/StatCard';
 import { formatRupiah, formatTanggal } from '@/lib/format';
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 import {
   KonfirmasiPersetujuanDialog,
   type TargetPersetujuanKas,
@@ -35,8 +37,6 @@ import {
   type PembiayaanListItem,
 } from '../hooks/usePembiayaan';
 
-const PAGE_SIZE = 20;
-
 export function PersetujuanKasPage() {
   const { user } = useAuth();
   const adalahKetua = user?.peran === 'KETUA';
@@ -45,7 +45,6 @@ export function PersetujuanKasPage() {
   const [draftStatus, setDraftStatus] = useState('');
   const [appliedQ, setAppliedQ] = useState('');
   const [appliedStatus, setAppliedStatus] = useState('');
-  const [page, setPage] = useState(1);
 
   const [targetModal, setTargetModal] = useState<TargetPersetujuanKas | null>(null);
   const [keputusanModal, setKeputusanModal] = useState<'DISETUJUI' | 'DITOLAK'>('DISETUJUI');
@@ -54,15 +53,13 @@ export function PersetujuanKasPage() {
   const listQuery = usePersetujuanKasList({
     q: appliedQ,
     status: appliedStatus,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
 
   const handleFilter = (event: FormEvent) => {
     event.preventDefault();
     setAppliedQ(draftQ.trim());
     setAppliedStatus(draftStatus);
-    setPage(1);
   };
 
   const handleReset = () => {
@@ -70,7 +67,6 @@ export function PersetujuanKasPage() {
     setDraftStatus('');
     setAppliedQ('');
     setAppliedStatus('');
-    setPage(1);
   };
 
   const bukaModal = (row: PembiayaanListItem, keputusan: 'DISETUJUI' | 'DITOLAK') => {
@@ -89,16 +85,16 @@ export function PersetujuanKasPage() {
   };
 
   const adaFilter = Boolean(appliedQ || appliedStatus);
-  const dataList = listQuery.data;
-  const totalHalaman = dataList ? Math.max(1, Math.ceil(dataList.count / PAGE_SIZE)) : 1;
+  const { items: daftarKas, totalCount } = gabungkanHalamanInfinite(listQuery.data?.pages);
 
   const columns: readonly TableColumn<PembiayaanListItem>[] = [
     {
       key: 'no',
       header: 'No',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <div className="space-y-0.5">
-          <p className="font-medium text-ink">{row.no_pembiayaan}</p>
+        <div className="space-y-0.5 whitespace-nowrap">
+          <p className="uang-tabular font-semibold text-ink">{row.no_pembiayaan}</p>
           <p className="text-xs text-ink-muted">Antrean #{row.no_antrean}</p>
         </div>
       ),
@@ -106,7 +102,10 @@ export function PersetujuanKasPage() {
     {
       key: 'tanggal',
       header: 'Tanggal',
-      render: (row) => formatTanggal(row.tanggal_pengajuan),
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <span className="whitespace-nowrap">{formatTanggal(row.tanggal_pengajuan)}</span>
+      ),
     },
     {
       key: 'keperluan',
@@ -132,24 +131,26 @@ export function PersetujuanKasPage() {
       render: (row) => (
         <div className="space-y-0.5">
           <p className="font-medium text-ink">{row.anggota_nama}</p>
-          <p className="text-xs text-ink-muted">{row.anggota_no}</p>
+          <p className="uang-tabular text-xs text-ink-muted">{row.anggota_no}</p>
         </div>
       ),
     },
     {
       key: 'status',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (row) => <StatusPembiayaanBadge status={row.status} label={row.status_label} />,
     },
     {
       key: 'aksi',
       header: 'Aksi',
+      className: 'whitespace-nowrap text-right',
       render: (row) => {
         const bisaDiprosesKetua =
           adalahKetua &&
           (row.status === 'MENUNGGU_VERIFIKASI' || row.status === 'MENUNGGU_PERSETUJUAN_KETUA');
         return (
-          <div className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start">
+          <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
             {bisaDiprosesKetua ? (
               <>
                 <Button
@@ -171,9 +172,9 @@ export function PersetujuanKasPage() {
             ) : (
               <Link
                 to={`/pembiayaan/${row.id}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
+                className="inline-flex h-11 md:h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border-input bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
               >
-                <Eye className="h-4 w-4" aria-hidden="true" />
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Detail</span>
               </Link>
             )}
@@ -190,7 +191,6 @@ export function PersetujuanKasPage() {
         description="Otorisasi pengeluaran kas pembiayaan oleh Ketua Koperasi sebelum Bendahara mencatat realisasi pencairan (Two-Man Rule)."
       />
 
-      {/* 3 Kartu Statistik sesuai wireframe 15 Persetujuan Kas.png */}
       {ringkasanQuery.isPending ? (
         <div
           className="grid grid-cols-1 gap-4 md:grid-cols-3"
@@ -198,8 +198,11 @@ export function PersetujuanKasPage() {
           aria-label="Memuat statistik persetujuan kas"
         >
           {[0, 1, 2].map((idx) => (
-            <Card key={idx} className="space-y-3 p-4 sm:p-5">
-              <Skeleton className="h-4 w-32" />
+            <Card key={idx} className="space-y-3 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className="h-9 w-9 shrink-0" rounded="md" />
+              </div>
               <Skeleton className="h-7 w-40" />
               <Skeleton className="h-3.5 w-28" />
             </Card>
@@ -213,54 +216,32 @@ export function PersetujuanKasPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Card className="flex items-start gap-3.5 p-4 sm:p-5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-brand-tint text-brand">
-              <Wallet className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-ink-muted">Pengajuan Kas</p>
-              <p className="uang-tabular mt-1 text-xl font-semibold text-ink">
-                {formatRupiah(ringkasanQuery.data.total_pengajuan_nominal)}
-              </p>
-              <p className="mt-1 text-xs text-ink-secondary">
-                {ringkasanQuery.data.total_pengajuan_count} pengajuan tercatat
-              </p>
-            </div>
-          </Card>
-
-          <Card className="flex items-start gap-3.5 p-4 sm:p-5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-accent-tint text-accent-ink">
-              <Clock className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-ink-muted">Menunggu Persetujuan</p>
-              <p className="uang-tabular mt-1 text-xl font-semibold text-ink">
-                {formatRupiah(ringkasanQuery.data.menunggu_nominal)}
-              </p>
-              <p className="mt-1 text-xs text-ink-secondary">
-                {ringkasanQuery.data.menunggu_count} pengajuan butuh keputusan
-              </p>
-            </div>
-          </Card>
-
-          <Card className="flex items-start gap-3.5 p-4 sm:p-5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-status-success-bg text-status-success">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-ink-muted">Disetujui</p>
-              <p className="uang-tabular mt-1 text-xl font-semibold text-ink">
-                {formatRupiah(ringkasanQuery.data.disetujui_nominal)}
-              </p>
-              <p className="mt-1 text-xs text-ink-secondary">
-                {ringkasanQuery.data.disetujui_count} kontrak telah diotorisasi
-              </p>
-            </div>
-          </Card>
+          <StatCard
+            label="Pengajuan Kas"
+            value={formatRupiah(ringkasanQuery.data.total_pengajuan_nominal)}
+            meta={`${ringkasanQuery.data.total_pengajuan_count} pengajuan tercatat`}
+            icon={<Wallet className="h-4 w-4" />}
+            numeric
+          />
+          <StatCard
+            label="Menunggu Persetujuan"
+            value={formatRupiah(ringkasanQuery.data.menunggu_nominal)}
+            meta={`${ringkasanQuery.data.menunggu_count} pengajuan butuh keputusan`}
+            icon={<Clock className="h-4 w-4" />}
+            highlight
+            numeric
+          />
+          <StatCard
+            label="Disetujui"
+            value={formatRupiah(ringkasanQuery.data.disetujui_nominal)}
+            meta={`${ringkasanQuery.data.disetujui_count} kontrak telah diotorisasi`}
+            icon={<CheckCircle2 className="h-4 w-4" />}
+            tone="success"
+            numeric
+          />
         </div>
       )}
 
-      {/* Filter pencarian */}
       <Card className="p-4 sm:p-5">
         <search>
           <form
@@ -275,12 +256,11 @@ export function PersetujuanKasPage() {
               >
                 Cari Pengajuan
               </label>
-              <Input
+              <SearchInput
                 id="filter-kas-q"
-                type="search"
-                placeholder="No. pembiayaan, nama anggota, atau keperluan…"
                 value={draftQ}
-                onChange={(e) => setDraftQ(e.target.value)}
+                onChange={setDraftQ}
+                placeholder="No. pembiayaan, nama anggota, atau keperluan…"
               />
             </div>
 
@@ -315,6 +295,7 @@ export function PersetujuanKasPage() {
                   variant="secondary"
                   onClick={handleReset}
                   aria-label="Reset filter persetujuan kas"
+                  title="Reset filter persetujuan kas"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </Button>
@@ -324,8 +305,7 @@ export function PersetujuanKasPage() {
         </search>
       </Card>
 
-      {/* Tabel antrean persetujuan kas */}
-      {listQuery.isPending ? (
+      {listQuery.isPending && !listQuery.data ? (
         <Card className="p-4 sm:p-5" aria-busy="true" aria-label="Memuat antrean persetujuan kas">
           <div className="space-y-3">
             <Skeleton className="h-10 w-full" />
@@ -334,13 +314,13 @@ export function PersetujuanKasPage() {
             ))}
           </div>
         </Card>
-      ) : listQuery.isError || !dataList ? (
+      ) : listQuery.isError && !listQuery.data ? (
         <ErrorState
           title="Gagal memuat daftar persetujuan kas"
           message={listQuery.error?.pesan ?? 'Terjadi kendala saat memuat antrean persetujuan kas.'}
           onRetry={() => void listQuery.refetch()}
         />
-      ) : dataList.results.length === 0 ? (
+      ) : daftarKas.length === 0 ? (
         <EmptyState
           icon={<FileCheck2 className="h-6 w-6" aria-hidden="true" />}
           title={adaFilter ? 'Tidak ada pengajuan yang cocok' : 'Belum ada pengajuan pengeluaran kas'}
@@ -359,41 +339,17 @@ export function PersetujuanKasPage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="p-4 sm:p-5">
-            <Table
-              caption="Daftar pengajuan pengeluaran kas pembiayaan"
-              columns={columns}
-              rows={dataList.results}
-              rowKey={(row) => row.id}
-            />
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-border bg-surface-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <p className="text-xs text-ink-secondary">
-              Total <span className="uang-tabular font-semibold text-ink">{dataList.count}</span>{' '}
-              pengajuan (Halaman {page} dari {totalHalaman})
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={!dataList.previous || page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={!dataList.next || page >= totalHalaman}
-                onClick={() => setPage((p) => Math.min(totalHalaman, p + 1))}
-              >
-                Berikutnya
-              </Button>
-            </div>
-          </div>
+          <Table
+            caption="Daftar pengajuan pengeluaran kas pembiayaan"
+            columns={columns}
+            rows={daftarKas}
+            rowKey={(row) => row.id}
+            totalCount={totalCount}
+            itemLabel="pengajuan"
+            hasNextPage={Boolean(listQuery.hasNextPage)}
+            isFetchingNextPage={listQuery.isFetchingNextPage}
+            onLoadMore={() => void listQuery.fetchNextPage()}
+          />
         </Card>
       )}
 

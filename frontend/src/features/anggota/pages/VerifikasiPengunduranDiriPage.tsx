@@ -24,9 +24,8 @@ import {
   useProsesResignMutation,
   type PengunduranDiriItem,
 } from '../hooks/usePengunduranDiri';
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 import { STATUS_PENGAJUAN_RESIGN_OPTIONS } from '../schemas/anggotaSchemas';
-
-const PAGE_SIZE = 20;
 
 export function VerifikasiPengunduranDiriPage() {
   const { user } = useAuth();
@@ -35,18 +34,17 @@ export function VerifikasiPengunduranDiriPage() {
   const adalahBendahara = user?.peran === 'BENDAHARA';
 
   const [statusFilter, setStatusFilter] = useState('');
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [menghitungId, setMenghitungId] = useState<number | null>(null);
 
   const listQuery = usePengunduranDiriList({
     status_pengajuan: statusFilter,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
   const prosesMutation = useProsesResignMutation();
 
-  const daftar = listQuery.data?.results ?? [];
+  const { items: daftar, totalCount } = gabungkanHalamanInfinite(listQuery.data?.pages);
+  const totalMenunggu = listQuery.data?.pages[0]?.total_menunggu ?? 0;
   const defaultId =
     daftar.find((item) => item.status_pengajuan === 'MENUNGGU_VERIFIKASI')?.id ??
     daftar[0]?.id ??
@@ -91,11 +89,17 @@ export function VerifikasiPengunduranDiriPage() {
     {
       key: 'tanggal',
       header: 'Tanggal Pengajuan',
-      render: (row) => formatTanggal(row.tanggal_pengajuan, { gaya: 'pendek' }),
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <span className="whitespace-nowrap">
+          {formatTanggal(row.tanggal_pengajuan, { gaya: 'pendek' })}
+        </span>
+      ),
     },
     {
       key: 'status',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (row) => (
         <StatusPengajuanResignBadge
           status={row.status_pengajuan}
@@ -106,16 +110,16 @@ export function VerifikasiPengunduranDiriPage() {
     {
       key: 'aksi',
       header: 'Aksi',
-      className: 'text-right',
+      className: 'whitespace-nowrap text-right',
       render: (row) => (
-        <div className="inline-flex items-center justify-end gap-1.5">
+        <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
           <button
             type="button"
             onClick={() => setSelectedId(row.id)}
             aria-label={`Tinjau perhitungan kliring ${row.anggota_nama}`}
             aria-pressed={row.id === activeId}
             title="Tinjau Perhitungan Kliring"
-            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+            className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             <Eye className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -126,7 +130,7 @@ export function VerifikasiPengunduranDiriPage() {
               onClick={() => void handleHitungUlangBaris(row)}
               aria-label={`Hitung ulang kliring ${row.anggota_nama}`}
               title="Hitung Ulang Kliring"
-              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -150,10 +154,7 @@ export function VerifikasiPengunduranDiriPage() {
               <Select
                 id={filterId}
                 value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setStatusFilter(e.target.value)}
               >
                 <option value="">Semua Status</option>
                 {STATUS_PENGAJUAN_RESIGN_OPTIONS.map((opt) => (
@@ -165,7 +166,7 @@ export function VerifikasiPengunduranDiriPage() {
             </div>
             <Link
               to="/anggota"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Data Anggota</span>
@@ -176,14 +177,14 @@ export function VerifikasiPengunduranDiriPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <Card>
-            {listQuery.isPending ? (
+          <Card className="overflow-hidden">
+            {listQuery.isPending && !listQuery.data ? (
               <CardBody className="space-y-3" aria-busy="true">
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-14 w-full" />
                 <Skeleton className="h-14 w-full" />
               </CardBody>
-            ) : listQuery.isError ? (
+            ) : listQuery.isError && !listQuery.data ? (
               <CardBody>
                 <ErrorState
                   title="Gagal memuat daftar pengajuan"
@@ -212,40 +213,26 @@ export function VerifikasiPengunduranDiriPage() {
               </CardBody>
             ) : (
               <>
+                <div className="flex items-center justify-between border-b border-border bg-surface-subtle/60 px-4 py-2.5 text-xs text-ink-secondary">
+                  <span>
+                    <strong className="uang-tabular text-ink">{totalMenunggu}</strong> menunggu
+                    verifikasi
+                  </span>
+                  <span>
+                    Total <strong className="uang-tabular text-ink">{totalCount}</strong> pengajuan
+                  </span>
+                </div>
                 <Table
                   caption="Daftar permohonan pengunduran diri anggota"
                   columns={columns}
                   rows={daftar}
                   rowKey={(row) => row.id}
+                  totalCount={totalCount}
+                  itemLabel="pengajuan"
+                  hasNextPage={Boolean(listQuery.hasNextPage)}
+                  isFetchingNextPage={listQuery.isFetchingNextPage}
+                  onLoadMore={() => void listQuery.fetchNextPage()}
                 />
-
-                <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-5 py-3.5 sm:flex-row">
-                  <p className="text-xs text-ink-secondary">
-                    <strong className="text-ink">{listQuery.data.total_menunggu}</strong> menunggu
-                    verifikasi · Total <strong className="text-ink">{listQuery.data.count}</strong>{' '}
-                    pengajuan
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={!listQuery.data.previous || page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    >
-                      Sebelumnya
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={!listQuery.data.next}
-                      onClick={() => setPage((p) => p + 1)}
-                    >
-                      Berikutnya
-                    </Button>
-                  </div>
-                </div>
               </>
             )}
           </Card>

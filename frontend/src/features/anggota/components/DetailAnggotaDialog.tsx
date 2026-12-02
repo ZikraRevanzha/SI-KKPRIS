@@ -18,7 +18,7 @@ export function DetailAnggotaDialog({ anggotaId, onClose }: DetailAnggotaDialogP
       onClose={onClose}
       title="Detail Profil Anggota"
       description={data ? `${data.no_anggota} · ${data.nama}` : undefined}
-      className="max-w-xl"
+      size="lg"
       footer={
         <Button type="button" variant="primary" onClick={onClose}>
           Tutup

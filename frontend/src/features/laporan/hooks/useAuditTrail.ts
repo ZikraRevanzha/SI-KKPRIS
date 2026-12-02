@@ -1,7 +1,8 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiClient, ApiError, normalizeApiError } from '@/api/client';
 import { queryKeys, type AuditTrailListParams } from '@/api/queryKeys';
 import type { components } from '@/api/schema';
+import { DEFAULT_INFINITE_PAGE_SIZE, hitungHalamanBerikutnya } from '@/lib/pagination';
 
 export type AuditTrailReferensiData = components['schemas']['AuditTrailReferensi'];
 export type AuditTrailPaginatedData = components['schemas']['AuditTrailPaginated'];
@@ -20,11 +21,13 @@ export function useAuditTrailReferensi() {
   });
 }
 
-export function useAuditTrailList(params: AuditTrailListParams) {
-  return useQuery<AuditTrailPaginatedData, ApiError>({
-    queryKey: queryKeys.auditTrail.list(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function useAuditTrailList(params: Omit<AuditTrailListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<AuditTrailPaginatedData, ApiError>({
+    queryKey: queryKeys.auditTrail.list({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/audit-trail/', {
         params: {
           query: {
@@ -34,8 +37,8 @@ export function useAuditTrailList(params: AuditTrailListParams) {
             aksi: params.aksi || undefined,
             tanggal_mulai: params.tanggal_mulai || undefined,
             tanggal_selesai: params.tanggal_selesai || undefined,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });

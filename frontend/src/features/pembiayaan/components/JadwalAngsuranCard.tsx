@@ -1,36 +1,34 @@
-import { useState } from 'react';
 import { Info } from 'lucide-react';
-import { Badge, Button, Card, Table, type TableColumn } from '@/components/ui';
+import { Badge, Card, Table, type TableColumn } from '@/components/ui';
 import { formatRupiah, formatTanggal } from '@/lib/format';
 import type { JadwalAngsuranItem, PembiayaanDetailResponse } from '../hooks/usePembiayaan';
 import { StatusJadwalBadge } from './PembiayaanBadges';
-
-const BARIS_PER_HALAMAN = 6;
 
 export interface JadwalAngsuranCardProps {
   detail: PembiayaanDetailResponse;
 }
 
 export function JadwalAngsuranCard({ detail }: JadwalAngsuranCardProps) {
-  const [halaman, setHalaman] = useState(1);
   const semuaBaris = detail.jadwal_angsuran;
-  const totalHalaman = Math.max(1, Math.ceil(semuaBaris.length / BARIS_PER_HALAMAN));
-  const halamanAktif = Math.min(halaman, totalHalaman);
-  const awalIdx = (halamanAktif - 1) * BARIS_PER_HALAMAN;
-  const barisTampil = semuaBaris.slice(awalIdx, awalIdx + BARIS_PER_HALAMAN);
 
   const columns: readonly TableColumn<JadwalAngsuranItem>[] = [
     {
       key: 'angsuran_ke',
       header: 'Bulan Ke',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <span className="uang-tabular font-medium text-ink">Bulan ke-{row.angsuran_ke}</span>
+        <span className="uang-tabular whitespace-nowrap font-medium text-ink">
+          Bulan ke-{row.angsuran_ke}
+        </span>
       ),
     },
     {
       key: 'jatuh_tempo',
       header: 'Jatuh Tempo',
-      render: (row) => formatTanggal(row.jatuh_tempo),
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <span className="whitespace-nowrap">{formatTanggal(row.jatuh_tempo)}</span>
+      ),
     },
     {
       key: 'porsi_pokok',
@@ -53,6 +51,7 @@ export function JadwalAngsuranCard({ detail }: JadwalAngsuranCardProps) {
     {
       key: 'status_bayar',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (row) => <StatusJadwalBadge status={row.status_bayar} label={row.status_bayar_label} />,
     },
   ];
@@ -87,64 +86,33 @@ export function JadwalAngsuranCard({ detail }: JadwalAngsuranCardProps) {
         </div>
       )}
 
-      <div className="p-4 sm:p-5">
-        <Table
-          caption="Kartu jadwal angsuran pembiayaan"
-          columns={columns}
-          rows={barisTampil}
-          rowKey={(row) => row.id ?? row.angsuran_ke}
-        />
+      <Table
+        caption="Kartu jadwal angsuran pembiayaan"
+        columns={columns}
+        rows={semuaBaris}
+        rowKey={(row) => row.id ?? row.angsuran_ke}
+        totalCount={semuaBaris.length}
+        itemLabel="angsuran"
+      />
 
-        <div className="mt-4 grid grid-cols-1 gap-2 rounded-md border border-border bg-surface-subtle p-3 text-xs sm:grid-cols-3">
-          <div>
-            <span className="text-ink-muted">Total Pokok Jadwal</span>
-            <p className="uang-tabular mt-0.5 font-semibold text-ink">
-              {formatRupiah(detail.total_pokok_jadwal)}
-            </p>
-          </div>
-          <div>
-            <span className="text-ink-muted">Total Margin Jadwal</span>
-            <p className="uang-tabular mt-0.5 font-semibold text-ink">
-              {formatRupiah(detail.total_margin_jadwal)}
-            </p>
-          </div>
-          <div>
-            <span className="text-ink-muted">Total Kewajiban Jadwal</span>
-            <p className="uang-tabular mt-0.5 font-semibold text-brand">
-              {formatRupiah(detail.total_angsuran_jadwal)}
-            </p>
-          </div>
+      <div className="grid grid-cols-1 gap-3 border-t border-border bg-surface-subtle px-4 py-3 text-xs sm:grid-cols-3 sm:px-5">
+        <div>
+          <span className="text-ink-muted">Total Pokok Jadwal</span>
+          <p className="uang-tabular mt-0.5 font-semibold text-ink">
+            {formatRupiah(detail.total_pokok_jadwal)}
+          </p>
         </div>
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-border bg-surface-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <p className="text-xs text-ink-secondary">
-          Menampilkan bulan{' '}
-          <span className="uang-tabular font-semibold text-ink">
-            {awalIdx + 1}–{Math.min(awalIdx + BARIS_PER_HALAMAN, semuaBaris.length)}
-          </span>{' '}
-          dari <span className="uang-tabular font-semibold text-ink">{semuaBaris.length}</span>{' '}
-          angsuran
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={halamanAktif <= 1}
-            onClick={() => setHalaman((prev) => Math.max(1, prev - 1))}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={halamanAktif >= totalHalaman}
-            onClick={() => setHalaman((prev) => Math.min(totalHalaman, prev + 1))}
-          >
-            Berikutnya
-          </Button>
+        <div>
+          <span className="text-ink-muted">Total Margin Jadwal</span>
+          <p className="uang-tabular mt-0.5 font-semibold text-ink">
+            {formatRupiah(detail.total_margin_jadwal)}
+          </p>
+        </div>
+        <div>
+          <span className="text-ink-muted">Total Kewajiban Jadwal</span>
+          <p className="uang-tabular mt-0.5 font-semibold text-brand">
+            {formatRupiah(detail.total_angsuran_jadwal)}
+          </p>
         </div>
       </div>
     </Card>

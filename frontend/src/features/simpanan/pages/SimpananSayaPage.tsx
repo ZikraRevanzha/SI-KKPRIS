@@ -17,15 +17,13 @@ import { StatusKunciSimpananBadge } from '../components/SimpananBadges';
 import { SimpananFilterBar } from '../components/SimpananFilterBar';
 import { SimpananTableCard } from '../components/SimpananTableCard';
 import { useSimpananSayaList, useSimpananSayaRingkasan } from '../hooks/useSimpanan';
-
-const PAGE_SIZE = 20;
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 export function SimpananSayaPage() {
   const [draftJenis, setDraftJenis] = useState('');
   const [draftTransaksi, setDraftTransaksi] = useState('');
   const [appliedJenis, setAppliedJenis] = useState('');
   const [appliedTransaksi, setAppliedTransaksi] = useState('');
-  const [page, setPage] = useState(1);
   const [detailTransaksiId, setDetailTransaksiId] = useState<number | null>(null);
   const [cetakKuitansiNo, setCetakKuitansiNo] = useState<string | null>(null);
 
@@ -33,8 +31,7 @@ export function SimpananSayaPage() {
   const listQuery = useSimpananSayaList({
     jenis_simpanan: appliedJenis,
     jenis_transaksi: appliedTransaksi,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
 
   const showRingkasanSkeleton = useDelayedLoading(ringkasanQuery.isPending && !ringkasanQuery.data);
@@ -44,7 +41,6 @@ export function SimpananSayaPage() {
     event.preventDefault();
     setAppliedJenis(draftJenis);
     setAppliedTransaksi(draftTransaksi);
-    setPage(1);
   };
 
   const handleResetFilter = () => {
@@ -52,10 +48,10 @@ export function SimpananSayaPage() {
     setDraftTransaksi('');
     setAppliedJenis('');
     setAppliedTransaksi('');
-    setPage(1);
   };
 
   const adaFilterAktif = Boolean(appliedJenis || appliedTransaksi);
+  const { items: daftarSimpanan, totalCount } = gabungkanHalamanInfinite(listQuery.data?.pages);
 
   return (
     <section className="space-y-6">
@@ -160,20 +156,22 @@ export function SimpananSayaPage() {
       />
 
       <SimpananTableCard
-        data={listQuery.data}
+        items={daftarSimpanan}
+        totalCount={totalCount}
+        hasData={Boolean(listQuery.data)}
         isPending={listQuery.isPending}
         isError={listQuery.isError}
         errorMessage={listQuery.error?.pesan}
         isFetching={listQuery.isFetching}
-        page={page}
-        pageSize={PAGE_SIZE}
+        hasNextPage={Boolean(listQuery.hasNextPage)}
+        isFetchingNextPage={listQuery.isFetchingNextPage}
         adaFilterAktif={adaFilterAktif}
         modeAnggota
         onRetry={() => void listQuery.refetch()}
         onResetFilter={handleResetFilter}
         onDetail={setDetailTransaksiId}
         onCetakKuitansi={setCetakKuitansiNo}
-        onPageChange={setPage}
+        onLoadMore={() => void listQuery.fetchNextPage()}
       />
 
       <DetailTransaksiDialog

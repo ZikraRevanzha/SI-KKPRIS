@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, ApiError, downloadFile, normalizeApiError } from '@/api/client';
 import {
   queryKeys,
@@ -6,6 +6,7 @@ import {
   type SimpananSayaListParams,
 } from '@/api/queryKeys';
 import type { components } from '@/api/schema';
+import { DEFAULT_INFINITE_PAGE_SIZE, hitungHalamanBerikutnya } from '@/lib/pagination';
 
 export type SimpananRingkasanData = components['schemas']['SimpananRingkasan'];
 export type JenisSimpananDetailItem = components['schemas']['JenisSimpananDetail'];
@@ -39,11 +40,13 @@ export function useSimpananRingkasan() {
   });
 }
 
-export function useSimpananList(params: SimpananListParams) {
-  return useQuery<TransaksiSimpananPaginatedData, ApiError>({
-    queryKey: queryKeys.simpanan.list(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function useSimpananList(params: Omit<SimpananListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<TransaksiSimpananPaginatedData, ApiError>({
+    queryKey: queryKeys.simpanan.list({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/simpanan/', {
         params: {
           query: {
@@ -51,8 +54,8 @@ export function useSimpananList(params: SimpananListParams) {
             jenis_simpanan: params.jenis_simpanan || undefined,
             jenis_transaksi: params.jenis_transaksi || undefined,
             anggota_id: params.anggota_id || undefined,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });
@@ -112,18 +115,20 @@ export function useSimpananSayaRingkasan() {
   });
 }
 
-export function useSimpananSayaList(params: SimpananSayaListParams) {
-  return useQuery<TransaksiSimpananPaginatedData, ApiError>({
-    queryKey: queryKeys.simpanan.sayaList(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function useSimpananSayaList(params: Omit<SimpananSayaListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<TransaksiSimpananPaginatedData, ApiError>({
+    queryKey: queryKeys.simpanan.sayaList({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/simpanan/saya/', {
         params: {
           query: {
             jenis_simpanan: params.jenis_simpanan || undefined,
             jenis_transaksi: params.jenis_transaksi || undefined,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });

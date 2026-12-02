@@ -17,8 +17,7 @@ import {
   type PeriodeLaporan,
   type TabLaporan,
 } from '../hooks/useLaporanKeuangan';
-
-const PAGE_SIZE = 20;
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 export function LaporanKeuanganPage() {
   const { user } = useAuth();
@@ -31,7 +30,6 @@ export function LaporanKeuanganPage() {
   const [draftTahun, setDraftTahun] = useState<number>(tahunSekarang);
   const [appliedPeriode, setAppliedPeriode] = useState<PeriodeLaporan>('TAHUNAN');
   const [appliedTahun, setAppliedTahun] = useState<number>(tahunSekarang);
-  const [page, setPage] = useState(1);
 
   const [sedangEkspor, setSedangEkspor] = useState<'pdf' | 'xlsx' | null>(null);
   const [kuitansiNo, setKuitansiNo] = useState<string | null>(null);
@@ -45,25 +43,22 @@ export function LaporanKeuanganPage() {
   const ringkasanQuery = useLaporanKeuanganRingkasan(filterParams);
   const jurnalQuery = useLaporanKeuanganJurnal({
     ...filterParams,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
 
   const showTopProgress = useDelayedLoading(
     (ringkasanQuery.isFetching && !ringkasanQuery.isPending) ||
-      (jurnalQuery.isFetching && !jurnalQuery.isPending),
+      (jurnalQuery.isFetching && !jurnalQuery.isPending && !jurnalQuery.isFetchingNextPage),
   );
 
   const handleSelectTab = (tabBaru: TabLaporan) => {
     setTabAktif(tabBaru);
-    setPage(1);
   };
 
   const handleTerapkanFilter = (event: FormEvent) => {
     event.preventDefault();
     setAppliedPeriode(draftPeriode);
     setAppliedTahun(draftTahun);
-    setPage(1);
   };
 
   const handleEkspor = async (formatFile: 'pdf' | 'xlsx') => {
@@ -99,6 +94,8 @@ export function LaporanKeuanganPage() {
     tahunSekarang - 2,
   ];
 
+  const { items: daftarJurnal, totalCount } = gabungkanHalamanInfinite(jurnalQuery.data?.pages);
+
   return (
     <section className="space-y-6">
       <TopProgress active={showTopProgress} />
@@ -111,7 +108,7 @@ export function LaporanKeuanganPage() {
             {adalahKetua && (
               <Link
                 to="/audit-trail"
-                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
+                className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
               >
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Audit Trail Log</span>
@@ -176,16 +173,18 @@ export function LaporanKeuanganPage() {
       )}
 
       <LaporanJurnalTableCard
-        data={jurnalQuery.data}
+        items={daftarJurnal}
+        totalCount={totalCount}
+        hasData={Boolean(jurnalQuery.data)}
         isPending={jurnalQuery.isPending}
         isError={jurnalQuery.isError}
         errorMessage={jurnalQuery.error?.pesan}
         isFetching={jurnalQuery.isFetching}
-        page={page}
-        pageSize={PAGE_SIZE}
+        hasNextPage={Boolean(jurnalQuery.hasNextPage)}
+        isFetchingNextPage={jurnalQuery.isFetchingNextPage}
         labelPeriode={ringkasanQuery.data?.label_periode}
         onRetry={() => void jurnalQuery.refetch()}
-        onPageChange={setPage}
+        onLoadMore={() => void jurnalQuery.fetchNextPage()}
         onCetakKuitansi={setKuitansiNo}
       />
 

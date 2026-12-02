@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiClient, ApiError, downloadFile, normalizeApiError } from '@/api/client';
 import {
   queryKeys,
@@ -6,6 +6,7 @@ import {
   type LaporanKeuanganParams,
 } from '@/api/queryKeys';
 import type { components } from '@/api/schema';
+import { DEFAULT_INFINITE_PAGE_SIZE, hitungHalamanBerikutnya } from '@/lib/pagination';
 
 export type LaporanKeuanganRingkasanData = components['schemas']['LaporanKeuanganRingkasan'];
 export type BarisJurnalLaporanPaginatedData =
@@ -36,19 +37,21 @@ export function useLaporanKeuanganRingkasan(params: LaporanKeuanganParams) {
   });
 }
 
-export function useLaporanKeuanganJurnal(params: LaporanKeuanganJurnalParams) {
-  return useQuery<BarisJurnalLaporanPaginatedData, ApiError>({
-    queryKey: queryKeys.laporanKeuangan.jurnal(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function useLaporanKeuanganJurnal(params: Omit<LaporanKeuanganJurnalParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<BarisJurnalLaporanPaginatedData, ApiError>({
+    queryKey: queryKeys.laporanKeuangan.jurnal({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/laporan-keuangan/jurnal/', {
         params: {
           query: {
             tab: params.tab,
             periode: params.periode,
             tahun: params.tahun,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });

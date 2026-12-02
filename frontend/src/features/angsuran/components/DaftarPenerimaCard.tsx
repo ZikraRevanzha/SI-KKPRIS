@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Bell, Search } from 'lucide-react';
-import { Card, CardBody, CardHeader, CardTitle, EmptyState, Input, Skeleton } from '@/components/ui';
+import { Bell } from 'lucide-react';
+import { Card, CardBody, CardHeader, CardTitle, EmptyState, SearchInput, Skeleton } from '@/components/ui';
 import { formatRupiah, formatTanggal } from '@/lib/format';
 import type { NotifikasiPenerimaItem } from '../hooks/useAngsuran';
 import { StatusNotifPenerimaBadge } from './AngsuranBadges';
@@ -60,20 +60,15 @@ export function DaftarPenerimaCard({
       </CardHeader>
 
       <div className="border-b border-border px-4 py-3 sm:px-5">
-        <div role="search" className="relative">
+        <div role="search">
           <label htmlFor="cari-penerima-notif" className="sr-only">
             Cari penerima tagihan
           </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
-          />
-          <Input
+          <SearchInput
             id="cari-penerima-notif"
             value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Cari nama, no anggota, atau pembiayaan"
-            className="pl-9"
+            onChange={onSearchChange}
+            placeholder="Cari nama, no anggota, atau pembiayaan…"
           />
         </div>
         {errorMessage ? (
@@ -115,7 +110,7 @@ export function DaftarPenerimaCard({
                       />
                       <span
                         aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-bold text-brand"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-xs font-bold text-brand"
                       >
                         {inisial}
                       </span>

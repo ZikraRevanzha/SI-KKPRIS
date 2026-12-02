@@ -65,37 +65,39 @@ export function LaporanVisualRatCard({ data, isPending }: LaporanVisualRatCardPr
               </h3>
               <div className="flex items-center gap-3 text-xs text-ink-secondary">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-brand" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden="true" />
                   Debit
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-accent" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-accent" aria-hidden="true" />
                   Kredit
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-subtle p-4 sm:grid-cols-4">
-              {neraca.ringkasan_triwulan.map((tw) => (
-                <div key={tw.kode} className="flex flex-col items-center gap-2">
-                  <div className="flex h-28 w-full items-end justify-center gap-2 border-b border-border pb-1">
-                    <div
-                      className="w-5 rounded-t-xs bg-brand"
-                      style={{ height: `${tw.tinggi_debit}%` }}
-                      title={`Debit ${tw.label}: ${formatRupiah(tw.debit)}`}
-                    />
-                    <div
-                      className="w-5 rounded-t-xs bg-accent"
-                      style={{ height: `${tw.tinggi_kredit}%` }}
-                      title={`Kredit ${tw.label}: ${formatRupiah(tw.kredit)}`}
-                    />
+            <div className="relative rounded-xl border border-border bg-surface-subtle/60 p-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {neraca.ringkasan_triwulan.map((tw) => (
+                  <div key={tw.kode} className="flex flex-col items-center gap-2">
+                    <div className="flex h-32 w-full items-end justify-center gap-2 border-b border-border pb-1">
+                      <div
+                        className="w-4 rounded-t-md bg-brand transition-opacity hover:opacity-90"
+                        style={{ height: `${tw.tinggi_debit}%` }}
+                        title={`Debit ${tw.label}: ${formatRupiah(tw.debit)}`}
+                      />
+                      <div
+                        className="w-4 rounded-t-md bg-accent transition-opacity hover:opacity-90"
+                        style={{ height: `${tw.tinggi_kredit}%` }}
+                        title={`Kredit ${tw.label}: ${formatRupiah(tw.kredit)}`}
+                      />
+                    </div>
+                    <div className="text-center">
+                      <p className="text-xs font-semibold text-ink">{tw.label}</p>
+                      <p className="uang-tabular text-xs text-ink-muted">{formatRupiah(tw.saldo)}</p>
+                    </div>
                   </div>
-                  <div className="text-center">
-                    <p className="text-xs font-semibold text-ink">{tw.label}</p>
-                    <p className="uang-tabular text-xs text-ink-muted">{formatRupiah(tw.saldo)}</p>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
 

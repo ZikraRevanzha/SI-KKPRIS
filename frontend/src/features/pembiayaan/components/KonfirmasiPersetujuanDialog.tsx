@@ -87,6 +87,7 @@ export function KonfirmasiPersetujuanDialog({
           ? 'Otorisasi pengeluaran kas oleh Ketua Koperasi (Two-Man Rule).'
           : 'Penolakan permohonan pengeluaran kas oleh Ketua Koperasi.'
       }
+      size="lg"
       lightDismiss={!mutasi.isPending}
       footer={
         <>

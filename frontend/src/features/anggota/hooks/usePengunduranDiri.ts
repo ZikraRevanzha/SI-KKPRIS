@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiClient, normalizeApiError, uploadFormData } from '@/api/client';
 import { queryKeys, type PengunduranDiriListParams } from '@/api/queryKeys';
 import type { components } from '@/api/schema';
+import { DEFAULT_INFINITE_PAGE_SIZE, hitungHalamanBerikutnya } from '@/lib/pagination';
 import type { AjukanResignFormValues } from '../schemas/anggotaSchemas';
 
 export type PengunduranDiriSayaStatus = components['schemas']['PengunduranDiriSayaStatus'];
@@ -58,18 +59,21 @@ export function useAjukanResignMutation() {
   });
 }
 
-export function usePengunduranDiriList(params: PengunduranDiriListParams) {
-  return useQuery<PengunduranDiriPaginated, ApiError>({
-    queryKey: queryKeys.pengunduranDiri.list(params),
-    queryFn: async () => {
+export function usePengunduranDiriList(params: Omit<PengunduranDiriListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<PengunduranDiriPaginated, ApiError>({
+    queryKey: queryKeys.pengunduranDiri.list({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       let hasil;
       try {
         hasil = await apiClient.GET('/api/v1/pengunduran-diri/', {
           params: {
             query: {
               status_pengajuan: params.status_pengajuan || undefined,
-              page: params.page ?? 1,
-              page_size: params.page_size ?? 20,
+              page: pageParam as number,
+              page_size: pageSize,
             },
           },
         });

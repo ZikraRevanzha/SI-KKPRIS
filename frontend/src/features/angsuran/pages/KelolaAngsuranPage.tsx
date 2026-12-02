@@ -18,6 +18,7 @@ import {
   type BuktiPembayaranAngsuranItem,
   type JadwalAngsuranKelolaItem,
 } from '../hooks/useAngsuran';
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 function dariBuktiJadwal(
   anggotaNama: string,
@@ -48,7 +49,6 @@ export function KelolaAngsuranPage() {
   const [anggotaId, setAnggotaId] = useState('');
   const [akad, setAkad] = useState('');
   const [pembiayaanId, setPembiayaanId] = useState('');
-  const [page, setPage] = useState(1);
 
   const [jadwalBayar, setJadwalBayar] = useState<JadwalAngsuranKelolaItem | null>(null);
   const [buktiInfo, setBuktiInfo] = useState<BuktiPembayaranInfo | null>(null);
@@ -62,30 +62,26 @@ export function KelolaAngsuranPage() {
   const ringkasanQuery = useAngsuranRingkasan(filterParams);
   const jadwalQuery = useAngsuranJadwalList({
     ...filterParams,
-    page,
-    page_size: 20,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
 
   const showTopProgress = useDelayedLoading(
     (ringkasanQuery.isFetching && !ringkasanQuery.isPending) ||
-      (jadwalQuery.isFetching && !jadwalQuery.isPending),
+      (jadwalQuery.isFetching && !jadwalQuery.isPending && !jadwalQuery.isFetchingNextPage),
   );
 
   const handleAnggotaChange = (val: string) => {
     setAnggotaId(val);
     setPembiayaanId('');
-    setPage(1);
   };
 
   const handleAkadChange = (val: string) => {
     setAkad(val);
     setPembiayaanId('');
-    setPage(1);
   };
 
   const handlePembiayaanChange = (val: string) => {
     setPembiayaanId(val);
-    setPage(1);
   };
 
   const handleBayarSuccess = (hasil: BayarAngsuranOutputData) => {
@@ -108,6 +104,7 @@ export function KelolaAngsuranPage() {
   };
 
   const errorObj = ringkasanQuery.error ?? jadwalQuery.error;
+  const { items: daftarJadwal, totalCount } = gabungkanHalamanInfinite(jadwalQuery.data?.pages);
 
   return (
     <div className="space-y-6">
@@ -119,7 +116,7 @@ export function KelolaAngsuranPage() {
         actions={
           <Link
             to="/rekap-gaji"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
+            className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
           >
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
             <span>Rekap Potong Gaji (Tgl 24)</span>
@@ -151,14 +148,13 @@ export function KelolaAngsuranPage() {
           <AngsuranStatsSection ringkasan={ringkasanQuery.data} isLoading={ringkasanQuery.isPending} />
 
           <AngsuranTableCard
-            rows={jadwalQuery.data?.results ?? []}
-            count={jadwalQuery.data?.count ?? 0}
-            page={page}
-            hasNext={Boolean(jadwalQuery.data?.next)}
-            hasPrevious={Boolean(jadwalQuery.data?.previous)}
-            isLoading={jadwalQuery.isPending}
+            rows={daftarJadwal}
+            count={totalCount}
+            hasNextPage={Boolean(jadwalQuery.hasNextPage)}
+            isFetchingNextPage={jadwalQuery.isFetchingNextPage}
+            isLoading={jadwalQuery.isPending && !jadwalQuery.data}
             bolehCatatBayar={bolehCatatBayar}
-            onPageChange={setPage}
+            onLoadMore={() => void jadwalQuery.fetchNextPage()}
             onCatatPembayaran={setJadwalBayar}
             onLihatBukti={(jdw, bukti) =>
               setBuktiInfo(

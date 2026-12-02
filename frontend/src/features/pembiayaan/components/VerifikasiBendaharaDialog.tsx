@@ -75,6 +75,7 @@ export function VerifikasiBendaharaDialog({
         onClose={handleTutup}
         title="Verifikasi Administrasi (Level 1)"
         description={`Verifikasi berkas pengajuan ${detail.no_pembiayaan} sebelum diteruskan ke Ketua.`}
+        size="lg"
         lightDismiss={!mutasi.isPending}
         footer={
           <>

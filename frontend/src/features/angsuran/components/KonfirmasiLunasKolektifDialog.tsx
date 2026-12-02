@@ -67,6 +67,7 @@ function KonfirmasiLunasIsi({ rekap, onClose, onSuccess }: KonfirmasiLunasIsiPro
       onClose={mutation.isPending ? () => undefined : onClose}
       title={`Konfirmasi Pelunasan Kolektif (${rekap.kode_rekap})`}
       description="Tindakan ini tidak dapat dibatalkan."
+      size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>

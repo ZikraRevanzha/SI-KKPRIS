@@ -168,6 +168,7 @@ export function RealisasiPencairanDialog({
         onClose={handleTutup}
         title="Catat Realisasi Pencairan"
         description="Pencairan fisik dana dilakukan di luar sistem; formulir ini mencatat konfirmasi dan menerbitkan kartu angsuran."
+        size="lg"
         lightDismiss={!mutasi.isPending}
         footer={
           <>

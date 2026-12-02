@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
-import { Button, Card, CardBody, Input, Select } from '@/components/ui';
+import { Button, Card, CardBody, SearchInput, Select } from '@/components/ui';
 import type { JenisSimpananDetailItem } from '../hooks/useSimpanan';
 import { JENIS_TRANSAKSI_OPTIONS } from '../schemas/simpananSchemas';
 
@@ -46,17 +46,11 @@ export function SimpananFilterBar({
                 <label htmlFor="simpanan-cari" className="mb-1.5 block text-sm font-medium text-ink">
                   Cari
                 </label>
-                <Input
+                <SearchInput
                   id="simpanan-cari"
-                  name="q"
-                  type="search"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  enterKeyHint="search"
-                  placeholder="Nama anggota, No. Anggota, No. Kuitansi, atau keterangan"
                   value={q}
-                  onChange={(e) => onChangeQ(e.target.value)}
+                  onChange={onChangeQ}
+                  placeholder="Nama anggota, No. Anggota, No. Kuitansi…"
                 />
               </div>
             )}
@@ -108,8 +102,8 @@ export function SimpananFilterBar({
             <div
               className={
                 tampilkanPencarian
-                  ? 'flex flex-wrap gap-2 md:col-span-2 md:justify-end'
-                  : 'flex flex-wrap gap-2 md:col-span-3 md:justify-end'
+                  ? 'flex items-center gap-2 md:col-span-2 md:justify-end'
+                  : 'flex items-center gap-2 md:col-span-3 md:justify-end'
               }
             >
               <Button type="submit" className="flex-1 md:flex-none">
@@ -122,9 +116,9 @@ export function SimpananFilterBar({
                   variant="secondary"
                   onClick={onReset}
                   aria-label="Reset filter simpanan"
+                  title="Reset filter simpanan"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  <span className="md:sr-only">Reset</span>
                 </Button>
               )}
             </div>

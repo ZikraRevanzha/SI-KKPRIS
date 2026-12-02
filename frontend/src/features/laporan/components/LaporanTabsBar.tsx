@@ -1,4 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
+import { motion } from 'motion/react';
+import { indicatorTransition } from '@/lib/motion';
 import type { TabLaporan } from '../hooks/useLaporanKeuangan';
 
 const DAFTAR_TAB: readonly { id: TabLaporan; label: string }[] = [
@@ -58,7 +60,15 @@ export function LaporanTabsBar({ tabAktif, onSelectTab }: LaporanTabsBarProps) {
             onClick={() => onSelectTab(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, idx)}
           >
-            {tab.label}
+            <span>{tab.label}</span>
+            {terpilih && (
+              <motion.span
+                layoutId="laporan-tab-indicator"
+                transition={indicatorTransition}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-accent"
+              />
+            )}
           </button>
         );
       })}

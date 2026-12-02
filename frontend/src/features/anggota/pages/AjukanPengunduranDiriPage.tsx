@@ -265,7 +265,7 @@ export function AjukanPengunduranDiriPage() {
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Link
                 to="/beranda"
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center rounded-lg border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
               >
                 Batal
               </Link>

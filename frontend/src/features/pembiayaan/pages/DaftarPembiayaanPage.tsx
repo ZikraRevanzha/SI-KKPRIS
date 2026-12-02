@@ -11,8 +11,7 @@ import {
   usePembiayaanList,
   usePembiayaanRingkasan,
 } from '../hooks/usePembiayaan';
-
-const PAGE_SIZE = 20;
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 export function DaftarPembiayaanPage() {
   const { user } = useAuth();
@@ -26,7 +25,6 @@ export function DaftarPembiayaanPage() {
   const [appliedQ, setAppliedQ] = useState('');
   const [appliedAkad, setAppliedAkad] = useState('');
   const [appliedStatus, setAppliedStatus] = useState('');
-  const [page, setPage] = useState(1);
   const [sedangEkspor, setSedangEkspor] = useState(false);
 
   const ringkasanQuery = usePembiayaanRingkasan();
@@ -34,8 +32,7 @@ export function DaftarPembiayaanPage() {
     q: appliedQ,
     akad: appliedAkad,
     status: appliedStatus,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
 
   const handleSubmitFilter = (event: FormEvent) => {
@@ -43,7 +40,6 @@ export function DaftarPembiayaanPage() {
     setAppliedQ(draftQ.trim());
     setAppliedAkad(draftAkad);
     setAppliedStatus(draftStatus);
-    setPage(1);
   };
 
   const handleResetFilter = () => {
@@ -53,7 +49,6 @@ export function DaftarPembiayaanPage() {
     setAppliedQ('');
     setAppliedAkad('');
     setAppliedStatus('');
-    setPage(1);
   };
 
   const handleEkspor = async () => {
@@ -81,6 +76,7 @@ export function DaftarPembiayaanPage() {
   };
 
   const adaFilterAktif = Boolean(appliedQ || appliedAkad || appliedStatus);
+  const { items: daftarPembiayaan, totalCount } = gabungkanHalamanInfinite(listQuery.data?.pages);
 
   return (
     <section className="space-y-6">
@@ -134,18 +130,20 @@ export function DaftarPembiayaanPage() {
       </div>
 
       <DaftarPembiayaanTableCard
-        data={listQuery.data}
+        items={daftarPembiayaan}
+        totalCount={totalCount}
+        hasData={Boolean(listQuery.data)}
         isPending={listQuery.isPending}
         isError={listQuery.isError}
         errorMessage={listQuery.error?.pesan}
-        page={page}
-        pageSize={PAGE_SIZE}
+        hasNextPage={Boolean(listQuery.hasNextPage)}
+        isFetchingNextPage={listQuery.isFetchingNextPage}
         adaFilterAktif={adaFilterAktif}
         adalahBendahara={adalahBendahara}
         adalahKetua={adalahKetua}
         onRetry={() => void listQuery.refetch()}
         onResetFilter={handleResetFilter}
-        onPageChange={setPage}
+        onLoadMore={() => void listQuery.fetchNextPage()}
       />
     </section>
   );

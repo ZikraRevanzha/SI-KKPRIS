@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
-import { Button, Card, CardBody, Field, Input, Select } from '@/components/ui';
+import { Button, Card, CardBody, Field, Input, SearchInput, Select } from '@/components/ui';
 import type { AuditTrailReferensiData } from '../hooks/useAuditTrail';
 
 export interface AuditTrailFilterBarProps {
@@ -58,20 +58,12 @@ export function AuditTrailFilterBar({
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Field id="audit-filter-q" label="Kata Kunci">
-                <div className="relative">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    id="audit-filter-q"
-                    type="search"
-                    value={q}
-                    onChange={(e) => onChangeQ(e.target.value)}
-                    placeholder="Cari aksi, tabel, detail, username, atau IP…"
-                    className="pl-9"
-                  />
-                </div>
+                <SearchInput
+                  id="audit-filter-q"
+                  value={q}
+                  onChange={onChangeQ}
+                  placeholder="Cari aksi, tabel, detail, username, atau IP…"
+                />
               </Field>
 
               <Field id="audit-filter-pengguna" label="Pengguna">
@@ -141,7 +133,8 @@ export function AuditTrailFilterBar({
 
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="submit" variant="primary" className="flex-1 md:flex-none">
-                  Saring Log
+                  <Search className="h-4 w-4" aria-hidden="true" />
+                  <span>Saring Log</span>
                 </Button>
                 {adaFilterAktif && (
                   <Button type="button" variant="secondary" onClick={onReset}>

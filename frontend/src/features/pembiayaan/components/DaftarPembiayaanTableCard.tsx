@@ -11,39 +11,43 @@ import {
   type TableColumn,
 } from '@/components/ui';
 import { formatRupiah } from '@/lib/format';
-import type { PembiayaanListItem, PembiayaanPaginatedResponse } from '../hooks/usePembiayaan';
+import type { PembiayaanListItem } from '../hooks/usePembiayaan';
 import { ProgressCicilan, StatusPembiayaanBadge } from './PembiayaanBadges';
 
 export interface DaftarPembiayaanTableCardProps {
-  data: PembiayaanPaginatedResponse | undefined;
+  items: readonly PembiayaanListItem[];
+  totalCount: number;
+  hasData: boolean;
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
-  page: number;
-  pageSize: number;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   adaFilterAktif: boolean;
   adalahBendahara: boolean;
   adalahKetua: boolean;
   onRetry: () => void;
   onResetFilter: () => void;
-  onPageChange: (halamanBaru: number) => void;
+  onLoadMore: () => void;
 }
 
 export function DaftarPembiayaanTableCard({
-  data,
+  items,
+  totalCount,
+  hasData,
   isPending,
   isError,
   errorMessage,
-  page,
-  pageSize,
+  hasNextPage,
+  isFetchingNextPage,
   adaFilterAktif,
   adalahBendahara,
   adalahKetua,
   onRetry,
   onResetFilter,
-  onPageChange,
+  onLoadMore,
 }: DaftarPembiayaanTableCardProps) {
-  if (isPending) {
+  if (isPending && !hasData) {
     return (
       <Card className="p-4 sm:p-5" aria-busy="true" aria-label="Memuat daftar pembiayaan">
         <div className="space-y-3">
@@ -56,7 +60,7 @@ export function DaftarPembiayaanTableCard({
     );
   }
 
-  if (isError || !data) {
+  if (isError && !hasData) {
     return (
       <ErrorState
         title="Gagal memuat daftar pembiayaan"
@@ -66,7 +70,7 @@ export function DaftarPembiayaanTableCard({
     );
   }
 
-  if (data.results.length === 0) {
+  if (items.length === 0) {
     return (
       <EmptyState
         icon={<FileSearch className="h-6 w-6" aria-hidden="true" />}
@@ -87,10 +91,6 @@ export function DaftarPembiayaanTableCard({
     );
   }
 
-  const totalHalaman = Math.max(1, Math.ceil(data.count / pageSize));
-  const awal = (page - 1) * pageSize + 1;
-  const akhir = Math.min(data.count, page * pageSize);
-
   const columns: readonly TableColumn<PembiayaanListItem>[] = [
     {
       key: 'anggota',
@@ -98,7 +98,7 @@ export function DaftarPembiayaanTableCard({
       render: (row) => (
         <div className="space-y-0.5">
           <p className="font-medium text-ink">{row.anggota_nama}</p>
-          <p className="text-xs text-ink-muted">
+          <p className="uang-tabular whitespace-nowrap text-xs text-ink-muted">
             {row.no_pembiayaan} · Antrean #{row.no_antrean}
           </p>
         </div>
@@ -107,8 +107,9 @@ export function DaftarPembiayaanTableCard({
     {
       key: 'akad',
       header: 'Akad',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-nowrap items-center gap-1.5">
           <Badge variant="brand">{row.jenis_akad_label}</Badge>
           {row.wajib_agunan && <Badge variant="accent">Agunan</Badge>}
         </div>
@@ -125,7 +126,7 @@ export function DaftarPembiayaanTableCard({
       header: 'Margin/Ujrah',
       numeric: true,
       render: (row) => (
-        <div>
+        <div className="whitespace-nowrap">
           <p>{formatRupiah(row.total_margin)}</p>
           <p className="text-xs font-normal text-ink-muted">{row.margin_persen}%/bln</p>
         </div>
@@ -157,28 +158,30 @@ export function DaftarPembiayaanTableCard({
     {
       key: 'status',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (row) => <StatusPembiayaanBadge status={row.status} label={row.status_label} />,
     },
     {
       key: 'aksi',
       header: 'Aksi',
+      className: 'whitespace-nowrap text-right',
       render: (row) => (
-        <div className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start">
+        <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
           <Link
             to={`/pembiayaan/${row.id}`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
+            className="inline-flex h-11 md:h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border-input bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
             aria-label={`Lihat detail ${row.no_pembiayaan}`}
           >
-            <Eye className="h-4 w-4" aria-hidden="true" />
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Detail</span>
           </Link>
           {adalahBendahara && row.status === 'DISETUJUI_KETUA' && (
             <Link
               to={`/pembiayaan/${row.id}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-brand px-3 text-xs font-medium text-brand-ink transition-colors hover:bg-brand-hover"
+              className="inline-flex h-11 md:h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-brand px-2.5 text-xs font-medium text-brand-ink transition-colors hover:bg-brand-hover"
               aria-label={`Catat realisasi ${row.no_pembiayaan}`}
             >
-              <WalletCards className="h-4 w-4" aria-hidden="true" />
+              <WalletCards className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Realisasi</span>
             </Link>
           )}
@@ -187,10 +190,10 @@ export function DaftarPembiayaanTableCard({
               row.status === 'MENUNGGU_PERSETUJUAN_KETUA') && (
               <Link
                 to="/persetujuan-kas"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-brand px-3 text-xs font-medium text-brand-ink transition-colors hover:bg-brand-hover"
+                className="inline-flex h-11 md:h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-brand px-2.5 text-xs font-medium text-brand-ink transition-colors hover:bg-brand-hover"
                 aria-label={`Buka persetujuan kas ${row.no_pembiayaan}`}
               >
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Otorisasi</span>
               </Link>
             )}
@@ -201,42 +204,17 @@ export function DaftarPembiayaanTableCard({
 
   return (
     <Card className="overflow-hidden">
-      <div className="p-4 sm:p-5">
-        <Table
-          caption="Daftar kontrak pembiayaan syariah koperasi"
-          columns={columns}
-          rows={data.results}
-          rowKey={(row) => row.id}
-        />
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-border bg-surface-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <p className="text-xs text-ink-secondary">
-          Menampilkan <span className="uang-tabular font-semibold text-ink">{awal}–{akhir}</span>{' '}
-          dari <span className="uang-tabular font-semibold text-ink">{data.count}</span> kontrak
-          (Halaman {page} dari {totalHalaman})
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data.previous || page <= 1}
-            onClick={() => onPageChange(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data.next || page >= totalHalaman}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </div>
+      <Table
+        caption="Daftar kontrak pembiayaan syariah koperasi"
+        columns={columns}
+        rows={items}
+        rowKey={(row) => row.id}
+        totalCount={totalCount}
+        itemLabel="kontrak"
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
+      />
     </Card>
   );
 }

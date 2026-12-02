@@ -1,6 +1,6 @@
 import { useId, type FormEvent } from 'react';
 import { CheckCircle2, RotateCcw, Search, UserMinus, Users } from 'lucide-react';
-import { Button, Card, CardBody, ErrorState, Input, Select, Skeleton } from '@/components/ui';
+import { Button, Card, CardBody, ErrorState, SearchInput, Select, Skeleton } from '@/components/ui';
 import { StatCard } from '@/features/dashboard/components/StatCard';
 import type { AnggotaRingkasan } from '../hooks/useAnggota';
 import { STATUS_ANGGOTA_OPTIONS } from '../schemas/anggotaSchemas';
@@ -49,20 +49,20 @@ export function AnggotaStatsSection({
         label="Total Anggota"
         value={`${data.total_anggota} Anggota`}
         meta="Terdaftar pada master koperasi"
-        icon={<Users className="h-5 w-5" />}
+        icon={<Users className="h-4 w-4" />}
       />
       <StatCard
         label="Anggota Aktif"
         value={`${data.anggota_aktif} Anggota`}
         meta="Aktif layanan simpanan & potong gaji"
-        icon={<CheckCircle2 className="h-5 w-5" />}
+        icon={<CheckCircle2 className="h-4 w-4" />}
         highlight
       />
       <StatCard
         label="Anggota Nonaktif"
         value={`${data.anggota_nonaktif} Anggota`}
         meta={`Proses resign (${data.resign_menunggu_count}) / keluar`}
-        icon={<UserMinus className="h-5 w-5" />}
+        icon={<UserMinus className="h-4 w-4" />}
       />
     </div>
   );
@@ -102,21 +102,17 @@ export function AnggotaFilterBar({
           <form
             onSubmit={onSubmit}
             aria-label="Filter dan pencarian data anggota"
-            className="grid grid-cols-1 gap-3 md:grid-cols-12"
+            className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center"
           >
             <div className="md:col-span-5">
               <label htmlFor={`${filterId}-q`} className="sr-only">
                 Cari anggota
               </label>
-              <Input
+              <SearchInput
                 id={`${filterId}-q`}
-                type="search"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
                 value={q}
-                onChange={(e) => onChangeQ(e.target.value)}
-                placeholder="Cari nama, No. Anggota, NIK, atau No. HP..."
+                onChange={onChangeQ}
+                placeholder="Cari nama, No. Anggota, NIK, atau No. HP…"
               />
             </div>
 
@@ -156,8 +152,8 @@ export function AnggotaFilterBar({
               </Select>
             </div>
 
-            <div className="flex items-center gap-2 md:col-span-2">
-              <Button type="submit" className="flex-1">
+            <div className="flex items-center gap-2 md:col-span-2 md:justify-end">
+              <Button type="submit" className="flex-1 md:flex-none">
                 <Search className="h-4 w-4" aria-hidden="true" />
                 <span>Cari</span>
               </Button>

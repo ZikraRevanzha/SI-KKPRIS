@@ -15,8 +15,7 @@ import {
   useNonaktifkanAnggotaMutation,
   type AnggotaItem,
 } from '../hooks/useAnggota';
-
-const PAGE_SIZE = 20;
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 export function DataAnggotaPage() {
   const { user } = useAuth();
@@ -29,7 +28,6 @@ export function DataAnggotaPage() {
   const [appliedQ, setAppliedQ] = useState('');
   const [appliedStatus, setAppliedStatus] = useState('');
   const [appliedJenis, setAppliedJenis] = useState('');
-  const [page, setPage] = useState(1);
 
   const [modalBaruTerbuka, setModalBaruTerbuka] = useState(false);
   const [detailAnggotaId, setDetailAnggotaId] = useState<number | null>(null);
@@ -41,8 +39,7 @@ export function DataAnggotaPage() {
     q: appliedQ,
     status: appliedStatus,
     jenis_simpanan: appliedJenis,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
   const nonaktifkanMutation = useNonaktifkanAnggotaMutation();
 
@@ -51,7 +48,6 @@ export function DataAnggotaPage() {
     setAppliedQ(draftQ.trim());
     setAppliedStatus(draftStatus);
     setAppliedJenis(draftJenis);
-    setPage(1);
   };
 
   const handleResetFilter = () => {
@@ -61,7 +57,6 @@ export function DataAnggotaPage() {
     setAppliedQ('');
     setAppliedStatus('');
     setAppliedJenis('');
-    setPage(1);
   };
 
   const handleKonfirmasiNonaktif = async () => {
@@ -86,6 +81,7 @@ export function DataAnggotaPage() {
   };
 
   const adaFilterAktif = Boolean(appliedQ || appliedStatus || appliedJenis);
+  const { items: daftarAnggota, totalCount } = gabungkanHalamanInfinite(listQuery.data?.pages);
   const jenisTerpilihObj = ringkasanQuery.data?.daftar_jenis_simpanan.find(
     (js) => js.kode === appliedJenis,
   );
@@ -102,7 +98,7 @@ export function DataAnggotaPage() {
           <>
             <Link
               to="/anggota/verifikasi-resign"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
             >
               <UserMinus className="h-4 w-4" aria-hidden="true" />
               <span>Verifikasi Pengunduran Diri</span>
@@ -143,13 +139,15 @@ export function DataAnggotaPage() {
       />
 
       <AnggotaTableCard
-        data={listQuery.data}
+        items={daftarAnggota}
+        totalCount={totalCount}
+        hasData={Boolean(listQuery.data)}
         isPending={listQuery.isPending}
         isError={listQuery.isError}
         errorMessage={listQuery.error?.pesan}
         isFetching={listQuery.isFetching}
-        page={page}
-        pageSize={PAGE_SIZE}
+        hasNextPage={Boolean(listQuery.hasNextPage)}
+        isFetchingNextPage={listQuery.isFetchingNextPage}
         adaFilterAktif={adaFilterAktif}
         adalahBendahara={adalahBendahara}
         labelKolomSimpanan={labelKolomSimpanan}
@@ -159,7 +157,7 @@ export function DataAnggotaPage() {
         onDetail={setDetailAnggotaId}
         onEdit={setEditAnggota}
         onNonaktifkan={setNonaktifTarget}
-        onPageChange={setPage}
+        onLoadMore={() => void listQuery.fetchNextPage()}
       />
 
       {adalahBendahara && (

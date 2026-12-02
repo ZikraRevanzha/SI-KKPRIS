@@ -1,10 +1,8 @@
 import { CheckCircle2, Clock, MailCheck } from 'lucide-react';
 import {
   Badge,
-  Button,
   Card,
   CardBody,
-  CardFooter,
   CardHeader,
   CardTitle,
   EmptyState,
@@ -18,28 +16,27 @@ import type { NotifikasiRiwayatItem } from '../hooks/useAngsuran';
 export interface RiwayatNotifikasiCardProps {
   rows: readonly NotifikasiRiwayatItem[];
   count: number;
-  page: number;
-  hasNext: boolean;
-  hasPrevious: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   isLoading: boolean;
-  onPageChange: (nextPage: number) => void;
+  onLoadMore: () => void;
 }
 
 export function RiwayatNotifikasiCard({
   rows,
   count,
-  page,
-  hasNext,
-  hasPrevious,
+  hasNextPage,
+  isFetchingNextPage,
   isLoading,
-  onPageChange,
+  onLoadMore,
 }: RiwayatNotifikasiCardProps) {
   const columns: TableColumn<NotifikasiRiwayatItem>[] = [
     {
       key: 'waktu_kirim',
       header: 'Waktu Kirim',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <span className="text-xs text-ink-secondary">
+        <span className="whitespace-nowrap text-xs text-ink-secondary">
           {formatTanggal(row.waktu_kirim, { denganWaktu: true, gaya: 'pendek' })}
         </span>
       ),
@@ -50,7 +47,7 @@ export function RiwayatNotifikasiCard({
       render: (row) => (
         <div>
           <p className="font-semibold text-ink">{row.anggota_nama}</p>
-          <p className="text-xs text-ink-muted">
+          <p className="uang-tabular whitespace-nowrap text-xs text-ink-muted">
             {row.anggota_no} • {row.no_pembiayaan} (Ke-{row.angsuran_ke})
           </p>
         </div>
@@ -76,6 +73,7 @@ export function RiwayatNotifikasiCard({
     {
       key: 'status_kirim',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (row) =>
         row.status_kirim === 'TERKIRIM' ? (
           <Badge variant="success" icon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}>
@@ -89,10 +87,8 @@ export function RiwayatNotifikasiCard({
     },
   ];
 
-  const totalHalaman = Math.max(1, Math.ceil(count / 20));
-
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader className="flex flex-wrap items-center justify-between gap-2">
         <CardTitle>Log Pengiriman Notifikasi</CardTitle>
         <Badge variant="neutral" icon={<MailCheck className="h-3.5 w-3.5" aria-hidden="true" />}>
@@ -115,37 +111,17 @@ export function RiwayatNotifikasiCard({
           />
         </CardBody>
       ) : (
-        <>
-          <Table
-            caption="Riwayat log pengiriman notifikasi pengingat tagihan"
-            columns={columns}
-            rows={rows}
-            rowKey={(row) => row.id}
-          />
-          <CardFooter className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-ink-muted">
-              Halaman {page} dari {totalHalaman} (Total {count} log)
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!hasPrevious}
-                onClick={() => onPageChange(page - 1)}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!hasNext}
-                onClick={() => onPageChange(page + 1)}
-              >
-                Berikutnya
-              </Button>
-            </div>
-          </CardFooter>
-        </>
+        <Table
+          caption="Riwayat log pengiriman notifikasi pengingat tagihan"
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          totalCount={count}
+          itemLabel="log"
+          hasNextPage={hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          onLoadMore={onLoadMore}
+        />
       )}
     </Card>
   );

@@ -1,9 +1,7 @@
 import { FileText, Printer } from 'lucide-react';
 import {
-  Button,
   Card,
   CardBody,
-  CardFooter,
   EmptyState,
   ErrorState,
   Skeleton,
@@ -13,41 +11,42 @@ import {
   type TableColumn,
 } from '@/components/ui';
 import { formatRupiah, formatTanggal } from '@/lib/format';
-import type {
-  BarisJurnalLaporanItem,
-  BarisJurnalLaporanPaginatedData,
-} from '../hooks/useLaporanKeuangan';
+import type { BarisJurnalLaporanItem } from '../hooks/useLaporanKeuangan';
 
 export interface LaporanJurnalTableCardProps {
-  data?: BarisJurnalLaporanPaginatedData;
+  items: readonly BarisJurnalLaporanItem[];
+  totalCount: number;
+  hasData: boolean;
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
   isFetching: boolean;
-  page: number;
-  pageSize: number;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   labelPeriode?: string;
   onRetry: () => void;
-  onPageChange: (nextPage: number) => void;
+  onLoadMore: () => void;
   onCetakKuitansi: (noKuitansi: string) => void;
 }
 
 export function LaporanJurnalTableCard({
-  data,
+  items,
+  totalCount,
+  hasData,
   isPending,
   isError,
   errorMessage,
   isFetching,
-  page,
-  pageSize,
+  hasNextPage,
+  isFetchingNextPage,
   labelPeriode,
   onRetry,
-  onPageChange,
+  onLoadMore,
   onCetakKuitansi,
 }: LaporanJurnalTableCardProps) {
-  const showSkeleton = useDelayedLoading(isPending && !data);
+  const showSkeleton = useDelayedLoading(isPending && !hasData);
 
-  if (isError && !data) {
+  if (isError && !hasData) {
     return (
       <ErrorState
         title="Gagal memuat jurnal buku besar"
@@ -58,7 +57,7 @@ export function LaporanJurnalTableCard({
     );
   }
 
-  if (showSkeleton || (isPending && !data)) {
+  if (showSkeleton || (isPending && !hasData)) {
     return (
       <Card>
         <CardBody>
@@ -72,11 +71,7 @@ export function LaporanJurnalTableCard({
     );
   }
 
-  const rows = data?.results ?? [];
-  const totalCount = data?.count ?? 0;
-  const totalHalaman = Math.max(1, Math.ceil(totalCount / pageSize));
-
-  if (rows.length === 0) {
+  if (items.length === 0) {
     return (
       <Card>
         <CardBody>
@@ -98,6 +93,7 @@ export function LaporanJurnalTableCard({
     {
       key: 'tanggal',
       header: 'Tanggal',
+      className: 'whitespace-nowrap',
       render: (row) => (
         <span className="whitespace-nowrap font-semibold text-ink">
           {formatTanggal(row.tanggal, { gaya: 'pendek' })}
@@ -116,7 +112,7 @@ export function LaporanJurnalTableCard({
               <button
                 type="button"
                 onClick={() => onCetakKuitansi(row.no_referensi)}
-                className="inline-flex min-h-7 items-center gap-1 font-semibold text-brand underline hover:text-brand-hover"
+                className="inline-flex min-h-7 cursor-pointer items-center gap-1 font-semibold text-brand underline hover:text-brand-hover"
               >
                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Kuitansi PDF</span>
@@ -155,40 +151,18 @@ export function LaporanJurnalTableCard({
   ];
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <Table
         columns={columns}
-        rows={rows}
+        rows={items}
         rowKey={(row, idx) => `${row.no_referensi}-${row.tanggal}-${idx}`}
         caption="Tabel jurnal buku besar laporan keuangan koperasi"
+        totalCount={totalCount}
+        itemLabel="baris jurnal"
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
       />
-      <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-ink-secondary">
-          Halaman <span className="font-semibold text-ink">{page}</span> dari{' '}
-          <span className="font-semibold text-ink">{totalHalaman}</span> (Total{' '}
-          <span className="font-semibold text-ink">{totalCount}</span> baris jurnal)
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data?.previous || page <= 1}
-            onClick={() => onPageChange(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data?.next || page >= totalHalaman}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </CardFooter>
     </Card>
   );
 }

@@ -20,6 +20,7 @@ import {
   useNotifikasiPenerima,
   useNotifikasiRiwayat,
 } from '../hooks/useAngsuran';
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 import {
   kirimNotifikasiSchema,
   type KirimNotifikasiFormValues,
@@ -28,12 +29,11 @@ import {
 export function NotifikasiTagihanPage() {
   const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
-  const [riwayatPage, setRiwayatPage] = useState(1);
   const [pendingConfirm, setPendingConfirm] = useState<KirimNotifikasiFormValues | null>(null);
   const sudahInisialisasiPenerima = useRef(false);
 
   const penerimaQuery = useNotifikasiPenerima(searchQuery.trim() || undefined);
-  const riwayatQuery = useNotifikasiRiwayat({ page: riwayatPage, page_size: 20 });
+  const riwayatQuery = useNotifikasiRiwayat({ page_size: DEFAULT_INFINITE_PAGE_SIZE });
   const kirimMutation = useKirimNotifikasiMutation();
 
   const {
@@ -74,7 +74,7 @@ export function NotifikasiTagihanPage() {
 
   const showTopProgress = useDelayedLoading(
     (penerimaQuery.isFetching && !penerimaQuery.isPending) ||
-      (riwayatQuery.isFetching && !riwayatQuery.isPending),
+      (riwayatQuery.isFetching && !riwayatQuery.isPending && !riwayatQuery.isFetchingNextPage),
   );
 
   const daftarPenerima = penerimaQuery.data?.daftar_penerima ?? [];
@@ -114,7 +114,6 @@ export function NotifikasiTagihanPage() {
     try {
       const hasil = await kirimMutation.mutateAsync(pendingConfirm);
       setPendingConfirm(null);
-      setRiwayatPage(1);
       showToast({
         variant: 'success',
         title: 'Notifikasi tagihan tercatat',
@@ -149,6 +148,9 @@ export function NotifikasiTagihanPage() {
   };
 
   const errorObj = penerimaQuery.error ?? riwayatQuery.error;
+  const { items: daftarRiwayat, totalCount: totalRiwayat } = gabungkanHalamanInfinite(
+    riwayatQuery.data?.pages,
+  );
 
   return (
     <div className="space-y-6">
@@ -226,13 +228,12 @@ export function NotifikasiTagihanPage() {
           </form>
 
           <RiwayatNotifikasiCard
-            rows={riwayatQuery.data?.results ?? []}
-            count={riwayatQuery.data?.count ?? 0}
-            page={riwayatPage}
-            hasNext={Boolean(riwayatQuery.data?.next)}
-            hasPrevious={Boolean(riwayatQuery.data?.previous)}
-            isLoading={riwayatQuery.isPending}
-            onPageChange={setRiwayatPage}
+            rows={daftarRiwayat}
+            count={totalRiwayat}
+            hasNextPage={Boolean(riwayatQuery.hasNextPage)}
+            isFetchingNextPage={riwayatQuery.isFetchingNextPage}
+            isLoading={riwayatQuery.isPending && !riwayatQuery.data}
+            onLoadMore={() => void riwayatQuery.fetchNextPage()}
           />
         </>
       )}

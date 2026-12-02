@@ -186,8 +186,8 @@ export function FormTransaksiSimpananDialog({
         onClose={catatMutation.isPending ? () => undefined : resetDanTutup}
         title="Transaksi Baru"
         description="Catat setoran atau penarikan simpanan anggota dengan proteksi simpanan terkunci (BR-08)."
+        size="lg"
         lightDismiss={!catatMutation.isPending}
-        className="max-w-xl"
         footer={
           <>
             <Button

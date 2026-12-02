@@ -14,8 +14,7 @@ import {
   useSimpananList,
   useSimpananRingkasan,
 } from '../hooks/useSimpanan';
-
-const PAGE_SIZE = 20;
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 export function KelolaSimpananPage() {
   const { user } = useAuth();
@@ -28,7 +27,6 @@ export function KelolaSimpananPage() {
   const [appliedQ, setAppliedQ] = useState('');
   const [appliedJenis, setAppliedJenis] = useState('');
   const [appliedTransaksi, setAppliedTransaksi] = useState('');
-  const [page, setPage] = useState(1);
 
   const [modalTransaksiTerbuka, setModalTransaksiTerbuka] = useState(false);
   const [detailTransaksiId, setDetailTransaksiId] = useState<number | null>(null);
@@ -40,8 +38,7 @@ export function KelolaSimpananPage() {
     q: appliedQ,
     jenis_simpanan: appliedJenis,
     jenis_transaksi: appliedTransaksi,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
 
   const handleTerapkanFilter = (event: FormEvent) => {
@@ -49,7 +46,6 @@ export function KelolaSimpananPage() {
     setAppliedQ(draftQ.trim());
     setAppliedJenis(draftJenis);
     setAppliedTransaksi(draftTransaksi);
-    setPage(1);
   };
 
   const handleResetFilter = () => {
@@ -59,13 +55,11 @@ export function KelolaSimpananPage() {
     setAppliedQ('');
     setAppliedJenis('');
     setAppliedTransaksi('');
-    setPage(1);
   };
 
   const handleSaringAnggota = (noAnggota: string) => {
     setDraftQ(noAnggota);
     setAppliedQ(noAnggota);
-    setPage(1);
   };
 
   const handleEksporExcel = async () => {
@@ -93,6 +87,7 @@ export function KelolaSimpananPage() {
   };
 
   const adaFilterAktif = Boolean(appliedQ || appliedJenis || appliedTransaksi);
+  const { items: daftarSimpanan, totalCount } = gabungkanHalamanInfinite(listQuery.data?.pages);
 
   return (
     <section className="space-y-6">
@@ -144,13 +139,15 @@ export function KelolaSimpananPage() {
       />
 
       <SimpananTableCard
-        data={listQuery.data}
+        items={daftarSimpanan}
+        totalCount={totalCount}
+        hasData={Boolean(listQuery.data)}
         isPending={listQuery.isPending}
         isError={listQuery.isError}
         errorMessage={listQuery.error?.pesan}
         isFetching={listQuery.isFetching}
-        page={page}
-        pageSize={PAGE_SIZE}
+        hasNextPage={Boolean(listQuery.hasNextPage)}
+        isFetchingNextPage={listQuery.isFetchingNextPage}
         adaFilterAktif={adaFilterAktif}
         adalahBendahara={adalahBendahara}
         onRetry={() => void listQuery.refetch()}
@@ -159,7 +156,7 @@ export function KelolaSimpananPage() {
         onDetail={setDetailTransaksiId}
         onCetakKuitansi={setCetakKuitansiNo}
         onSaringAnggota={handleSaringAnggota}
-        onPageChange={setPage}
+        onLoadMore={() => void listQuery.fetchNextPage()}
       />
 
       {adalahBendahara && (

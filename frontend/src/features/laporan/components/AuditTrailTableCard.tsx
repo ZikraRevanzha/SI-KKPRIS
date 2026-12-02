@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   CardBody,
-  CardFooter,
   EmptyState,
   ErrorState,
   Skeleton,
@@ -14,38 +13,42 @@ import {
   type TableColumn,
 } from '@/components/ui';
 import { formatTanggal } from '@/lib/format';
-import type { AuditTrailItem, AuditTrailPaginatedData } from '../hooks/useAuditTrail';
+import type { AuditTrailItem } from '../hooks/useAuditTrail';
 
 export interface AuditTrailTableCardProps {
-  data?: AuditTrailPaginatedData;
+  items: readonly AuditTrailItem[];
+  totalCount: number;
+  hasData: boolean;
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
   isFetching: boolean;
-  page: number;
-  pageSize: number;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   adaFilterAktif: boolean;
   onRetry: () => void;
   onResetFilter: () => void;
-  onPageChange: (nextPage: number) => void;
+  onLoadMore: () => void;
 }
 
 export function AuditTrailTableCard({
-  data,
+  items,
+  totalCount,
+  hasData,
   isPending,
   isError,
   errorMessage,
   isFetching,
-  page,
-  pageSize,
+  hasNextPage,
+  isFetchingNextPage,
   adaFilterAktif,
   onRetry,
   onResetFilter,
-  onPageChange,
+  onLoadMore,
 }: AuditTrailTableCardProps) {
-  const showSkeleton = useDelayedLoading(isPending && !data);
+  const showSkeleton = useDelayedLoading(isPending && !hasData);
 
-  if (isError && !data) {
+  if (isError && !hasData) {
     return (
       <ErrorState
         title="Gagal memuat jejak audit sistem"
@@ -56,7 +59,7 @@ export function AuditTrailTableCard({
     );
   }
 
-  if (showSkeleton || (isPending && !data)) {
+  if (showSkeleton || (isPending && !hasData)) {
     return (
       <Card>
         <CardBody>
@@ -70,11 +73,7 @@ export function AuditTrailTableCard({
     );
   }
 
-  const rows = data?.results ?? [];
-  const totalCount = data?.count ?? 0;
-  const totalHalaman = Math.max(1, Math.ceil(totalCount / pageSize));
-
-  if (rows.length === 0) {
+  if (items.length === 0) {
     return (
       <Card>
         <CardBody>
@@ -107,6 +106,7 @@ export function AuditTrailTableCard({
     {
       key: 'waktu',
       header: 'Waktu (WIB)',
+      className: 'whitespace-nowrap',
       render: (row) => (
         <span className="uang-tabular whitespace-nowrap font-semibold text-ink">
           {formatTanggal(row.created_at, { denganWaktu: true, gaya: 'pendek' })}
@@ -128,6 +128,7 @@ export function AuditTrailTableCard({
     {
       key: 'aksi',
       header: 'Aksi',
+      className: 'whitespace-nowrap',
       render: (row) => (
         <Badge variant="info" icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}>
           {row.aksi}
@@ -137,8 +138,9 @@ export function AuditTrailTableCard({
     {
       key: 'tabel',
       header: 'Tabel & Record',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <span className="font-mono text-xs text-ink-secondary">
+        <span className="font-mono whitespace-nowrap text-xs text-ink-secondary">
           {row.nama_tabel} #{row.record_id}
         </span>
       ),
@@ -151,47 +153,28 @@ export function AuditTrailTableCard({
     {
       key: 'ip',
       header: 'Alamat IP',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <span className="uang-tabular font-mono text-xs text-ink-secondary">{row.ip_address}</span>
+        <span className="uang-tabular whitespace-nowrap font-mono text-xs text-ink-secondary">
+          {row.ip_address}
+        </span>
       ),
     },
   ];
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <Table
         columns={columns}
-        rows={rows}
+        rows={items}
         rowKey={(row) => row.id}
         caption="Tabel jejak audit sistem append-only"
+        totalCount={totalCount}
+        itemLabel="log"
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
       />
-      <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-ink-secondary">
-          Halaman <span className="font-semibold text-ink">{page}</span> dari{' '}
-          <span className="font-semibold text-ink">{totalHalaman}</span> (Total{' '}
-          <span className="font-semibold text-ink">{totalCount}</span> log)
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data?.previous || page <= 1}
-            onClick={() => onPageChange(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data?.next || page >= totalHalaman}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </CardFooter>
     </Card>
   );
 }

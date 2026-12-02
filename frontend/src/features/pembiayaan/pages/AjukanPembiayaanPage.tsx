@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
@@ -14,6 +15,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { apakahNominalPositif, formatRupiah } from '@/lib/format';
+import { stepTransitionProps } from '@/lib/motion';
 import { PengajuanBerhasilCard } from '../components/PengajuanBerhasilCard';
 import { PeriodePengajuanBanner } from '../components/PeriodePengajuanBanner';
 import { StepAgunan } from '../components/StepAgunan';
@@ -329,7 +331,7 @@ export function AjukanPembiayaanPage() {
           actions={
             <Link
               to="/pembiayaan-saya"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-subtle"
+              className="inline-flex min-h-11 sm:min-h-10 items-center justify-center rounded-lg border border-border-input bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-subtle"
             >
               Pembiayaan Saya
             </Link>
@@ -408,7 +410,7 @@ export function AjukanPembiayaanPage() {
         actions={
           <Link
             to="/pembiayaan-saya"
-            className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-subtle"
+            className="inline-flex min-h-11 sm:min-h-10 items-center justify-center rounded-lg border border-border-input bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-subtle"
           >
             Pembiayaan Saya
           </Link>
@@ -432,55 +434,63 @@ export function AjukanPembiayaanPage() {
           )}
 
           <form id={formId} onSubmit={onFormValid} noValidate>
-            {stepAktif === 1 && (
-              <StepPilihAkad
-                daftarAkad={referensi.daftar_akad}
-                selectedAkadId={akadEfektifId}
-                errorMessage={errors.jenis_akad_id?.message}
-                onSelectAkad={(id) => {
-                  setValue('jenis_akad_id', id, { shouldValidate: true });
-                  clearErrors('jenis_akad_id');
-                }}
-                onLanjut={() => void handleLanjutDariStep1()}
-              />
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              {stepAktif === 1 && (
+                <motion.div key="step-1" {...stepTransitionProps}>
+                  <StepPilihAkad
+                    daftarAkad={referensi.daftar_akad}
+                    selectedAkadId={akadEfektifId}
+                    errorMessage={errors.jenis_akad_id?.message}
+                    onSelectAkad={(id) => {
+                      setValue('jenis_akad_id', id, { shouldValidate: true });
+                      clearErrors('jenis_akad_id');
+                    }}
+                    onLanjut={() => void handleLanjutDariStep1()}
+                  />
+                </motion.div>
+              )}
 
-            {stepAktif === 2 && (
-              <StepNominalTenor
-                formId={formId}
-                control={control}
-                register={register}
-                errors={errors}
-                referensi={referensi}
-                akadTerpilih={akadTerpilih}
-                simulasi={apakahNominalPositif(watchedPokok) ? simulasiQuery.data : undefined}
-                simulasiLoading={simulasiQuery.isPending || simulasiQuery.isFetching}
-                simulasiError={simulasiQuery.isError ? simulasiQuery.error.pesan : null}
-                simulasiRetrying={simulasiQuery.isFetching}
-                onRetrySimulasi={() => void simulasiQuery.refetch()}
-                onKembali={() => setStepAktif(1)}
-                onLanjut={() => void handleLanjutDariStep2()}
-              />
-            )}
+              {stepAktif === 2 && (
+                <motion.div key="step-2" {...stepTransitionProps}>
+                  <StepNominalTenor
+                    formId={formId}
+                    control={control}
+                    register={register}
+                    errors={errors}
+                    referensi={referensi}
+                    akadTerpilih={akadTerpilih}
+                    simulasi={apakahNominalPositif(watchedPokok) ? simulasiQuery.data : undefined}
+                    simulasiLoading={simulasiQuery.isPending || simulasiQuery.isFetching}
+                    simulasiError={simulasiQuery.isError ? simulasiQuery.error.pesan : null}
+                    simulasiRetrying={simulasiQuery.isFetching}
+                    onRetrySimulasi={() => void simulasiQuery.refetch()}
+                    onKembali={() => setStepAktif(1)}
+                    onLanjut={() => void handleLanjutDariStep2()}
+                  />
+                </motion.div>
+              )}
 
-            {stepAktif === 3 && (
-              <StepAgunan
-                formId={formId}
-                control={control}
-                register={register}
-                errors={errors}
-                referensi={referensi}
-                akadTerpilih={akadTerpilih}
-                simulasi={simulasiQuery.data}
-                wajibAgunan={wajibAgunan}
-                berkasAgunan={berkasAgunan}
-                galatBerkas={galatBerkas}
-                progresUnggah={progresUnggah}
-                sedangMengirim={ajukanMutation.isPending}
-                onPilihBerkas={handlePilihBerkas}
-                onKembali={() => setStepAktif(2)}
-              />
-            )}
+              {stepAktif === 3 && (
+                <motion.div key="step-3" {...stepTransitionProps}>
+                  <StepAgunan
+                    formId={formId}
+                    control={control}
+                    register={register}
+                    errors={errors}
+                    referensi={referensi}
+                    akadTerpilih={akadTerpilih}
+                    simulasi={simulasiQuery.data}
+                    wajibAgunan={wajibAgunan}
+                    berkasAgunan={berkasAgunan}
+                    galatBerkas={galatBerkas}
+                    progresUnggah={progresUnggah}
+                    sedangMengirim={ajukanMutation.isPending}
+                    onPilihBerkas={handlePilihBerkas}
+                    onKembali={() => setStepAktif(2)}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </form>
 
           <ConfirmDialog

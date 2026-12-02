@@ -76,7 +76,7 @@ export function DetailPembiayaanPage() {
           actions={
             <Link
               to={kembaliKe}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Kembali</span>
@@ -128,7 +128,7 @@ export function DetailPembiayaanPage() {
           <>
             <Link
               to={kembaliKe}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Kembali</span>

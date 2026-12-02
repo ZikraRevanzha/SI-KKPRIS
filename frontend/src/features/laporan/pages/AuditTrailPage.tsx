@@ -5,8 +5,7 @@ import { Badge, PageHeader, TopProgress, useDelayedLoading } from '@/components/
 import { AuditTrailFilterBar } from '../components/AuditTrailFilterBar';
 import { AuditTrailTableCard } from '../components/AuditTrailTableCard';
 import { useAuditTrailList, useAuditTrailReferensi } from '../hooks/useAuditTrail';
-
-const PAGE_SIZE = 20;
+import { DEFAULT_INFINITE_PAGE_SIZE, gabungkanHalamanInfinite } from '@/lib/pagination';
 
 export function AuditTrailPage() {
   const [draftQ, setDraftQ] = useState('');
@@ -23,7 +22,6 @@ export function AuditTrailPage() {
   const [appliedAksi, setAppliedAksi] = useState('');
   const [appliedTanggalMulai, setAppliedTanggalMulai] = useState('');
   const [appliedTanggalSelesai, setAppliedTanggalSelesai] = useState('');
-  const [page, setPage] = useState(1);
 
   const refQuery = useAuditTrailReferensi();
   const listQuery = useAuditTrailList({
@@ -33,11 +31,12 @@ export function AuditTrailPage() {
     aksi: appliedAksi || undefined,
     tanggal_mulai: appliedTanggalMulai || undefined,
     tanggal_selesai: appliedTanggalSelesai || undefined,
-    page,
-    page_size: PAGE_SIZE,
+    page_size: DEFAULT_INFINITE_PAGE_SIZE,
   });
 
-  const showTopProgress = useDelayedLoading(listQuery.isFetching && !listQuery.isPending);
+  const showTopProgress = useDelayedLoading(
+    listQuery.isFetching && !listQuery.isPending && !listQuery.isFetchingNextPage,
+  );
 
   const handleTerapkanFilter = (event: FormEvent) => {
     event.preventDefault();
@@ -52,7 +51,6 @@ export function AuditTrailPage() {
     setAppliedAksi(draftAksi);
     setAppliedTanggalMulai(draftTanggalMulai);
     setAppliedTanggalSelesai(draftTanggalSelesai);
-    setPage(1);
   };
 
   const handleResetFilter = () => {
@@ -69,7 +67,6 @@ export function AuditTrailPage() {
     setAppliedAksi('');
     setAppliedTanggalMulai('');
     setAppliedTanggalSelesai('');
-    setPage(1);
   };
 
   const adaFilterAktif = Boolean(
@@ -80,6 +77,8 @@ export function AuditTrailPage() {
       appliedTanggalMulai ||
       appliedTanggalSelesai,
   );
+
+  const { items: daftarAudit, totalCount } = gabungkanHalamanInfinite(listQuery.data?.pages);
 
   return (
     <section className="space-y-6">
@@ -94,11 +93,11 @@ export function AuditTrailPage() {
               variant="info"
               icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
             >
-              Total {refQuery.data?.total_logs ?? listQuery.data?.count ?? 0} log tercatat
+              Total {refQuery.data?.total_logs ?? totalCount} log tercatat
             </Badge>
             <Link
               to="/laporan"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
+              className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg border border-border-input bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Laporan Keuangan</span>
@@ -128,17 +127,19 @@ export function AuditTrailPage() {
       />
 
       <AuditTrailTableCard
-        data={listQuery.data}
+        items={daftarAudit}
+        totalCount={totalCount}
+        hasData={Boolean(listQuery.data)}
         isPending={listQuery.isPending}
         isError={listQuery.isError}
         errorMessage={listQuery.error?.pesan}
         isFetching={listQuery.isFetching}
-        page={page}
-        pageSize={PAGE_SIZE}
+        hasNextPage={Boolean(listQuery.hasNextPage)}
+        isFetchingNextPage={listQuery.isFetchingNextPage}
         adaFilterAktif={adaFilterAktif}
         onRetry={() => void listQuery.refetch()}
         onResetFilter={handleResetFilter}
-        onPageChange={setPage}
+        onLoadMore={() => void listQuery.fetchNextPage()}
       />
     </section>
   );

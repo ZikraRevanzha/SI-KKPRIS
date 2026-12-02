@@ -3,7 +3,6 @@ import {
   Button,
   Card,
   CardBody,
-  CardFooter,
   EmptyState,
   ErrorState,
   Skeleton,
@@ -13,17 +12,19 @@ import {
   type TableColumn,
 } from '@/components/ui';
 import { formatRupiah, formatTanggal } from '@/lib/format';
-import type { TransaksiSimpananItem, TransaksiSimpananPaginatedData } from '../hooks/useSimpanan';
+import type { TransaksiSimpananItem } from '../hooks/useSimpanan';
 import { JenisTransaksiBadge, StatusKunciSimpananBadge } from './SimpananBadges';
 
 export interface SimpananTableCardProps {
-  data?: TransaksiSimpananPaginatedData;
+  items: readonly TransaksiSimpananItem[];
+  totalCount: number;
+  hasData: boolean;
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
   isFetching: boolean;
-  page: number;
-  pageSize: number;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   adaFilterAktif: boolean;
   modeAnggota?: boolean;
   adalahBendahara?: boolean;
@@ -33,17 +34,19 @@ export interface SimpananTableCardProps {
   onDetail: (transaksiId: number) => void;
   onCetakKuitansi?: (noKuitansi: string) => void;
   onSaringAnggota?: (noAnggota: string) => void;
-  onPageChange: (nextPage: number) => void;
+  onLoadMore: () => void;
 }
 
 export function SimpananTableCard({
-  data,
+  items,
+  totalCount,
+  hasData,
   isPending,
   isError,
   errorMessage,
   isFetching,
-  page,
-  pageSize,
+  hasNextPage,
+  isFetchingNextPage,
   adaFilterAktif,
   modeAnggota = false,
   adalahBendahara = false,
@@ -53,11 +56,11 @@ export function SimpananTableCard({
   onDetail,
   onCetakKuitansi,
   onSaringAnggota,
-  onPageChange,
+  onLoadMore,
 }: SimpananTableCardProps) {
-  const showSkeleton = useDelayedLoading(isPending && !data);
+  const showSkeleton = useDelayedLoading(isPending && !hasData);
 
-  if (isError && !data) {
+  if (isError && !hasData) {
     return (
       <ErrorState
         title="Gagal memuat riwayat mutasi simpanan"
@@ -68,7 +71,7 @@ export function SimpananTableCard({
     );
   }
 
-  if (showSkeleton || (isPending && !data)) {
+  if (showSkeleton || (isPending && !hasData)) {
     return (
       <Card>
         <CardBody>
@@ -82,11 +85,7 @@ export function SimpananTableCard({
     );
   }
 
-  const daftar = data?.results ?? [];
-  const totalCount = data?.count ?? 0;
-  const totalHalaman = Math.max(1, Math.ceil(totalCount / pageSize));
-
-  if (daftar.length === 0) {
+  if (items.length === 0) {
     return (
       <Card>
         <CardBody>
@@ -126,12 +125,13 @@ export function SimpananTableCard({
     {
       key: 'tanggal',
       header: 'Tanggal',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <div>
+        <div className="whitespace-nowrap">
           <p className="font-semibold text-ink">
             {formatTanggal(row.tanggal_transaksi, { gaya: 'pendek' })}
           </p>
-          <p className="text-xs text-ink-muted">{row.no_kuitansi}</p>
+          <p className="uang-tabular text-xs text-ink-muted">{row.no_kuitansi}</p>
         </div>
       ),
     },
@@ -144,7 +144,7 @@ export function SimpananTableCard({
             render: (row: TransaksiSimpananItem) => (
               <div>
                 <p className="font-semibold text-ink">{row.anggota_nama}</p>
-                <p className="text-xs text-ink-muted">{row.anggota_no}</p>
+                <p className="uang-tabular text-xs text-ink-muted">{row.anggota_no}</p>
               </div>
             ),
           },
@@ -162,6 +162,7 @@ export function SimpananTableCard({
     {
       key: 'transaksi',
       header: 'Transaksi',
+      className: 'whitespace-nowrap',
       render: (row) => <JenisTransaksiBadge jenis={row.jenis_transaksi} />,
     },
     {
@@ -189,45 +190,39 @@ export function SimpananTableCard({
     {
       key: 'aksi',
       header: 'Aksi',
-      className: 'text-right',
+      className: 'whitespace-nowrap text-right',
       render: (row) => (
-        <div className="flex items-center justify-end gap-1.5">
-          <Button
+        <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
             onClick={() => onDetail(row.id)}
             aria-label={`Lihat detail transaksi ${row.no_kuitansi}`}
             title="Lihat Detail Transaksi"
+            className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             <Eye className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">Detail</span>
-          </Button>
+          </button>
           {onCetakKuitansi && (
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               onClick={() => onCetakKuitansi(row.no_kuitansi)}
               aria-label={`Cetak kuitansi ${row.no_kuitansi}`}
               title="Cetak Bukti Transaksi (PDF)"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">Cetak Kuitansi</span>
-            </Button>
+            </button>
           )}
           {!modeAnggota && onSaringAnggota && (
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               onClick={() => onSaringAnggota(row.anggota_no)}
               aria-label={`Saring mutasi ${row.anggota_nama}`}
               title="Saring Mutasi Anggota Ini"
+              className="inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-input bg-surface text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
             >
               <Filter className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">Saring Anggota</span>
-            </Button>
+            </button>
           )}
         </div>
       ),
@@ -235,40 +230,18 @@ export function SimpananTableCard({
   ];
 
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <Table
         columns={kolom}
-        rows={daftar}
+        rows={items}
         rowKey={(row) => row.id}
         caption="Tabel riwayat mutasi simpanan anggota koperasi"
+        totalCount={totalCount}
+        itemLabel="transaksi"
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
       />
-      <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-ink-secondary">
-          Halaman <span className="font-semibold text-ink">{page}</span> dari{' '}
-          <span className="font-semibold text-ink">{totalHalaman}</span> (Total{' '}
-          <span className="font-semibold text-ink">{totalCount}</span> transaksi)
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data?.previous || page <= 1}
-            onClick={() => onPageChange(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!data?.next || page >= totalHalaman}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </CardFooter>
     </Card>
   );
 }

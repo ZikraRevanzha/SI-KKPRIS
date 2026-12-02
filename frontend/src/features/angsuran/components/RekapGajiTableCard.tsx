@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   CardBody,
-  CardFooter,
   EmptyState,
   Skeleton,
   Table,
@@ -21,13 +20,12 @@ export interface RekapGajiTableCardProps {
   rekapAktif: RekapPotongGajiHeaderItem | null;
   rows: readonly DetailRekapGajiItem[];
   count: number;
-  page: number;
-  hasNext: boolean;
-  hasPrevious: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   isLoading: boolean;
   bolehEditToko: boolean;
   labelPeriode: string;
-  onPageChange: (nextPage: number) => void;
+  onLoadMore: () => void;
   onEditBelanjaToko: (detail: DetailRekapGajiItem) => void;
   onGenerateRekap?: () => void;
 }
@@ -36,13 +34,12 @@ export function RekapGajiTableCard({
   rekapAktif,
   rows,
   count,
-  page,
-  hasNext,
-  hasPrevious,
+  hasNextPage,
+  isFetchingNextPage,
   isLoading,
   bolehEditToko,
   labelPeriode,
-  onPageChange,
+  onLoadMore,
   onEditBelanjaToko,
   onGenerateRekap,
 }: RekapGajiTableCardProps) {
@@ -87,7 +84,7 @@ export function RekapGajiTableCard({
         <div className="space-y-1">
           <p className="font-semibold text-ink">{row.anggota_nama}</p>
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-            <span>{row.anggota_no}</span>
+            <span className="uang-tabular whitespace-nowrap">{row.anggota_no}</span>
             <StatusPotonganBadge status={row.status_potongan} />
           </div>
         </div>
@@ -106,10 +103,10 @@ export function RekapGajiTableCard({
       header: 'Angsuran',
       numeric: true,
       render: (row) => (
-        <div className="text-right">
+        <div className="text-right whitespace-nowrap">
           <p className="uang-tabular">{formatRupiah(row.nominal_angsuran)}</p>
           {row.no_pembiayaan ? (
-            <p className="text-xs text-ink-muted">
+            <p className="uang-tabular text-xs text-ink-muted">
               {row.no_pembiayaan} (Ke-{row.angsuran_ke})
             </p>
           ) : null}
@@ -137,9 +134,9 @@ export function RekapGajiTableCard({
     {
       key: 'aksi',
       header: 'Aksi',
-      className: 'text-right',
+      className: 'whitespace-nowrap text-right',
       render: (row) => (
-        <div className="inline-flex items-center justify-end gap-2">
+        <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
           {dapatUbahToko ? (
             <Button
               size="sm"
@@ -154,7 +151,7 @@ export function RekapGajiTableCard({
           <Link
             to={`/simpanan?q=${encodeURIComponent(row.anggota_no)}`}
             aria-label={`Lihat simpanan ${row.anggota_nama}`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
+            className="inline-flex h-10 sm:h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border-input bg-surface px-2.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-subtle"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Simpanan</span>
@@ -164,18 +161,9 @@ export function RekapGajiTableCard({
     },
   ];
 
-  const totalHalaman = Math.max(1, Math.ceil(count / 20));
-
   return (
-    <Card>
-      <Table
-        caption={`Rincian Rekap Potong Gaji ${rekapAktif.kode_rekap}`}
-        columns={columns}
-        rows={rows}
-        rowKey={(row) => row.id}
-      />
-
-      <div className="border-t border-border bg-surface-subtle px-4 py-3.5 sm:px-5">
+    <Card className="overflow-hidden">
+      <div className="border-b border-border bg-surface-subtle px-4 py-3.5 sm:px-5">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
             <p className="text-xs font-medium text-ink-muted">Total Simpanan Wajib</p>
@@ -204,29 +192,17 @@ export function RekapGajiTableCard({
         </div>
       </div>
 
-      <CardFooter className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-muted">
-          Halaman {page} dari {totalHalaman} (Total {count} anggota dalam rekap)
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!hasPrevious}
-            onClick={() => onPageChange(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!hasNext}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </CardFooter>
+      <Table
+        caption={`Rincian Rekap Potong Gaji ${rekapAktif.kode_rekap}`}
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        totalCount={count}
+        itemLabel="anggota dalam rekap"
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
+      />
     </Card>
   );
 }

@@ -101,6 +101,7 @@ function CatatPembayaranIsi({ jadwal, onClose, onSuccess }: CatatPembayaranIsiPr
         onClose={mutation.isPending ? () => undefined : onClose}
         title="Catat Pembayaran Angsuran"
         description={`${jadwal.no_pembiayaan} — ${jadwal.anggota_nama} (Angsuran ke-${jadwal.angsuran_ke})`}
+        size="lg"
         footer={
           <>
             <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>

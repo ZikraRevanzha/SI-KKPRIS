@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   apiClient,
   ApiError,
@@ -13,6 +13,7 @@ import {
   type PersetujuanKasListParams,
 } from '@/api/queryKeys';
 import type { components } from '@/api/schema';
+import { DEFAULT_INFINITE_PAGE_SIZE, hitungHalamanBerikutnya } from '@/lib/pagination';
 import type {
   KeputusanOtorisasiFormValues,
   RealisasiPencairanFormValues,
@@ -41,19 +42,21 @@ export function usePembiayaanRingkasan() {
   });
 }
 
-export function usePembiayaanList(params: PembiayaanListParams) {
-  return useQuery<PembiayaanPaginatedResponse, ApiError>({
-    queryKey: queryKeys.pembiayaan.list(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function usePembiayaanList(params: Omit<PembiayaanListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<PembiayaanPaginatedResponse, ApiError>({
+    queryKey: queryKeys.pembiayaan.list({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/pembiayaan/', {
         params: {
           query: {
             q: params.q || undefined,
             akad: params.akad || undefined,
             status: params.status || undefined,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });
@@ -78,17 +81,19 @@ export function usePembiayaanSayaRingkasan() {
   });
 }
 
-export function usePembiayaanSayaList(params: PembiayaanSayaListParams) {
-  return useQuery<PembiayaanPaginatedResponse, ApiError>({
-    queryKey: queryKeys.pembiayaan.sayaList(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function usePembiayaanSayaList(params: Omit<PembiayaanSayaListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<PembiayaanPaginatedResponse, ApiError>({
+    queryKey: queryKeys.pembiayaan.sayaList({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/pembiayaan/saya/', {
         params: {
           query: {
             status: params.status || undefined,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });
@@ -115,18 +120,20 @@ export function usePersetujuanKasRingkasan() {
   });
 }
 
-export function usePersetujuanKasList(params: PersetujuanKasListParams) {
-  return useQuery<PembiayaanPaginatedResponse, ApiError>({
-    queryKey: queryKeys.pembiayaan.persetujuanKasList(params),
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
+export function usePersetujuanKasList(params: Omit<PersetujuanKasListParams, 'page'>) {
+  const pageSize = params.page_size ?? DEFAULT_INFINITE_PAGE_SIZE;
+  return useInfiniteQuery<PembiayaanPaginatedResponse, ApiError>({
+    queryKey: queryKeys.pembiayaan.persetujuanKasList({ ...params, page_size: pageSize }),
+    initialPageParam: 1,
+    getNextPageParam: hitungHalamanBerikutnya,
+    queryFn: async ({ pageParam }) => {
       const { data, error, response } = await apiClient.GET('/api/v1/pembiayaan/persetujuan-kas/', {
         params: {
           query: {
             q: params.q || undefined,
             status: params.status || undefined,
-            page: params.page,
-            page_size: params.page_size,
+            page: pageParam as number,
+            page_size: pageSize,
           },
         },
       });

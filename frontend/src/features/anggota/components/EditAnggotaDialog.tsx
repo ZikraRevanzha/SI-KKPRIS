@@ -92,6 +92,7 @@ export function EditAnggotaDialog({ anggota, onClose }: EditAnggotaDialogProps) 
       onClose={editMutation.isPending ? () => undefined : handleTutup}
       title="Perbarui Data Anggota"
       description={anggota ? `${anggota.no_anggota} · ${anggota.nama}` : undefined}
+      size="lg"
       lightDismiss={!editMutation.isPending}
       footer={
         <>

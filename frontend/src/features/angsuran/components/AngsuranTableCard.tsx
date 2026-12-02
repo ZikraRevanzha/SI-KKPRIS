@@ -3,7 +3,6 @@ import {
   Button,
   Card,
   CardBody,
-  CardFooter,
   EmptyState,
   Skeleton,
   Table,
@@ -19,12 +18,11 @@ import { StatusJadwalBadge } from './AngsuranBadges';
 export interface AngsuranTableCardProps {
   rows: readonly JadwalAngsuranKelolaItem[];
   count: number;
-  page: number;
-  hasNext: boolean;
-  hasPrevious: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   isLoading: boolean;
   bolehCatatBayar: boolean;
-  onPageChange: (nextPage: number) => void;
+  onLoadMore: () => void;
   onCatatPembayaran: (jadwal: JadwalAngsuranKelolaItem) => void;
   onLihatBukti: (jadwal: JadwalAngsuranKelolaItem, bukti: BuktiPembayaranAngsuranItem) => void;
 }
@@ -32,12 +30,11 @@ export interface AngsuranTableCardProps {
 export function AngsuranTableCard({
   rows,
   count,
-  page,
-  hasNext,
-  hasPrevious,
+  hasNextPage,
+  isFetchingNextPage,
   isLoading,
   bolehCatatBayar,
-  onPageChange,
+  onLoadMore,
   onCatatPembayaran,
   onLihatBukti,
 }: AngsuranTableCardProps) {
@@ -74,7 +71,7 @@ export function AngsuranTableCard({
       render: (row) => (
         <div>
           <p className="font-semibold text-ink">Bulan ke-{row.angsuran_ke}</p>
-          <p className="text-xs text-ink-muted">
+          <p className="uang-tabular text-xs text-ink-muted">
             {row.anggota_nama} ({row.no_pembiayaan})
           </p>
         </div>
@@ -83,8 +80,9 @@ export function AngsuranTableCard({
     {
       key: 'jatuh_tempo',
       header: 'Jatuh Tempo',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <div>
+        <div className="whitespace-nowrap">
           <p className="font-medium text-ink">{formatTanggal(row.jatuh_tempo)}</p>
           <p className="text-xs text-ink-muted">
             {row.tanggal_bayar
@@ -99,7 +97,7 @@ export function AngsuranTableCard({
       header: 'Jumlah',
       numeric: true,
       render: (row) => (
-        <div className="text-right">
+        <div className="text-right whitespace-nowrap">
           <p className="uang-tabular font-semibold text-ink">
             {formatRupiah(row.jumlah_angsuran)}
           </p>
@@ -112,12 +110,13 @@ export function AngsuranTableCard({
     {
       key: 'status_bayar',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (row) => <StatusJadwalBadge status={row.status_bayar} />,
     },
     {
       key: 'aksi',
       header: 'Aksi',
-      className: 'text-right',
+      className: 'whitespace-nowrap text-right',
       render: (row) => {
         if (row.status_bayar === 'BELUM_LUNAS') {
           return bolehCatatBayar ? (
@@ -145,39 +144,19 @@ export function AngsuranTableCard({
     },
   ];
 
-  const totalHalaman = Math.max(1, Math.ceil(count / 20));
-
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <Table
         caption="Daftar jadwal dan status pembayaran angsuran pembiayaan"
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
+        totalCount={count}
+        itemLabel="jadwal angsuran"
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
       />
-      <CardFooter className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-muted">
-          Halaman {page} dari {totalHalaman} (Total {count} jadwal angsuran)
-        </p>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!hasPrevious}
-            onClick={() => onPageChange(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!hasNext}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </CardFooter>
     </Card>
   );
 }

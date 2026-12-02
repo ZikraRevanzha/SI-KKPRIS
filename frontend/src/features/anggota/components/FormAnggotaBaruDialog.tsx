@@ -152,8 +152,8 @@ export function FormAnggotaBaruDialog({
       onClose={buatMutation.isPending ? () => undefined : resetDanTutup}
       title="Form Anggota Baru"
       description="Nomor anggota dibuat otomatis oleh server saat data disimpan."
+      size="lg"
       lightDismiss={!buatMutation.isPending}
-      className="max-w-2xl"
       footer={
         <>
           <Button

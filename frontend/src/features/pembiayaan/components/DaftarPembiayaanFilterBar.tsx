@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
-import { Button, Card, Input, Select } from '@/components/ui';
+import { Button, Card, SearchInput, Select } from '@/components/ui';
 import { OPSI_AKAD_FILTER, OPSI_STATUS_FILTER } from '../schemas/pembiayaanSchemas';
 
 export interface DaftarPembiayaanFilterBarProps {
@@ -41,12 +41,11 @@ export function DaftarPembiayaanFilterBar({
             >
               Cari
             </label>
-            <Input
+            <SearchInput
               id="filter-pembiayaan-q"
-              type="search"
-              placeholder="No. pembiayaan, nama anggota, atau tujuan…"
               value={q}
-              onChange={(e) => onChangeQ(e.target.value)}
+              onChange={onChangeQ}
+              placeholder="No. pembiayaan, nama anggota, atau tujuan…"
             />
           </div>
 
@@ -90,7 +89,7 @@ export function DaftarPembiayaanFilterBar({
             </Select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 md:col-span-2 md:justify-end">
+          <div className="flex items-center gap-2 md:col-span-2 md:justify-end">
             <Button type="submit" className="flex-1 md:flex-none">
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>Filter</span>
@@ -101,6 +100,7 @@ export function DaftarPembiayaanFilterBar({
                 variant="secondary"
                 onClick={onReset}
                 aria-label="Reset filter"
+                title="Reset filter"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </Button>
